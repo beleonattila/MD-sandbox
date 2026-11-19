@@ -1,0 +1,62 @@
+replicate: 0
+md:
+  platform: CUDA
+  fallback_platform: null
+  precision: mixed
+  device_index: null
+  cpu_threads: null
+  integrator: langevin_middle
+  temperature_K: 300.0
+  friction_per_ps: 1.0
+  timestep_fs: 2.0
+  constraint_tolerance: 1.0e-06
+  pressure_bar: 1.0
+  barostat_interval: 25
+  seed: 1001
+  minimize: true
+  minimize_max_iterations: 0
+  minimize_tolerance_kj_mol_nm: 10.0
+  equilibration_steps: 250000
+  n_steps: 50000000
+  traj_interval_steps: 50000
+  log_interval_steps: 50000
+  checkpoint_interval_steps: 500000
+  xtc_selection: solute
+  resume: true
+output:
+  root: runs
+  run_dir: null
+branch: c
+system: adk
+adk:
+  prep_record: systems/adk/prep.yml
+  endpoints:
+    open:
+      4AKE_A: systems/adk/prepared/4AKE_A_protein.pdb
+      4AKE_B: systems/adk/prepared/4AKE_B_protein.pdb
+    closed:
+      1AKE_A: systems/adk/prepared/1AKE_A_protein.pdb
+      1AKE_B: systems/adk/prepared/1AKE_B_protein.pdb
+  solvated_pdb: systems/adk/prepared/4AKE_A_solvated.pdb.gz
+system_build:
+  forcefield:
+  - amber14-all.xml
+  - amber14/tip3p.xml
+  nonbonded_cutoff_nm: 1.0
+  switch_distance_nm: null
+  ewald_error_tolerance: 0.0005
+  constraints: HBonds
+  rigid_water: true
+  hydrogen_mass_amu: null
+analysis:
+  closed:
+    theta_nmp_max: 58.3
+    theta_lid_max: 125.9
+  n_blocks: 5
+  discard_ps: 10000.0
+level: L2
+method: unbiased_md
+_meta:
+  config_hash: f8eb73eaf3de9e76cb51b7332c48673ac4ada4d2d979fadd7357e35a11776596
+  code_version: f1873d4
+  written_utc: '2026-11-19T01:40:25+00:00'

@@ -20,6 +20,7 @@ None of the open questions may be acted on until the user answers it.
 | 2026-10-18 | A | The CB7 and T4L L3 campaigns are not started. | Both exceed 6 h, and the user paused to research. |
 
 | 2026-11-13 | all | Long runs pause and resume: `mdbench run --minutes N`, `mdbench nightly`, `status.json` per run, cumulative `wall_clock_s`. | The user runs simulations overnight and uses the laptop by day. Only runners marked `pausable` take a time limit. |
+| 2026-11-13 | C | Run AdK L2 unbiased r0 only (`c_adk_l2_unbiased.yml`, 100 ns) as the first nightly job. It finished 2026-11-19 after 400 + 360 min: never entered the closed box (p_closed 0.00 ± 0.10). | The user approved this one run, not the rest of item 10. |
 | 2026-11-13 | A | ABFE resume was broken: `RestraintState` was a function-local class, so openmmtools could not unpickle a stored complex leg. It is now a module attribute (`engines/abfe.py`). | A paused complex leg could not be reloaded. No committed result is affected: those legs ran straight through. |
 
 Branch B and C decisions are recorded in their intent files and commit messages
@@ -42,7 +43,7 @@ Branch B and C decisions are recorded in their intent files and commit messages
 
 ### Branch B
 5. **AdK L3 (`b_adk_l3_pooled.yml`).** It depends on branch C's 100 ns runs, about
-   12 h each, which need approval.
+   12.5 h each. r0 is done (2026-11-19); r1–r4 need approval.
 
 ### Branch C (deferred since 2026-10-10)
 6. Does the 0.4 kcal/mol noise floor apply to conformational dG?
@@ -50,5 +51,5 @@ Branch B and C decisions are recorded in their intent files and commit messages
 8. May rows in `results/c.parquet` be replaced? MSM uncertainty is about 3× too small,
    and the φ-only umbrella runs are not converged for αR.
 9. A DOI-verified ala2 reference is needed before branch C can be scored.
-10. AdK production runs: L2 about 3.3 days, metad about 2 days, umbrella about 2.2 days,
-    MSM about 26 days.
+10. AdK production runs: L2 r1–r4 about 2.1 days more (r0 done, 12.5 h), metad about
+    2 days, umbrella about 2.2 days, MSM about 26 days.

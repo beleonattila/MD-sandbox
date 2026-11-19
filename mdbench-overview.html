@@ -176,7 +176,7 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
 <div class="wrap">
 
 <header class="intro">
-  <span class="eyebrow">Project overview · branches A, B and C in progress · 18 October 2026</span>
+  <span class="eyebrow">Project overview · branches A, B and C in progress · 19 November 2026</span>
   <h1>mdbench</h1>
   <p class="lede">A method-ladder benchmark for molecular simulation. Four scientific questions, each answered at five levels of rigour, on systems with published experimental data, all on one 6&nbsp;GB laptop GPU.</p>
   <p>Nothing here predicts anything new. Each calculation is scored against measured values (ITC binding data, crystal endpoints, smFRET distributions, mutant kcat series), and its wall-clock cost is recorded beside the score. Plotting accuracy against log cost for each branch shows where extra rigour stops paying.</p>
@@ -200,7 +200,7 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
     <tbody>
       <tr class="C">
         <th class="br"><span class="tag">C</span><span class="q">Which conformations, with what probability?</span><span class="first">Built first</span></th>
-        <td class="l0 ran">Boltzmann over crystal endpoints<span class="s">Ran · ala2, AdK</span></td><td class="ran">Static CV values<span class="s">Ran · ala2, AdK</span></td><td class="ran">Histogram from unbiased MD<span class="s">Ran · ala2</span></td><td class="ran">Metadynamics / umbrella + MSM<span class="s">Ran · ala2</span></td><td>ML-potential FES for alanine dipeptide<span class="s">Deferred</span></td>
+        <td class="l0 ran">Boltzmann over crystal endpoints<span class="s">Ran · ala2, AdK</span></td><td class="ran">Static CV values<span class="s">Ran · ala2, AdK</span></td><td class="ran">Histogram from unbiased MD<span class="s">Ran · ala2, AdK (1 of 5 × 100 ns)</span></td><td class="ran">Metadynamics / umbrella + MSM<span class="s">Ran · ala2</span></td><td>ML-potential FES for alanine dipeptide<span class="s">Deferred</span></td>
       </tr>
       <tr class="A">
         <th class="br"><span class="tag">A</span><span class="q">How well does this ligand bind?</span></th>
@@ -293,7 +293,7 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
       <div class="st ran"><b>Ran</b><span>ANM and a random-subspace null · 1 s</span></div>
       <div class="st ran"><b>Ran</b><span>All-atom normal modes, GBn2 · 82 min</span></div>
       <div class="st ran"><b>Ran</b><span>3 × 10 ns MD, PCA · 3.9 h</span></div>
-      <div class="st cfg"><b>Configured</b><span>pools branch C's 5 × 100 ns · needs approval</span></div>
+      <div class="st cfg"><b>Configured</b><span>pools branch C's 5 × 100 ns (1 done) · needs approval</span></div>
       <div class="st def"><b>Deferred</b><span>MACE-OFF is for a small peptide, not AdK</span></div>
     </div>
   </div>
@@ -310,9 +310,9 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
 </section>
 
 <section class="prog">
-  <span class="eyebrow">Progress · 10 October 2026</span>
-  <h2>Branch C: alanine dipeptide through L3, adenylate kinase prepared</h2>
-  <p>42 rows are in <span class="mono">results/c.parquet</span>. Every reference column is still empty because no published value has been verified yet, so for now the checks are agreement between levels and methods, not accuracy against experiment.</p>
+  <span class="eyebrow">Branch C progress · 19 November 2026</span>
+  <h2>Branch C: alanine dipeptide through L3, first 100-ns adenylate kinase run</h2>
+  <p>45 rows are in <span class="mono">results/c.parquet</span>. Every reference column is still empty because no published value has been verified yet, so for now the checks are agreement between levels and methods, not accuracy against experiment.</p>
   <div class="scroll">
     <div class="status" role="table" aria-label="Branch C status by system and level">
       <div></div><div class="h">L0</div><div class="h">L1</div><div class="h">L2</div><div class="h">L3</div><div class="h">L4</div>
@@ -325,7 +325,7 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
       <div class="sysn">Adenylate kinase<small>40,119 atoms, solvated</small></div>
       <div class="st ran"><b>Ran</b><span>Endpoint energies, GBn2 · 3 min</span></div>
       <div class="st ran"><b>Ran</b><span>Domain angles of 4AKE, 1AKE · 1 s</span></div>
-      <div class="st cfg"><b>Configured</b><span>5 × 100 ns · ≈3.3 days</span></div>
+      <div class="st ran"><b>1 of 5 run</b><span>100 ns, never closed · 12.5 h over two nights; r1–r4 need approval</span></div>
       <div class="st cfg"><b>Configured</b><span>metad ≈2 d · umbrella ≈2.2 d · MSM ≈26 d</span></div>
       <div class="st def"><b>Deferred</b><span>not planned for AdK</span></div>
     </div>
@@ -349,13 +349,14 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
     <li class="flag"><b>MSM error bars are too small.</b> ±0.02 kcal/mol is about 3× below the spread across replicates. A bootstrap over whole trajectories is pending.</li>
     <li><b>The nulls land close.</b> L0 and L1 cost about 2 minutes and fall within 0.2 kcal/mol of the explicit-water answer for both basins. Their error bars cover only the choice of starting structures.</li>
     <li><b>AdK angles separate cleanly.</b> θNMP is 72.6° open and 44.1° closed; θLID is 145.7° and 106.2°. The L0 null calls apo AdK fully closed, which is almost certainly wrong, as a null is allowed to be.</li>
+    <li><b>100 ns of AdK MD never closes.</b> The first 100-ns replicate gives p<sub>closed</sub> = 0.00 ± 0.10, θNMP 70.7 ± 1.1° and θLID 133.6 ± 2.0°. The LID dips below its closed-box edge in 21% of frames (down to 110°), but NMP never goes below 59°, so the joint closed box is never entered. Closing takes microseconds, which is the gap L3 exists to bridge.</li>
   </ul>
 </section>
 
 <section>
   <span class="eyebrow">Cost axis</span>
   <h2>What each rung costs on this machine</h2>
-  <p>Wall-clock per calculation on the RTX&nbsp;4050, on a log scale. Bars are the planning estimates: solid from <span class="mono">docs/HARDWARE.md</span>, hatched inferred from the level definitions. Dots are measured costs from the parquet rows, coloured by branch. Throughput so far: about 1,660 ns/day for alanine dipeptide (885 with PLUMED attached), 940 ns/day for a CB7 complex, 387 ns/day for a 24k-atom water box, about 190 ns/day for T4 lysozyme (35k atoms) and about 153 ns/day for solvated adenylate kinase (40k atoms, GPU shared at the time).</p>
+  <p>Wall-clock per calculation on the RTX&nbsp;4050, on a log scale. Bars are the planning estimates: solid from <span class="mono">docs/HARDWARE.md</span>, hatched inferred from the level definitions. Dots are measured costs from the parquet rows, coloured by branch. Throughput so far: about 1,660 ns/day for alanine dipeptide (885 with PLUMED attached), 940 ns/day for a CB7 complex, 387 ns/day for a 24k-atom water box, about 190 ns/day for T4 lysozyme (35k atoms) and about 193 ns/day for solvated adenylate kinase (40k atoms, 100-ns run over two nights).</p>
   <div class="chart scroll"><svg id="cost" viewBox="0 0 960 330" role="img" aria-label="Log-scale wall-clock ranges for levels L0 to L4"></svg></div>
 </section>
 
@@ -388,7 +389,7 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
       <span class="lbl">Done when</span>
       <ul><li>Alanine dipeptide FES matches published surfaces</li><li>Metadynamics and umbrella FES for ADK agree, or the gap is explained</li><li>MSM with validated implied timescales gives populations</li></ul>
       <p class="open">Open: how much simulation does the ADK FES need before it stops moving?</p>
-      <p class="now">Now: alanine dipeptide through L3; AdK L0–L1 run, long runs configured (days, need approval).</p>
+      <p class="now">Now: alanine dipeptide through L3; AdK L0–L1 run, first 100-ns L2 replicate done (never closed). Replicates r1–r4 and the L3 runs need approval.</p>
     </article>
     <article class="card A">
       <h3><span class="k">A</span>Binding affinity</h3>
@@ -404,7 +405,7 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
       <span class="lbl">Done when</span>
       <ul><li>ANM motion for ADK scored before any MD runs</li><li>Replicate MD, with the number that saw a transition recorded</li><li>Protein-only XTC, branch under 30 GB</li></ul>
       <p class="open">Open: does seconds of ANM capture most of what microseconds of MD show?</p>
-      <p class="now">Now: at the 10-ns scale, yes (97% vs 93%). L3 waits on branch C's 100-ns runs.</p>
+      <p class="now">Now: at the 10-ns scale, yes (97% vs 93%). L3 pools branch C's 100-ns runs; 1 of 5 is done.</p>
     </article>
     <article class="card D">
       <h3><span class="k">D</span>Enzymatic properties</h3>
@@ -430,7 +431,7 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
   </ul>
 </section>
 
-<footer>Summarised from README.md, CLAUDE.md, docs/, intent/, results/{a,b,c}.parquet and the run diagnostics in the mdbench repo, 18 October 2026. Branches A, B and C are in progress; branch D is at the planning stage.<br>Public page: <a href="https://beleonattila.github.io/MD-sandbox/mdbench-overview.html">beleonattila.github.io/MD-sandbox/mdbench-overview.html</a> · Motion: <a href="https://claude.ai/artifact/U1e6wFWzYmd9GYasn36moq">Alanine dipeptide in motion</a> · Source: <a href="https://github.com/beleonattila/MD-sandbox">github.com/beleonattila/MD-sandbox</a></footer>
+<footer>Summarised from README.md, CLAUDE.md, docs/, intent/, results/{a,b,c}.parquet and the run diagnostics in the mdbench repo, last updated 19 November 2026. Branches A, B and C are in progress; branch D is at the planning stage.<br>Public page: <a href="https://beleonattila.github.io/MD-sandbox/mdbench-overview.html">beleonattila.github.io/MD-sandbox/mdbench-overview.html</a> · Motion: <a href="https://claude.ai/artifact/U1e6wFWzYmd9GYasn36moq">Alanine dipeptide in motion</a> · Source: <a href="https://github.com/beleonattila/MD-sandbox">github.com/beleonattila/MD-sandbox</a></footer>
 </div>
 
 <script>
@@ -464,11 +465,11 @@ table.num{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--
       else el('text',{x:x2+8,y:cy+4,'font-size':12},b.t);
     });
   });
-  // Measured costs (seconds per calculation) from results/{a,b,c}.parquet, 18 Oct 2026.
+  // Measured costs (seconds per calculation) from results/{a,b,c}.parquet, 19 Nov 2026.
   const measured=[
     {lv:0,br:'A',s:1,t:'CB7/T4L heavy-atom null (under 1 s)'},{lv:0,br:'B',s:3.3,t:'AdK ANM + random null'},{lv:0,br:'C',s:78,t:'ala2 Boltzmann minima'},{lv:0,br:'C',s:180,t:'AdK endpoint energies'},
     {lv:1,br:'A',s:13,t:'CB7 Vina, per guest'},{lv:1,br:'A',s:19,t:'T4L Vina, per ligand'},{lv:1,br:'C',s:121,t:'ala2 static CV + harmonic'},{lv:1,br:'B',s:4942,t:'AdK all-atom NMA'},
-    {lv:2,br:'A',s:1360,t:'CB7 MM/GBSA, per guest'},{lv:2,br:'A',s:1524,t:'T4L MM/GBSA, per ligand'},{lv:2,br:'C',s:2834,t:'ala2 5 × 10 ns MD'},{lv:2,br:'B',s:14177,t:'AdK 3 × 10 ns MD'},
+    {lv:2,br:'A',s:1360,t:'CB7 MM/GBSA, per guest'},{lv:2,br:'A',s:1524,t:'T4L MM/GBSA, per ligand'},{lv:2,br:'C',s:2834,t:'ala2 5 × 10 ns MD'},{lv:2,br:'B',s:14177,t:'AdK 3 × 10 ns MD'},{lv:2,br:'C',s:45048,t:'AdK 100 ns MD, one replicate'},
     {lv:3,br:'C',s:1739,t:'ala2 umbrella'},{lv:3,br:'C',s:1975,t:'ala2 WT-metad'},{lv:3,br:'C',s:2836,t:'ala2 MSM'},{lv:3,br:'A',s:9675,t:'CB7 ABFE, amantadine (dense schedule)'},
   ];
   measured.forEach((m,i)=>{

@@ -22,7 +22,9 @@ For ad-hoc Python outside `make`, set `PYTHONPATH=src`.
 ## Splitting a run across nights
 
 Long runs can run in time slices and continue where they stopped, so the laptop is free by
-day. Added 2026-11-13; not yet used for any committed result.
+day. Added 2026-11-13. First used for AdK L2 unbiased r0: two sessions, 400 + 360 min,
+finished 2026-11-19. Its nightly logs and run diagnostics are archived in
+`reports/c_adk_L2_unbiased_md_r0/`.
 
 ```bash
 # One config, stop at the next restart point after N minutes (exit code 75 = paused)
@@ -109,24 +111,29 @@ for c in b_adk_l0_null b_adk_l0_anm b_adk_l1_nma b_adk_l2_pca b_adk_l2_pca_r1 b_
 $MM -n mdbench-md make score BRANCH=b
 ```
 
-Not run: `b_adk_l3_pooled.yml`. It pools branch C's 100 ns AdK runs, which have not
-been started.
+Not run: `b_adk_l3_pooled.yml`. It pools branch C's 5 × 100 ns AdK runs, of which only
+r0 exists (2026-11-19).
 
-## Branch C — conformational distributions (`results/c.parquet`, 42 rows)
+## Branch C — conformational distributions (`results/c.parquet`, 45 rows)
 
 ```bash
 for c in c_ala2_l0 c_ala2_l1 c_ala2_l2 c_ala2_l3_metad c_ala2_l3_umbrella c_ala2_l3_msm; do
   $MM -n mdbench-md make run CONFIG=configs/$c.yml; done
 $MM -n mdbench-md env PYTHONPATH=src python -m mdbench.branch_c.adk prep configs/c_adk_prep.yml
 for c in c_adk_l0 c_adk_l1; do $MM -n mdbench-md make run CONFIG=configs/$c.yml; done
+# AdK L2 r0, 100 ns, 12.5 h over two nights (queue/nightly.yml); then its figure
+$MM -n mdbench-md make nightly MINUTES=480
+$MM -n mdbench-md python scripts/plot_adk_l2.py runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de \
+    -o reports/c_adk_L2_unbiased_md_r0.png
 $MM -n mdbench-md env PYTHONPATH=src python -m mdbench export-motion \
     runs/c/ala2/L2-md_histogram-r0-b3c7163251e5/rep_2 runs/c/ala2/L3-wtmetad_reweight-r0-0cfdc6ec0a11/rep_<n> \
     -o mdbench-motion.json   # viewer data for mdbench-motion.html
 ```
 
-Branch C cannot be scored yet: every row has `reference: null`. The AdK L2 and L3
-production runs (`c_adk_l2_unbiased*`, `c_adk_l3_*`) are configured but not started
-(see `docs/DECISIONS.md`).
+Branch C cannot be scored yet: every row has `reference: null`. Of the AdK production
+runs only L2 r0 (`c_adk_l2_unbiased.yml`) has run: p_closed 0.00 ± 0.10, θNMP 70.7 ± 1.1°,
+θLID 133.6 ± 2.0°, 45,048 s at about 193 ns/day. Replicates r1–r4 and the L3 runs
+(`c_adk_l3_*`) are configured but not started (see `docs/DECISIONS.md`).
 
 ## Pages
 

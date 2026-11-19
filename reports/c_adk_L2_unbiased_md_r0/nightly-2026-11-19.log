@@ -1,0 +1,5 @@
+[nightly 02:40:24] budget 6.0 h, queue queue/nightly.yml (1 entries)
+[nightly 02:40:25] start c_adk_l2_unbiased.yml with 6.0 h (env mdbench-md)
+[run] 3 row(s) -> /home/attila/Projects/MD-sandbox/results/c.parquet  (run dir /home/attila/Projects/MD-sandbox/runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de)
+[nightly 08:31:11] c_adk_l2_unbiased.yml: exit 0, done
+[nightly 08:31:11] session over

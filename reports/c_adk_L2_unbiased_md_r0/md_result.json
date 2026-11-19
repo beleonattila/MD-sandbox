@@ -1,0 +1,17 @@
+{
+  "run_dir": "/home/attila/Projects/MD-sandbox/runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de",
+  "platform": "CUDA",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "n_atoms": 40119,
+  "n_steps": 23450000,
+  "timestep_fs": 2.0,
+  "wall_clock_s": 45045.030684875994,
+  "production_wall_clock_s": 21043.167963817,
+  "ns_per_day": 192.56416177295878,
+  "resumed_from_step": 26550000,
+  "trajectory": "/home/attila/Projects/MD-sandbox/runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de/traj.xtc",
+  "topology": "/home/attila/Projects/MD-sandbox/runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de/topology.pdb",
+  "log": "/home/attila/Projects/MD-sandbox/runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de/md.log",
+  "extra": {},
+  "session_wall_clock_s": 21043.798232938
+}

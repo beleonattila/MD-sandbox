@@ -81,8 +81,8 @@ B-factors (Pearson r, no reference: r = 1 is not achievable). Rows in
   score. The closed-B-factor score is unstable because the two closed copies disagree.
   Rows carry a `-dirty` code_version (uncommitted code).
 - **Storage:** protein-only XTC, 62 MB for the whole branch so far.
-- **Not done:** L3 (`configs/b_adk_l3_pooled.yml` pools branch C's 100-ns runs, which
-  are not started: ~12 h each, needs approval); fast folders (Trp-cage, chignolin);
+- **Not done:** L3 (`configs/b_adk_l3_pooled.yml` pools branch C's 5 × 100-ns runs; r0
+  finished 2026-11-19 without a transition, r1–r4 ~12.5 h each, need approval); fast folders (Trp-cage, chignolin);
   smFRET/NMR distributions (done-when 3) still need sourced references.
 
 ## Open questions

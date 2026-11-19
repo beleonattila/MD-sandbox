@@ -1,0 +1,6 @@
+[nightly 02:21:40] budget 6.7 h, queue queue/nightly.yml (1 entries)
+[nightly 02:21:40] start c_adk_l2_unbiased.yml with 6.7 h (env mdbench-md)
+[run] paused after 400.0 min in 1 session(s): /home/attila/Projects/MD-sandbox/runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de: paused at step 26550000/50000000
+[run] rerun the same config to continue (run dir /home/attila/Projects/MD-sandbox/runs/c/adk/L2-unbiased_md-r0-f8eb73eaf3de)
+[nightly 09:01:42] c_adk_l2_unbiased.yml: exit 75, paused
+[nightly 09:01:42] session over
