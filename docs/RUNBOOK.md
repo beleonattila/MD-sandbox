@@ -141,3 +141,9 @@ The repo copy of the overview page is `mdbench-overview.html`, served by GitHub 
 from `main`. Its embedded `const DATA=` holds branch A's scores, regenerated from
 `reports/a_scores.csv`, so update it after rescoring. `mdbench-motion.html` holds the
 user's own uncommitted edits.
+
+`mdbench-decisions.html` is an interactive sheet of the open questions in
+`docs/DECISIONS.md`, with the options, their GPU cost and what each answers. It is the
+artifact https://claude.ai/artifact/WBd49c5ghQHLmJn9yWjZ2P with the same three header
+lines as the overview prepended. Update both when a decision is made or a run changes the
+estimates.

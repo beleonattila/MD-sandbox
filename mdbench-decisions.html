@@ -1,0 +1,472 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mdbench Open Decisions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column. Summary (what you have chosen, what it costs, what it unlocks) first, then a decision map, then one band per branch with its decisions as choosable cards. Palette and faces are the mdbench overview page's. */
+:root{
+  --paper:#EDEFF0; --panel:#F7F8F8; --ink:#12171A; --ink2:#4C5760; --ink3:#6E7980;
+  --rule:#CDD4D7; --rule2:#B3BDC2;
+  --A:#2F6E8F; --B:#1A7359; --C:#5A3D8C; --D:#9A5B12;
+  --Atint:#DCE8EE; --Btint:#D8EBE4; --Ctint:#E4DDEF; --Dtint:#F1E4D2;
+  --good:#2D7A46; --warn:#9A5B12; --bad:#A33A3A;
+  --sans:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+    --rule:#2B353B; --rule2:#3B474E;
+    --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+    --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+    --good:#6CC28A; --warn:#E0A35A; --bad:#E07A7A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+  --rule:#2B353B; --rule2:#3B474E;
+  --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+  --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+  --good:#6CC28A; --warn:#E0A35A; --bad:#E07A7A;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;padding-block:44px 72px;display:flex;flex-direction:column;gap:52px}
+h1,h2,h3{font-family:var(--sans);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2rem,5vw,2.8rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.45rem;font-weight:600;letter-spacing:-.01em}
+h3{font-size:1.08rem;font-weight:600}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--sans);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lede{font-size:1.15rem;color:var(--ink2)}
+section{display:flex;flex-direction:column;gap:18px;min-width:0}
+.mono{font-family:var(--mono);font-size:.84em}
+.note{font-family:var(--sans);font-size:.84rem;color:var(--ink3)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+button{font:600 .85rem var(--sans);color:var(--ink);background:var(--panel);border:1px solid var(--rule2);border-radius:5px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--ink3)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* how-to-read strip */
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;font-family:var(--sans);font-size:.82rem;color:var(--ink2)}
+.kind{display:inline-block;font:700 .66rem var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1.5px solid currentColor;white-space:nowrap}
+.k-compute{color:var(--ink)} .k-policy{color:var(--ink2)} .k-research{color:var(--ink3)}
+
+/* summary */
+.summary{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--rule);padding-top:10px}
+.tile b{font:600 1.7rem var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tile span{font-family:var(--sans);font-size:.8rem;color:var(--ink3)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--sans);font-size:.85rem;color:var(--ink2)}
+.controls label{display:inline-flex;align-items:center;gap:8px}
+.controls input[type=number]{width:4.2em;font:500 .9rem var(--mono);padding:5px 6px;border:1px solid var(--rule2);border-radius:4px;background:var(--paper);color:var(--ink)}
+.controls .sp{flex:1}
+#copybox{width:100%;min-height:9em;font:.78rem/1.5 var(--mono);background:var(--paper);color:var(--ink);border:1px solid var(--rule2);border-radius:4px;padding:8px}
+.chart svg{display:block;width:100%;height:auto;min-width:640px}
+.chart text{font-family:var(--sans);fill:var(--ink2)}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 22px;margin:0;padding:0;list-style:none;font-family:var(--sans);font-size:.88rem}
+.outs li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--rule)}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:4px;border:2px solid var(--rule2)}
+.dot.s2{background:var(--good);border-color:var(--good)} .dot.s1{background:transparent;border-color:var(--warn)} .dot.s0{background:transparent}
+.outs small{display:block;color:var(--ink3);font-size:.78rem}
+
+/* branch bands */
+.band{display:flex;flex-direction:column;gap:16px;border-top:3px solid var(--rule2);padding-top:18px}
+.band.A{border-top-color:var(--A)} .band.B{border-top-color:var(--B)} .band.C{border-top-color:var(--C)} .band.D{border-top-color:var(--D)}
+.bh{display:flex;align-items:center;gap:12px}
+.tag{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;color:var(--paper);font:700 .95rem var(--sans);flex:none}
+.A .tag{background:var(--A)} .B .tag{background:var(--B)} .C .tag{background:var(--C)} .D .tag{background:var(--D)}
+.qs{margin:0;padding-left:1.1em;font-size:.95rem;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+
+/* decision card */
+.dec{background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.dec header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.num{font:500 .85rem var(--mono);color:var(--ink3)}
+.dec .q{font-size:1rem}
+.ctx{font-size:.93rem;color:var(--ink2)}
+.link{font-family:var(--sans);font-size:.82rem;color:var(--ink2);background:var(--paper);border-radius:4px;padding:7px 10px}
+.link b{color:var(--ink)}
+fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.opt{position:relative;display:flex;flex-direction:column;gap:6px;border:1.5px solid var(--rule);border-radius:6px;padding:12px 14px;background:var(--paper);cursor:pointer;min-width:0}
+.opt:hover{border-color:var(--rule2)}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.ot{display:flex;align-items:flex-start;gap:8px;font:600 .92rem var(--sans)}
+.radio{flex:none;width:15px;height:15px;border-radius:50%;border:1.5px solid var(--ink3);margin-top:2px;display:grid;place-items:center}
+.opt:has(input:checked) .radio{border-color:var(--ink)}
+.opt:has(input:checked) .radio::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink)}
+.sug{margin-left:auto;font:700 .62rem var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--good);border:1.5px solid currentColor;border-radius:999px;padding:1px 6px;white-space:nowrap}
+.cost{font:500 .76rem var(--mono);color:var(--ink2)}
+.opt ul{margin:0;padding-left:1.05em;font-size:.86rem;color:var(--ink2);display:flex;flex-direction:column;gap:3px;font-family:var(--sans);line-height:1.45}
+.opt li.risk::marker{color:var(--bad)}
+.opt li.risk{color:var(--ink)}
+.clearrow{display:flex;justify-content:flex-end}
+.clearrow button{font-size:.75rem;padding:4px 9px;color:var(--ink3)}
+footer{font-family:var(--sans);font-size:.8rem;color:var(--ink3);border-top:1px solid var(--rule);padding-top:14px;line-height:1.7;overflow-wrap:anywhere}
+@media (max-width:560px){.wrap{padding-block:30px 56px;gap:40px}.dec{padding:14px}}
+@media (prefers-reduced-motion:no-preference){.opt{transition:border-color .12s}}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">mdbench · decision sheet · 19 November 2026</span>
+  <h1>What is still yours to decide</h1>
+  <p class="lede">Ten open questions from <span class="mono">docs/DECISIONS.md</span>, plus one config choice from the runbook, grouped by branch. Each card shows the options and what each one costs and changes.</p>
+  <p>Options marked <span class="sug" style="margin:0">suggested</span> are preselected. They are Claude's suggestions, not decisions. Change any card and the totals, the GPU calendar and the list of answered questions update. When you are done, copy your choices and paste them into the next session.</p>
+  <div class="keys">
+    <span><span class="kind k-compute">GPU time</span> approves runs over the 6 h limit</span>
+    <span><span class="kind k-policy">Rule</span> how results are scored or stored</span>
+    <span><span class="kind k-research">Research</span> needs reading, not runs</span>
+  </div>
+</header>
+
+<section class="summary" aria-label="Your choices">
+  <div class="tiles">
+    <div class="tile"><b id="t-hours">0 h</b><span>GPU time you have approved</span></div>
+    <div class="tile"><b id="t-nights">0</b><span id="t-nights-l">nights of nightly runs</span></div>
+    <div class="tile"><b id="t-end">—</b><span>GPU free again, starting tonight</span></div>
+    <div class="tile"><b id="t-open">0</b><span>cards still undecided</span></div>
+  </div>
+  <div class="chart scroll"><svg id="cal" viewBox="0 0 960 150" role="img" aria-label="GPU calendar for the chosen runs"></svg></div>
+  <div class="controls">
+    <label for="hpn">Hours per night <input id="hpn" type="number" min="3" max="12" step="0.5" value="7"></label>
+    <span class="note">Your two AdK sessions ran 6.7 h and 6 h.</span>
+    <span class="sp"></span>
+    <button id="b-sug" type="button">Reset to suggestions</button>
+    <button id="b-clear" type="button">Clear all</button>
+    <button id="b-copy" type="button">Copy my choices</button>
+  </div>
+  <textarea id="copybox" readonly hidden aria-label="Your choices as text"></textarea>
+  <h3>Questions your choices answer</h3>
+  <ul class="outs" id="outs"></ul>
+</section>
+
+<section>
+  <span class="eyebrow">Decision map</span>
+  <h2>Which decision feeds which answer</h2>
+  <p>Lines are solid when your current choice moves that answer forward and faint when it does not. Two links matter most. Branch B's L3 needs the same AdK runs as branch C. Decisions 3 and 8 are the same question about superseded rows.</p>
+  <div class="chart scroll"><svg id="map" viewBox="0 0 960 560" role="img" aria-label="Decisions on the left linked to the questions they answer on the right"></svg></div>
+</section>
+
+<div id="bands" style="display:flex;flex-direction:column;gap:52px"></div>
+
+<footer>Sources: docs/DECISIONS.md (open items 1–10), docs/RUNBOOK.md (T4L checkpoint interval), configs/*_l3_*.yml and c_adk_l2_unbiased_r*.yml headers, intent/*.md open questions, and the AdK L2 r0 run of 19 November 2026. Run times use measured throughput: 193 ns/day for AdK (the configs still quote 153), 2.7 h per CB7 guest and about 15 h per T4L ligand. Nights assume the hours per night set above. Your choices are kept only in this browser.</footer>
+</div>
+
+<script>
+const BR={A:'Binding affinity',B:'Conformational change',C:'Conformational distributions',D:'Enzymatic properties'};
+const BRQ={
+  A:['Does MM/GBSA (L2) beat docking (L1) on ranking, or only on absolute values?','Is L2 → L3 worth 100× the compute for ranking specifically?','How much does the T4L cavity-water treatment move the result?'],
+  B:['Does seconds of ANM capture most of what microseconds of MD show? (At 10 ns: yes, 97% vs 93%.)','How many replicates before "we saw the transition" is about the system and not luck?'],
+  C:['How much simulation does the AdK free-energy surface need before it stops moving?','Do metadynamics and umbrella sampling agree on AdK? If not, it is usually the CV.'],
+  D:['Does a non-polarisable force field get the KSI active-site field right at all?','Ranking distal mutations needs ΔΔG‡ to about 1 kcal/mol, which is at or past the state of the art.']
+};
+const REP=12.5; // h per 100-ns AdK replicate (measured r0: 45,048 s)
+// hours: pausable GPU hours; cont: hours that must run without a break; reps: AdK L2 replicates the option needs
+const DECS=[
+ {id:'1',br:'A',kind:'compute',title:'CB7 L3 campaign',
+  q:'Run absolute binding free energies (ABFE) for the 14 CB7 guests that have no L3 row yet?',
+  ctx:'One guest, amantadine, has a converged L3 result: −20.6 ± 0.6 kcal/mol against −17.19 measured. CB7 ranking currently peaks at L1 docking (ρ 0.53), and the null model\'s 95% interval runs from −0.44 to 0.64.',
+  opts:[
+   {k:'run',label:'Run as configured',hours:38,sug:true,cons:['14 guests × ~2.7 h, pausable at checkpoints','First L3 Spearman ρ on all 15 guests, set against Vina\'s 0.53','If the amantadine offset is systematic, RMSE will show about 3 kcal/mol of overbinding while the ranking can still be good']},
+   {k:'long',label:'Longer complex leg',hours:52,cons:['50–55 h: more sampling per guest, so fewer guests fail the forward-convergence check','Amantadine was run with the shorter leg. Unless it is rerun (~3 h), it will not share the other guests\' schedule',]},
+   {k:'skip',label:'Do not run',hours:0,cons:['CB7 L3 stays at one guest','The CB7 verdict ("peaked at L1") never gets an L3 point',{risk:'"Is L2 → L3 worth it for ranking?" then rests on T4L alone'}]}
+  ]},
+ {id:'2',br:'A',kind:'compute',title:'T4L L99A L3',
+  q:'Run ABFE on the seven T4 lysozyme ligands, at about 15 h each?',
+  ctx:'T4L ranking still rises with rigour: ρ 0.36 → 0.50 → 0.75 from L0 to L2. The measured range is only 2 kcal/mol, and with 7 ligands every confidence interval is wide (L2: −0.18 to 1.0).',
+  opts:[
+   {k:'all',label:'All seven ligands',hours:105,cons:['~105 h, the largest campaign in the repo','Shows whether ranking keeps rising at L3 or flattens',{risk:'With n = 7, even a perfect L3 ranking may not clear the null model\'s interval'}]},
+   {k:'sub',label:'Three ligands across the range',hours:45,cons:['For example benzene, butylbenzene and p-xylene, ~45 h','Checks absolute accuracy against experiment','Three points give no useful ρ. The other four can be added later without rerunning these']},
+   {k:'defer',label:'Decide after CB7 L3',hours:0,sug:true,cons:['No GPU time now','Revisit once decision 1 has produced a CB7 L3 ranking. The T4L verdict stays "still rising at L2" until then']},
+   {k:'skip',label:'Do not run',hours:0,cons:['The T4L verdict stays permanently at L2, with no flattening point found']}
+  ]},
+ {id:'2b',br:'A',kind:'policy',title:'T4L checkpoint interval',
+  q:'Lower the T4L ABFE checkpoint interval before the first T4L row exists?',
+  ctx:'A stop between checkpoints redoes the partial block. At 100 iterations and 24 s each, that is up to ~40 min lost per night. The setting changes config_hash, so it can only be chosen before any T4L L3 row is written. It matters only if decision 2 runs T4L.',
+  opts:[
+   {k:'keep',label:'Keep 100 iterations',hours:0,cons:['No config change','Up to ~40 min redone after each nightly stop. The --grace-minutes flag can recover some of it']},
+   {k:'lower',label:'Lower to 25 iterations',hours:0,sug:true,cons:['At most ~10 min redone per stop','More checkpoint writes, and the configs change before they are first used']}
+  ]},
+ {id:'3',br:'A',kind:'policy',title:'The superseded amantadine pilot row',
+  q:'CB7 amantadine has two L3 rows, the unconverged pilot (515dab492b02) and the dense run (ce71233791aa). The scorer averages them. What should it do?',
+  ctx:'This has to be settled before branch A L3 is scored. It is the same question as decision 8 (branch C), so the two answers should match.',
+  link:'Same policy as <b>decision 8</b>. Choosing "exclude by config hash" here pairs with "append corrected rows" there: no existing row is ever edited.',
+  opts:[
+   {k:'excl',label:'Exclude the pilot by config hash',hours:0,sug:true,cons:['L3 amantadine scores as −20.6 ± 0.6','No row in results/ changes. The filter lives in the scorer, with a test']},
+   {k:'rename',label:'Give the pilot its own method name',hours:0,cons:['Both runs appear on the ladder as separate methods',{risk:'Edits an existing row\'s method field, which bends the "results/ is kept" rule'}]},
+   {k:'avg',label:'Keep averaging',hours:0,cons:['Scores −21.3, the mean of −21.95 and −20.59',{risk:'Mixes a run known to be unconverged into L3'}]}
+  ]},
+ {id:'4',br:'A',kind:'research',title:'The CB7 overbinding',
+  q:'Amantadine still overbinds by about 3.4 kcal/mol after convergence. Does that change the plan?',
+  ctx:'The denser schedule moved the answer by 1.4 kcal/mol and the rest remained, so it is not sampling. Fixed-charge force fields overbind cationic CB7 guests, and the sodium in the experiment\'s acetate buffer is not modelled.',
+  opts:[
+   {k:'accept',label:'Proceed and report it',hours:0,sug:true,cons:['Run decision 1 as chosen and report the offset as a force-field limitation','Ranking is the primary metric and can survive a constant offset. RMSE will carry it']},
+   {k:'test',label:'Test buffer sodium on amantadine first',hours:3,cons:['One extra run (~3 h) with the buffer cation modelled','If the offset moves a lot, the CB7 campaign should use that setup, which means a new config variant before decision 1 runs']},
+   {k:'drop',label:'Keep CB7 as an alchemy check only',hours:0,cons:['Do not treat CB7 L3 as a benchmark. That was its original role','Overrides decision 1: no CB7 campaign, and the GPU goes to T4L']}
+  ]},
+ {id:'5',br:'B',kind:'compute',title:'AdK L3: long, parallel MD',
+  q:'Branch B\'s L3 pools branch C\'s 100-ns AdK runs and counts transitions. Approve the runs it needs?',
+  ctx:'The pooled analysis takes minutes on the CPU. It needs replicates started from the open structure: r0, r1 and r2. Replicates r3 and r4 start closed and are excluded by config. r0 finished on 19 November with no transition.',
+  link:'These are the <b>same runs</b> as decision 10a. The GPU time is counted once.',
+  opts:[
+   {k:'r12',label:'Run r1 and r2',hours:0,reps:['r1','r2'],sug:true,cons:['2 × 12.5 h, pausable','B L3 then pools 3 × 100 ns from the open state and records how many saw a transition','r0 saw none, so the likely result is 0 of 3, which supports "ANM captures the motion, plain MD cannot reach it at this scale"']},
+   {k:'wait',label:'Not now',hours:0,cons:['B L3 is not run, and the B verdict stays at the 10-ns scale']}
+  ]},
+ {id:'6',br:'C',kind:'policy',title:'Noise floor for conformational ΔG',
+  q:'Does the 0.4 kcal/mol noise floor (CLAUDE.md rule 4) apply to alanine dipeptide and AdK free energies?',
+  ctx:'The floor comes from experimental reproducibility of binding free energies. Branch C currently compares methods with each other in one force field, and has no experiment yet. Its error bars are statistical, for example ±0.06 kcal/mol for αR from MD.',
+  opts:[
+   {k:'floor',label:'Apply 0.4 everywhere',hours:0,cons:['Every branch C ΔG error becomes at least 0.4 kcal/mol (1.7 kJ/mol for AdK)',{risk:'The αR values (0.40–0.49) become indistinguishable, so "three methods agree" turns trivially true'},'The αL finding (only L3 sampled it) is unaffected']},
+   {k:'stat',label:'Statistical only, labelled',hours:0,cons:['Keep the current bars, labelled "statistical, single force field"','Correct while there is no experimental reference']},
+   {k:'hybrid',label:'Floor only against experiment',hours:0,sug:true,cons:['Statistical bars for method-versus-method plots','The 0.4 floor is added when a row is scored against an experimental reference (decision 9)']}
+  ]},
+ {id:'7',br:'C',kind:'policy',title:'Units and observable in the schema',
+  q:'Should the results schema gain observable and units columns?',
+  ctx:'Today the observable is encoded in the system name (ala2.dG.alphaR, in kcal/mol). AdK rows are in kJ/mol, and AdK\'s L0 "dG" is really a minimised ΔE. The schema is shared by all branches.',
+  opts:[
+   {k:'cols',label:'Add both columns',hours:0,cons:['Every engine in A–D writes them, and the schema test changes','Existing parquet files get the columns backfilled. Values are unchanged, but the files are rewritten','Fixes the kJ/kcal ambiguity at the source']},
+   {k:'side',label:'A registry file instead',hours:0,sug:true,cons:['One YAML file maps each system name to observable and units, and score and report read it','No parquet rewrite and no engine change','Units still are not inside the row itself']},
+   {k:'none',label:'Leave as is',hours:0,cons:['No work',{risk:'A report could mix kJ/mol and kcal/mol rows without noticing'}]}
+  ]},
+ {id:'8',br:'C',kind:'policy',title:'Fixing flawed branch C rows',
+  q:'MSM error bars are about 3× too small, and the φ-only umbrella runs are not converged for αR. May those rows be replaced?',
+  ctx:'Both fixes are re-analysis only, minutes on trajectories that are still in runs/c/ala2. The repo rule is that results/ is never discarded.',
+  link:'Same policy as <b>decision 3</b>.',
+  opts:[
+   {k:'append',label:'Append corrected rows under new names',hours:0,sug:true,cons:['For example msm_deeptime_trajboot. The old rows stay and the scorer picks which to use','Rule 3 holds. The ladder can show the before and after']},
+   {k:'replace',label:'Replace the rows',hours:0,cons:['Cleanest results file',{risk:'Breaks "results/ is not disposable" once. It would need an entry in DECISIONS.md'}]},
+   {k:'leave',label:'Leave them, flagged',hours:0,cons:['The overview page keeps both warnings indefinitely']}
+  ]},
+ {id:'9',br:'C',kind:'research',title:'A reference for alanine dipeptide',
+  q:'Which DOI-verified reference should branch C be scored against?',
+  ctx:'Every branch C row has reference: null, so make report skips the branch and the first done-when criterion is unmet. This is reading, not computing, so there is no suggestion here.',
+  opts:[
+   {k:'sim',label:'A published simulation reference',hours:0,cons:['A free-energy surface in the same force field and water model, with a DOI','Quick to adopt, but it checks sampling, not physics']},
+   {k:'exp',label:'Measured observables',hours:0,cons:['For example NMR J-couplings through a Karplus relation, where measured data exist','Physically meaningful, but it needs a new analysis step, and the choice of Karplus parameters adds its own error']},
+   {k:'none',label:'No reference for now',hours:0,cons:['Branch C stays an internal consistency check with no ladder plot']}
+  ]},
+ {id:'10a',br:'C',kind:'compute',title:'AdK L2: the other four replicates',
+  q:'Run unbiased 100-ns replicates r1–r4?',
+  ctx:'r0 (from open) finished: p_closed 0.00 ± 0.10. θLID dipped below its closed-box edge in 21% of frames, but θNMP never went below 59°. r3 and r4 start from the closed crystal.',
+  link:'Shares runs with <b>decision 5</b>. Counted once.',
+  opts:[
+   {k:'r14',label:'r1–r4',hours:0,reps:['r1','r2','r3','r4'],sug:true,cons:['4 × 12.5 h, pausable','Covers decision 5, and adds two runs from the closed side, so p_closed is approached from both directions','Completes the minimum 500-ns set for an MSM']},
+   {k:'r12',label:'r1 and r2 only',hours:0,reps:['r1','r2'],cons:['2 × 12.5 h. Enough for decision 5','p_closed only from the open side, where 100 ns saw no closing']},
+   {k:'none',label:'None',hours:0,cons:['AdK L2 stays at one replicate']}
+  ]},
+ {id:'10b',br:'C',kind:'compute',title:'AdK L3: umbrella sampling on θLID',
+  q:'Run 16 umbrella windows along θLID (336 ns)?',
+  ctx:'The bias acts on θLID only, and θNMP is left free.',
+  opts:[
+   {k:'run',label:'Run it',hours:42,sug:true,cons:['336 ns ≈ 42 h, pausable','First AdK free-energy profile, with an MBAR overlap check',{risk:'r0 shows the opposite of the design assumption: LID moves readily, NMP stays open. Biasing LID alone may never reach the closed box. Expect a CV problem, as the config header warns'}]},
+   {k:'skip',label:'Skip',hours:0,cons:['No umbrella result. Metadynamics alone would have to carry the AdK surface']}
+  ]},
+ {id:'10c',br:'C',kind:'compute',title:'AdK L3: metadynamics on both angles',
+  q:'Run well-tempered metadynamics on θNMP and θLID (300 ns)?',
+  ctx:'It biases both angles, so it is the method best placed to push NMP closed. Today it cannot pause (resume: false), so it would need about 39 h without a break.',
+  opts:[
+   {k:'pause',label:'Make it pausable first, then run nightly',hours:39,sug:true,cons:['A code change first: restart PLUMED from HILLS plus a checkpoint. Then ~39 h over several nights','The laptop stays free by day']},
+   {k:'cont',label:'Run in one go',hours:0,cont:39,cons:['About 1.6 days with the GPU busy around the clock, for example over a weekend','No code change']},
+   {k:'skip',label:'Skip',hours:0,cons:['No metadynamics, so "do metad and umbrella agree on AdK?" stays unanswered']}
+  ]},
+ {id:'10d',br:'C',kind:'compute',title:'AdK L3: Markov state model',
+  q:'How much MD should the AdK MSM be built from?',
+  ctx:'The MSM itself is minutes of CPU. The question is the trajectory set. The config estimates that a converged open ↔ closed model needs about 20 × 200 ns = 4 µs.',
+  opts:[
+   {k:'small',label:'Build it on the L2 replicates only',hours:0,sug:true,cons:['No extra GPU time once decision 10a has run','Implied timescales will probably not plateau, since no transitions are observed. It still gives a first number for the feasibility question']},
+   {k:'full',label:'Full 4 µs set',hours:497,cons:['~497 h, about three weeks of round-the-clock GPU time','Answers "how much MD does AdK need" directly, with ~50 MB of trajectories',{risk:'This dominates every other choice on this page'}]},
+   {k:'skip',label:'Skip',hours:0,cons:['No AdK MSM']}
+  ]}
+];
+const OUTS=[
+ {id:'o1',br:'A',t:'CB7: does L3 out-rank docking?',f:p=>p['4']==='drop'?0:(['run','long'].includes(p['1'])?(p['3']&&p['4']?2:1):0),why:['1','3','4']},
+ {id:'o2',br:'A',t:'T4L: does ranking keep rising at L3?',f:p=>p['2']==='all'?(p['3']?2:1):(p['2']==='sub'?1:0),why:['2','2b','3']},
+ {id:'o3',br:'B',t:'B: transitions in 3 × 100 ns from open',f:p=>{const r=reps(p);return r.has('r1')&&r.has('r2')?2:0},why:['5','10a']},
+ {id:'o4',br:'C',t:'C: first AdK free-energy surface',f:p=>(['pause','cont'].includes(p['10c']))?2:(p['10b']==='run'?1:0),why:['10b','10c']},
+ {id:'o5',br:'C',t:'C: do metad and umbrella agree on AdK?',f:p=>p['10b']==='run'&&['pause','cont'].includes(p['10c'])?2:0,why:['10b','10c']},
+ {id:'o6',br:'C',t:'C: how much MD does AdK need?',f:p=>p['10d']==='full'?2:(p['10d']==='small'&&reps(p).size>=4?1:0),why:['10a','10d']},
+ {id:'o7',br:'C',t:'C: scored against a reference',f:p=>['sim','exp'].includes(p['9'])?(p['6']&&p['7']?2:1):0,why:['6','7','9']},
+ {id:'o8',br:'C',t:'C: alanine dipeptide MSM and umbrella rows fixed',f:p=>['append','replace'].includes(p['8'])?2:0,why:['8']}
+];
+const OUTWHY={2:'answered',1:'partly',0:'not answered'};
+let picks={};
+const KEY='mdbench-decisions-v1';
+function sugPicks(){const p={};DECS.forEach(d=>{const s=d.opts.find(o=>o.sug);if(s)p[d.id]=s.k;});return p;}
+function load(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s);}catch(e){}return sugPicks();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(picks));}catch(e){}}
+function opt(id){const d=DECS.find(x=>x.id===id);return d&&d.opts.find(o=>o.k===picks[id]);}
+function reps(p){const s=new Set();['5','10a'].forEach(id=>{const d=DECS.find(x=>x.id===id);const o=d.opts.find(o=>o.k===p[id]);(o&&o.reps||[]).forEach(r=>s.add(r));});return s;}
+function hpn(){const v=parseFloat(document.getElementById('hpn').value);return v>=3&&v<=12?v:7;}
+// GPU segments in run order
+function segments(){
+  const s=[],P=picks;
+  const add=(id,lab,h,br,cont)=>{if(h>0)s.push({id,lab,h,br,cont:!!cont});};
+  if(P['4']==='test') add('4','Amantadine + buffer Na⁺',3,'A');
+  const r=reps(P); if(r.size) add('10a',`AdK L2 ${[...r].sort().join(', ')}`,r.size*REP,'C');
+  const o1=opt('1'); if(o1&&P['4']!=='drop') add('1','CB7 L3, 14 guests',o1.hours,'A');
+  const ob=opt('10b'); if(ob) add('10b','AdK umbrella',ob.hours,'C');
+  const oc=opt('10c'); if(oc){ if(oc.cont) add('10c','AdK metad, one go',oc.cont,'C',true); else add('10c','AdK metad',oc.hours,'C'); }
+  const o2=opt('2'); if(o2) add('2','T4L L3',o2.hours,'A');
+  const od=opt('10d'); if(od) add('10d','AdK 4 µs MSM set',od.hours,'C');
+  return s;
+}
+const NS='http://www.w3.org/2000/svg';
+function mk(svg){return (n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.appendChild(e);return e;};}
+function fmtDate(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
+function drawCal(){
+  const svg=document.getElementById('cal');svg.innerHTML='';const el=mk(svg);
+  const H=hpn(),seg=segments();
+  seg.forEach(x=>x.days=x.cont?Math.ceil(x.h/24):x.h/H);
+  const total=seg.reduce((a,x)=>a+x.days,0);
+  const L=20,R=940,T=40,BH=34;
+  const span=Math.max(7,Math.ceil(total));
+  const x=d=>L+d/span*(R-L);
+  const start=new Date(2026,10,19);
+  el('text',{x:L,y:18,'font-size':13,'font-weight':600,style:'fill:var(--ink)'},'GPU calendar, one block per run, starting tonight (19 Nov)');
+  const step=span<=21?1:span<=70?7:14;
+  for(let d=0;d<=span;d+=step){
+    el('line',{x1:x(d),x2:x(d),y1:T-6,y2:T+BH+6,stroke:'var(--rule)','stroke-width':1});
+    const dt=new Date(start);dt.setDate(dt.getDate()+d);
+    if(step>1||d%2===0||span<=10) el('text',{x:x(d),y:T+BH+22,'text-anchor':'middle','font-size':11},fmtDate(dt));
+  }
+  if(!seg.length){el('text',{x:(L+R)/2,y:T+BH/2+5,'text-anchor':'middle','font-size':13,style:'fill:var(--ink3)'},'No GPU runs chosen');return total;}
+  let acc=0;
+  seg.forEach((s,i)=>{
+    const x1=x(acc),x2=x(acc+s.days);acc+=s.days;
+    const r=el('rect',{x:x1+1,y:T,width:Math.max(2,x2-x1-2),height:BH,rx:3,fill:`var(--${s.br}tint)`,stroke:`var(--${s.br})`,'stroke-width':1.5,'stroke-dasharray':s.cont?'5 3':''});
+    const tt=document.createElementNS(NS,'title');tt.textContent=`${s.lab}: ${Math.round(s.h)} h${s.cont?' without a break':''} ≈ ${s.days.toFixed(1)} ${s.cont?'days':'nights'}`;r.appendChild(tt);
+    const w=x2-x1;
+    if(w>70) el('text',{x:x1+6,y:T+21,'font-size':11.5,style:'fill:var(--ink)'},s.lab.length*6.2>w-10?s.lab.slice(0,Math.max(3,Math.floor((w-14)/6.2)))+'…':s.lab);
+    else el('text',{x:(x1+x2)/2,y:T-10-(i%2)*0,'text-anchor':'middle','font-size':10.5},`${decLabel(s.id)}`);
+  });
+  el('text',{x:R,y:T+BH+40,'text-anchor':'end','font-size':11,style:'fill:var(--ink3)'},`dashed: runs day and night · ${H} h per night otherwise`);
+  return total;
+}
+function decLabel(id){return '#'+id;}
+function drawMap(){
+  const svg=document.getElementById('map');svg.innerHTML='';const el=mk(svg);
+  const T=30,rowH=34,LX=10,LW=300,RX=620,RW=330;
+  el('text',{x:LX,y:16,'font-size':12,'font-weight':600,style:'fill:var(--ink3)'},'DECISION');
+  el('text',{x:RX,y:16,'font-size':12,'font-weight':600,style:'fill:var(--ink3)'},'QUESTION IT ANSWERS');
+  const pos={};
+  DECS.forEach((d,i)=>{const y=T+i*rowH;pos[d.id]=y+rowH/2;});
+  const oy={};const og=(DECS.length*rowH-OUTS.length*48)/2;
+  OUTS.forEach((o,i)=>{oy[o.id]=T+og+i*48+20;});
+  // edges
+  OUTS.forEach(o=>{
+    const st=o.f(picks);
+    o.why.forEach(id=>{
+      const y1=pos[id],y2=oy[o.id],x1=LX+LW,x2=RX;
+      const live=picks[id]&&st>0;
+      el('path',{d:`M${x1} ${y1} C${x1+150} ${y1} ${x2-150} ${y2} ${x2} ${y2}`,fill:'none',stroke:live?`var(--${o.br})`:'var(--rule2)','stroke-width':live?2:1.2,opacity:live?.9:.6,'stroke-dasharray':live?'':'3 4'});
+    });
+  });
+  // the B ↔ C shared-runs and 3 ↔ 8 policy ties
+  const tie=(a,b,lab)=>{const y1=pos[a],y2=pos[b],xx=LX+LW+14;
+    el('path',{d:`M${LX+LW} ${y1} h14 V${y2} h-14`,fill:'none',stroke:'var(--ink3)','stroke-width':1.2,'stroke-dasharray':'2 3'});
+    el('text',{x:xx+4,y:(y1+y2)/2+4,'font-size':10.5,style:'fill:var(--ink3)'},lab);};
+  DECS.forEach((d,i)=>{
+    const y=T+i*rowH,o=opt(d.id);
+    el('rect',{x:LX,y:y+3,width:LW,height:rowH-6,rx:4,fill:'var(--panel)',stroke:`var(--${d.br})`,'stroke-width':1});
+    el('rect',{x:LX,y:y+3,width:5,height:rowH-6,rx:2,fill:`var(--${d.br})`});
+    const t=el('text',{x:LX+14,y:y+rowH/2+4,'font-size':12,style:'fill:var(--ink)'});
+    const a=document.createElementNS(NS,'tspan');a.setAttribute('style','font-family:var(--mono);fill:var(--ink3)');a.textContent=d.id.padEnd(4,' ')+' ';t.appendChild(a);
+    const b=document.createElementNS(NS,'tspan');b.textContent=d.title.length>30?d.title.slice(0,29)+'…':d.title;t.appendChild(b);
+    el('text',{x:LX+LW-8,y:y+rowH/2+4,'text-anchor':'end','font-size':10.5,style:`fill:${o?'var(--ink2)':'var(--warn)'}`},o?'✓':'open');
+  });
+  tie('3','8','same rule');
+  OUTS.forEach(o=>{
+    const y=oy[o.id],st=o.f(picks);
+    el('rect',{x:RX,y:y-17,width:RW,height:34,rx:5,fill:st===2?`var(--${o.br}tint)`:'var(--panel)',stroke:st?`var(--${o.br})`:'var(--rule2)','stroke-width':st===2?1.8:1,'stroke-dasharray':st===1?'4 3':''});
+    el('text',{x:RX+12,y:y+4,'font-size':12,style:`fill:${st?'var(--ink)':'var(--ink3)'}`},o.t);
+  });
+  el('text',{x:RX,y:T+DECS.length*rowH+8,'font-size':10.5,style:'fill:var(--ink3)'},'filled: answered · dashed: partly · grey: not answered by your choices');
+}
+function render(){
+  const H=hpn(),seg=segments();
+  const hours=seg.reduce((a,s)=>a+s.h,0);
+  const total=drawCal();
+  const cont=seg.filter(s=>s.cont).reduce((a,s)=>a+Math.ceil(s.h/24),0);
+  const nights=Math.ceil(seg.filter(s=>!s.cont).reduce((a,s)=>a+s.h,0)/H);
+  document.getElementById('t-hours').textContent=Math.round(hours)+' h';
+  document.getElementById('t-nights').textContent=nights+(cont?` + ${cont} d`:'');
+  document.getElementById('t-nights-l').textContent=cont?'nights, plus whole days running without a break':'nights of nightly runs';
+  const end=new Date(2026,10,19);end.setDate(end.getDate()+Math.ceil(total));
+  document.getElementById('t-end').textContent=seg.length?fmtDate(end)+(end.getFullYear()>2026?' '+end.getFullYear():''):'tonight';
+  document.getElementById('t-open').textContent=DECS.filter(d=>!picks[d.id]).length;
+  const ul=document.getElementById('outs');ul.innerHTML='';
+  OUTS.forEach(o=>{const st=o.f(picks);const li=document.createElement('li');
+    li.innerHTML=`<i class="dot s${st}" aria-hidden="true"></i><span>${o.t}<small>${OUTWHY[st]} · depends on ${o.why.map(decLabel).join(', ')}</small></span>`;ul.appendChild(li);});
+  drawMap();
+  document.querySelectorAll('.dec').forEach(c=>{const id=c.dataset.id;c.querySelectorAll('input').forEach(i=>{i.checked=picks[id]===i.value;});});
+  save();
+}
+function h(tag,attrs,html){const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e;}
+function costText(o){
+  if(o.reps) return `${o.reps.length} × ${REP} h AdK replicates (shared with #5 / #10a)`;
+  if(o.cont) return `~${o.cont} h without a break`;
+  if(o.hours) return `~${o.hours} h GPU, pausable`;
+  return 'no GPU time';
+}
+function build(){
+  const host=document.getElementById('bands');
+  ['A','B','C','D'].forEach(b=>{
+    const band=h('section',{class:`band ${b}`,id:`branch-${b.toLowerCase()}`});
+    const ds=DECS.filter(d=>d.br===b);
+    band.appendChild(h('div',{class:'bh'},`<span class="tag">${b}</span><div><span class="eyebrow">Branch ${b} · ${ds.length?ds.length+' open '+(ds.length>1?'decisions':'decision'):'nothing to decide yet'}</span><h2>${BR[b]}</h2></div>`));
+    const qs=h('div',{},`<span class="eyebrow">The questions this branch exists to answer</span>`);
+    const ul=h('ul',{class:'qs'});BRQ[b].forEach(q=>ul.appendChild(h('li',{},q)));qs.appendChild(ul);band.appendChild(qs);
+    if(!ds.length) band.appendChild(h('p',{class:'ctx'},'Branch D is at the planning stage: no runs, no configs, no results rows. These scientific questions will turn into decisions once its L0 null is built.'));
+    ds.forEach(d=>{
+      const c=h('article',{class:'dec',id:`dec-${d.id}`});c.dataset.id=d.id;
+      c.appendChild(h('header',{},`<span class="num">Decision ${d.id}</span><h3>${d.title}</h3><span class="kind k-${d.kind}">${{compute:'GPU time',policy:'Rule',research:'Research'}[d.kind]}</span>`));
+      c.appendChild(h('p',{class:'q'},d.q));
+      c.appendChild(h('p',{class:'ctx'},d.ctx));
+      if(d.link) c.appendChild(h('p',{class:'link'},d.link));
+      const fs=h('fieldset',{});fs.appendChild(h('legend',{},d.title));
+      d.opts.forEach(o=>{
+        const id=`d${d.id}-${o.k}`;
+        const lab=h('label',{class:'opt',for:id});
+        lab.innerHTML=`<input type="radio" name="d${d.id}" id="${id}" value="${o.k}"><span class="ot"><span class="radio" aria-hidden="true"></span><span>${o.label}</span>${o.sug?'<span class="sug">suggested</span>':''}</span><span class="cost">${costText(o)}</span><ul>${o.cons.map(x=>typeof x==='string'?`<li>${x}</li>`:`<li class="risk">${x.risk}</li>`).join('')}</ul>`;
+        lab.querySelector('input').addEventListener('change',()=>{picks[d.id]=o.k;render();});
+        fs.appendChild(lab);
+      });
+      c.appendChild(fs);
+      const cr=h('div',{class:'clearrow'});const btn=h('button',{type:'button'},'Leave undecided');btn.addEventListener('click',()=>{delete picks[d.id];render();});cr.appendChild(btn);c.appendChild(cr);
+      band.appendChild(c);
+    });
+    host.appendChild(band);
+  });
+}
+function copyText(){
+  const lines=['mdbench decisions, '+new Date().toISOString().slice(0,10)+':'];
+  DECS.forEach(d=>{const o=opt(d.id);lines.push(`- ${d.id} ${d.title}: ${o?o.label:'undecided'}`);});
+  const seg=segments();lines.push(`GPU: ${Math.round(seg.reduce((a,s)=>a+s.h,0))} h at ${hpn()} h per night.`);
+  return lines.join('\n');
+}
+picks=load();
+build();
+document.getElementById('hpn').addEventListener('input',render);
+document.getElementById('b-sug').addEventListener('click',()=>{picks=sugPicks();render();});
+document.getElementById('b-clear').addEventListener('click',()=>{picks={};render();});
+document.getElementById('b-copy').addEventListener('click',e=>{
+  const t=copyText(),box=document.getElementById('copybox'),btn=e.currentTarget;
+  box.value=t;box.hidden=false;
+  const fall=()=>{box.focus();box.select();btn.textContent='Select and copy the text below';};
+  try{navigator.clipboard.writeText(t).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy my choices',1800);},fall);}catch(err){fall();}
+});
+render();
+</script>

@@ -28,6 +28,9 @@ Branch B and C decisions are recorded in their intent files and commit messages
 
 ## Open — the user's call
 
+The same questions, with options and their consequences, are laid out in
+`mdbench-decisions.html`.
+
 ### Branch A
 1. **CB7 L3 campaign.** Run the 14 remaining guests at about 38 h, or with a longer
    complex leg at 50–55 h?
