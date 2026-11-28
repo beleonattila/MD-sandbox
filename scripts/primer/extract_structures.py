@@ -38,11 +38,15 @@ def atoms(pdb_gz: Path) -> list[dict]:
             if ln.startswith(("ATOM", "HETATM")):
                 name = ln[12:16].strip()
                 el = ln[76:78].strip() or name.lstrip("0123456789")[:1]
-                out.append({
-                    "name": name, "res": ln[17:20].strip(), "resid": int(ln[22:26]),
-                    "el": el.capitalize(),
-                    "xyz": (float(ln[30:38]), float(ln[38:46]), float(ln[46:54])),
-                })
+                out.append(
+                    {
+                        "name": name,
+                        "res": ln[17:20].strip(),
+                        "resid": int(ln[22:26]),
+                        "el": el.capitalize(),
+                        "xyz": (float(ln[30:38]), float(ln[38:46]), float(ln[46:54])),
+                    }
+                )
     return out
 
 
@@ -65,8 +69,9 @@ def residues(sel: list[dict], c) -> list:
 
 
 def main() -> None:
-    cb7_gt = yaml.safe_load((ROOT / "data/experimental/cb7_binding_dG.yml").read_text())["guests"]
-    t4l_gt = yaml.safe_load((ROOT / "data/experimental/t4l_l99a_binding_dG.yml").read_text())["ligands"]
+    exp = ROOT / "data/experimental"
+    cb7_gt = yaml.safe_load((exp / "cb7_binding_dG.yml").read_text())["guests"]
+    t4l_gt = yaml.safe_load((exp / "t4l_l99a_binding_dG.yml").read_text())["ligands"]
     doc: dict = {"cb7": {"host": None, "guests": {}}, "t4l": {}}
     ref, worst = None, 0.0
     for gid in cb7_gt:
