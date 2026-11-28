@@ -41,7 +41,7 @@ from typing import Any
 import openmm
 from openmm import app, unit
 
-from mdbench import budget
+from mdbench import budget, progress
 
 log = logging.getLogger(__name__)
 
@@ -282,6 +282,7 @@ def run_md(
     resume_enabled = bool(md.get("resume", True))
     resuming = resume_enabled and chk.exists()
     prior_wall = _prior_wall_clock(rd) if resuming else 0.0
+    progress.phase("setup")
     if resuming and plumed_script:
         # Without RESTART, PLUMED renames the existing COLVAR/HILLS aside and starts new ones.
         plumed_script = "RESTART\n" + plumed_script
@@ -361,15 +362,35 @@ def run_md(
         chunk = _stop_granularity(traj_int if write_traj else 0, log_int, chk_int)
         paused = False
         t_prod = time.perf_counter()
+        ns_per_step = dt_fs * 1e-6
+        # Last step that is safe on disk: the resume point, or step 0 after equilibration.
+        safe_step = start_step if resume_enabled else None
+        progress.phase("production")
         while sim.currentStep < n_steps:
+            step = sim.currentStep
+            if chk_int > 0 and safe_step is not None and step > 0:
+                safe_step = max(safe_step, step // chk_int * chk_int)
+            progress.update(
+                step * ns_per_step,
+                n_steps * ns_per_step,
+                "ns",
+                checkpoint=None if safe_step is None else safe_step * ns_per_step,
+            )
             if pausable and budget.stop_requested():
                 paused = True
                 break
-            nxt = min(n_steps, (sim.currentStep // chunk + 1) * chunk)
-            sim.step(nxt - sim.currentStep)
+            nxt = min(n_steps, (step // chunk + 1) * chunk)
+            sim.step(nxt - step)
         prod_s = time.perf_counter() - t_prod
         done_steps = sim.currentStep - start_step
         sim.saveCheckpoint(str(chk))
+        progress.update(
+            sim.currentStep * ns_per_step,
+            n_steps * ns_per_step,
+            "ns",
+            checkpoint=sim.currentStep * ns_per_step if resume_enabled else None,
+            force=True,
+        )
         state = sim.context.getState(getPositions=True)
         final_positions = state.getPositions(asNumpy=True)
         final_box = state.getPeriodicBoxVectors()
@@ -409,6 +430,7 @@ def run_md(
     if paused:
         log.info("paused at step %d of %d; rerun the same config to continue", stopped_at, n_steps)
         raise budget.RunPaused(f"{rd}: paused at step {stopped_at}/{n_steps}")
+    progress.phase("analysis")
     return result
 
 

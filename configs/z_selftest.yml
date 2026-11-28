@@ -1,0 +1,17 @@
+# Scheduler self-test (src/mdbench/branch_z/selftest.py). Not a result: it refuses to run
+# unless MDBENCH_RESULTS_DIR points to a scratch directory. Used by tests/test_sched.py and
+# the reliability checks in docs/SCHEDULER.md.
+branch: z
+system: selftest
+level: L0
+method: steps
+selftest:
+  n_steps: 120
+  step_s: 1.0
+  checkpoint_every: 10
+  setup_s: 2.0
+  busy: false
+  alloc_mb: 0
+  fail_at_step: null
+output:
+  root: runs/_schedtest

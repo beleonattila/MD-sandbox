@@ -19,6 +19,13 @@ $MM -n mdbench-md make lint
 `mdbench-md` runs L0–L2 and branches B and C. `mdbench-fe` runs only the L3 ABFE configs.
 For ad-hoc Python outside `make`, set `PYTHONPATH=src`.
 
+## Scheduler (since 2026-11-28)
+
+Jobs with their own CPU/GPU/memory share, stop and resume at any time, progress with
+`mdbench watch`: see `docs/SCHEDULER.md`. It has passed its tests with self-test and short
+AdK jobs; no committed row has been produced through it yet. The section below is the
+older way, still working.
+
 ## Splitting a run across nights
 
 Long runs can run in time slices and continue where they stopped, so the laptop is free by

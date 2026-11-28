@@ -9,3 +9,4 @@ env/*.lock.yml.bak
 .env
 .pytest_cache/
 .ruff_cache/
+results/.*.lock

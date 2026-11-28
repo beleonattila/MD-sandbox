@@ -32,7 +32,7 @@ from typing import Any
 import numpy as np
 import yaml
 
-from mdbench import budget
+from mdbench import budget, progress
 from mdbench.branch_a.common import (
     KB_KCAL_MOL_K,
     KCAL_PER_KJ,
@@ -419,11 +419,13 @@ def l3_abfe(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
 
     gt = ground_truth(cfg)
     rows = []
-    for gid in guest_ids(cfg):
+    gids = list(guest_ids(cfg))
+    for gi, gid in enumerate(gids):
         idx = json.loads(prepared(cfg, gid, "indices").read_text())
         legs = {}
-        for leg in ("solvent", "complex"):
+        for li, leg in enumerate(("solvent", "complex")):
             out = run_dir / gid / leg
+            progress.stage(f"{gid} {leg} leg", 2 * gi + li, 2 * len(gids))
             done = out / "leg_result.json"
             if done.exists():
                 legs[leg] = json.loads(done.read_text())
