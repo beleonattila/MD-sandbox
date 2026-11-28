@@ -1,0 +1,540 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Docking Versus MM/GBSA</title>
+<style>
+:root {
+  --bg:#f3f4f1; --panel:#fcfcfa; --ink:#1d2730; --muted:#586670; --rule:#d5d8d2;
+  --l1:#2f6690; --l2:#b4561f; --exp:#1d2730; --null:#8b949a; --host:#9aa4a6;
+  --n:#3355c4; --o:#c43c3c; --c-guest:#2c343a; --band:rgba(29,39,48,.07);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#13171a; --panel:#1b2125; --ink:#e7ebec; --muted:#9ba8ae; --rule:#303a40;
+    --l1:#74b0dc; --l2:#ee9258; --exp:#e7ebec; --null:#79848a; --host:#5f6b70;
+    --n:#7d98f2; --o:#ee7777; --c-guest:#d6dbdd; --band:rgba(231,235,236,.08);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#13171a; --panel:#1b2125; --ink:#e7ebec; --muted:#9ba8ae; --rule:#303a40;
+  --l1:#74b0dc; --l2:#ee9258; --exp:#e7ebec; --null:#79848a; --host:#5f6b70;
+  --n:#7d98f2; --o:#ee7777; --c-guest:#d6dbdd; --band:rgba(231,235,236,.08);
+  color-scheme: dark;
+}
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,"Segoe UI",sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); }
+main { max-width:860px; margin:0 auto; padding-block:28px 56px; }
+h1,h2 { font-family:Georgia,"Times New Roman",serif; font-weight:600; text-wrap:balance; line-height:1.2; }
+h1 { font-size:30px; margin:4px 0 12px; }
+h2 { font-size:21px; margin:44px 0 8px; }
+h3 { font-size:14px; margin:0 0 4px; }
+p { margin:0 0 10px; max-width:68ch; }
+.kicker { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0; }
+.answer { background:var(--panel); border:1px solid var(--rule); border-left:4px solid var(--ink); border-radius:4px; padding:14px 18px; }
+.answer p:last-child, .answer ul { margin-bottom:0; }
+.answer ul { padding-left:1.2em; }
+.card { background:var(--panel); border:1px solid var(--rule); border-radius:6px; padding:14px; margin:14px 0; min-width:0; }
+.two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.two > .card { margin:0; }
+@media (max-width:640px) { .two { grid-template-columns:minmax(0,1fr); } }
+.l1 { color:var(--l1); } .l2 { color:var(--l2); }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+button { font:inherit; font-size:13px; padding:4px 11px; border:1px solid var(--rule); background:var(--panel); color:var(--ink); border-radius:4px; cursor:pointer; }
+button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+button:focus-visible, input:focus-visible { outline:2px solid var(--l1); outline-offset:2px; }
+.sep { width:10px; }
+input[type=range] { flex:1; min-width:120px; accent-color:var(--ink); }
+canvas { width:100%; height:270px; display:block; touch-action:pan-y; cursor:grab; }
+svg { display:block; width:100%; height:auto; overflow:visible; }
+svg text { fill:var(--ink); font-size:12px; font-family:system-ui,sans-serif; }
+svg .m { fill:var(--muted); font-size:11px; }
+.readout { font-variant-numeric:tabular-nums; font-size:14px; min-height:46px; margin:6px 0 0; }
+.readout b { font-size:20px; }
+.note { font-size:13px; color:var(--muted); }
+table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+th,td { text-align:right; padding:4px 12px 4px 0; border-bottom:1px solid var(--rule); white-space:nowrap; }
+th:first-child,td:first-child { text-align:left; }
+th { color:var(--muted); font-weight:600; }
+.scroll { overflow-x:auto; }
+.track { height:16px; background:var(--band); border-radius:3px; overflow:hidden; margin:4px 0 12px; }
+.track i { display:block; height:100%; width:0; }
+ul.plain { padding-left:1.2em; } ul.plain li { margin-bottom:8px; max-width:68ch; }
+.src { font-size:12.5px; color:var(--muted); border-top:1px solid var(--rule); padding-top:12px; margin-top:32px; }
+</style>
+
+<main>
+  <p class="kicker">mdbench · branch A · question 1</p>
+  <h1>Does MM/GBSA (L2) beat docking (L1)?</h1>
+  <div class="answer">
+    <p><strong>No, not on these sets.</strong> Neither method is shown to rank better, and docking is much closer on absolute values.</p>
+    <ul>
+      <li><strong>Ranking:</strong> the winner changes with the guest set. Every 95% interval on the difference includes zero.</li>
+      <li><strong>Absolute values:</strong> MM/GBSA is off by 36 kcal/mol (RMSE) on CB7 against 7 for docking, and 18 against 0.7 on T4 lysozyme. The L0 null (counting heavy atoms) is at 5 and 0.7, so docking does not beat it here either.</li>
+      <li><strong>Price:</strong> MM/GBSA costs about 80 to 105 times more per guest.</li>
+    </ul>
+  </div>
+
+  <h2>1. The problem</h2>
+  <p>CB7 is a small ring-shaped host. Different guest molecules sit in it with very different strength, measured as a binding free energy ΔG. More negative means tighter. A computer method is useful if it puts the guests in the same order as experiment.</p>
+  <div class="card">
+    <h3>Experiment: 15 guests, tightest first (kcal/mol)</h3>
+    <div id="exp"></div>
+  </div>
+
+  <h2>2. What each method actually does</h2>
+  <p>Pick a guest and press play. Both panels use your own run files. Drag a molecule to turn it.</p>
+  <div class="bar" id="guestBar"></div>
+  <div class="two">
+    <div class="card">
+      <h3 class="l1">L1 · docking (AutoDock Vina)</h3>
+      <p class="note">The host is frozen. Rigid guest shapes are placed in it, and the best-scoring pose gives one number.</p>
+      <canvas id="c1" role="img" aria-label="Docked pose of the guest in the rigid CB7 host"></canvas>
+      <div class="readout" id="r1"></div>
+    </div>
+    <div class="card">
+      <h3 class="l2">L2 · short MD, then MM/GBSA</h3>
+      <p class="note">Host and guest move in water. Each saved frame gets an energy: complex minus host minus guest, water as a continuum.</p>
+      <canvas id="c2" role="img" aria-label="Molecular dynamics frames of the guest inside CB7"></canvas>
+      <div class="readout" id="r2"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>MM/GBSA energy, frame by frame <span class="note">(dots: each frame · line: running average)</span></h3>
+    <div id="trace"></div>
+    <div class="bar"><button type="button" id="playMol">Play</button><input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Animation time"></div>
+    <p class="note" style="margin:0">The MD frames, energies and final docked pose are real. The guest's glide into the pocket on the left is only an illustration, because Vina's search path is not saved. The trace shows replicate 1 of 3, and the view shows every second frame.</p>
+  </div>
+
+  <h2>3. Ranking: who gets the order right?</h2>
+  <p>Each line is one guest. It starts at its experimental rank on the left and moves to the rank the method gives it. A perfect method keeps every line flat. Crossing lines are mistakes.</p>
+  <div class="bar" data-controls></div>
+  <div class="two">
+    <div class="card"><h3 class="l1">L1 docking</h3><div id="slope1"></div><div class="readout" id="s1"></div></div>
+    <div class="card"><h3 class="l2" data-l2name>L2 MM/GBSA</h3><div id="slope2"></div><div class="readout" id="s2"></div></div>
+  </div>
+  <div class="bar"><button type="button" data-replay="rank">Replay: L1, then L2</button></div>
+
+  <h2>4. Results: L1, then L2</h2>
+  <p>Each dot is a guest. The dashed line is perfect agreement, and the thin stem is the error. Both panels share the same axes, so stem lengths compare directly.</p>
+  <div class="bar" data-controls></div>
+  <div class="two">
+    <div class="card"><h3 class="l1">L1 docking: predicted vs experiment</h3><div id="sc1"></div><div class="readout" id="e1"></div></div>
+    <div class="card"><h3 class="l2" data-l2name>L2 MM/GBSA</h3><div id="sc2"></div><div class="readout" id="e2"></div></div>
+  </div>
+  <div class="bar"><button type="button" data-replay="scatter">Replay: L1, then L2</button></div>
+  <p>A constant offset would not spoil a ranking. So the last column removes each method's average error before comparing.</p>
+  <div class="card scroll"><table id="errTab"></table></div>
+
+  <h2>5. The verdict on ranking</h2>
+  <p>Spearman ρ is 1 for a perfect order and 0 for a random one. The chart shows ρ(L2) minus ρ(L1), using the same resampled guests for both. A bar that crosses zero means the data cannot tell the two apart.</p>
+  <div class="bar" data-controls="variant"></div>
+  <div class="card"><div id="forest"></div></div>
+  <div class="card scroll"><table id="rhoTab"></table></div>
+  <div class="bar"><button type="button" data-replay="forest">Replay</button></div>
+
+  <h2>6. What the extra rigour costs</h2>
+  <p>Both bars run on the same clock, sped up. Median wall-clock per CB7 guest on the RTX 4050.</p>
+  <div class="card">
+    <div class="l1">L1 docking: <span id="t1"></span></div><div class="track"><i id="b1" style="background:var(--l1)"></i></div>
+    <div class="l2">L2 MM/GBSA, three MD replicates: <span id="t2"></span></div><div class="track"><i id="b2" style="background:var(--l2)"></i></div>
+    <button type="button" data-replay="cost">Replay</button>
+  </div>
+
+  <h2>How far to trust this</h2>
+  <ul class="plain">
+    <li><strong>The sets are small.</strong> With 7 to 15 guests, intervals are wide. "Not shown to differ" is different from "shown to be equal".</li>
+    <li><strong>Docking may be right for the wrong reason.</strong> It left 2 of the 15 CB7 guests (memantine and the bis-trimethylammonium guest) outside the cavity of the frozen host. Both are weak binders, so a poor score ranks them correctly.</li>
+    <li><strong>The entropy term mostly shifts one set against the other.</strong> It lifts the pooled CB7 ρ from 0.28 to 0.50, but ranking inside each set does not improve.</li>
+    <li><strong>The simulations do not match the buffer.</strong> Experiments used sodium acetate. The runs model plain salt.</li>
+    <li><strong>The next rung is L3.</strong> Only amantadine has an L3 result so far, so it is not compared here.</li>
+  </ul>
+  <p class="src">Built by scripts/q1_page.py from results/a.parquet, runs/a (poses and trajectories) and data/experimental. Metrics come from the project's scorer (1000 bootstrap resamples). Experimental noise floor: about 0.4 kcal/mol.</p>
+</main>
+
+<script>
+"use strict";
+const D = /*DATA*/null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const num = (v, d = 1) => v.toFixed(d).replace("-", "−");
+const NS = "http://www.w3.org/2000/svg";
+function el(p, tag, a = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (text != null) e.textContent = text;
+  p.appendChild(e);
+  return e;
+}
+function svg(host, w, h, label) {
+  host.textContent = "";
+  return el(host, "svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label });
+}
+const fit = node => Math.round(clamp(node.clientWidth || 760, 300, 760)); // 1 unit = 1 px
+const line = (p, x1, y1, x2, y2, style) => el(p, "line", { x1, y1, x2, y2, style });
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// A running animation per key; starting again cancels the old one.
+const anims = {};
+function animate(key, ms, draw) {
+  cancelAnimationFrame(anims[key]);
+  if (reduce) { draw(1); return; }
+  let t0 = null;
+  const step = now => {
+    t0 ??= now;
+    const p = clamp((now - t0) / ms);
+    draw(p);
+    if (p < 1) anims[key] = requestAnimationFrame(step);
+  };
+  draw(0);
+  anims[key] = requestAnimationFrame(step);
+}
+function onSeen(node, fn) {
+  if (reduce || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => {
+    if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); }
+  }, { threshold: .4 });
+  io.observe(node);
+}
+
+const cb7 = D.ligands.filter(l => l.id.startsWith("cb7"));
+const shortName = n => ({
+  "1,3-bis(trimethylaminio)adamantane": "bis-NMe3-adamantane",
+  "N-(1-adamantyl)ethylenediamine": "adamantyl-en-diamine",
+  "1-adamantanecarboxylic acid": "adamantane-COOH",
+  "1-adamantyltrimethylaminium": "adamantyl-NMe3",
+  "N-(1-adamantyl)pyridinium": "adamantyl-pyridinium",
+}[n] || n);
+
+// ---------- 1. experiment ----------
+{
+  const rows = [...cb7].sort((a, b) => a.ref - b.ref);
+  const W = fit($("#exp"));
+  const s = svg($("#exp"), W, rows.length * 20 + 6, "Experimental binding free energies of 15 CB7 guests");
+  const bars = rows.map((r, i) => {
+    const y = i * 20 + 4;
+    el(s, "text", { x: 140, y: y + 11, "text-anchor": "end", style: "font-size:11px" }, shortName(r.name));
+    return {
+      r, i,
+      rect: el(s, "rect", { x: 148, y, height: 14, rx: 2, style: "fill:var(--exp);opacity:.75" }),
+      val: el(s, "text", { y: y + 11, class: "m" }, num(r.ref, 1)),
+    };
+  });
+  const draw = p => bars.forEach(b => {
+    const w = -b.r.ref / 20 * (W - 190) * ease(clamp(p * 1.6 - b.i * .04));
+    b.rect.setAttribute("width", w);
+    b.val.setAttribute("x", 154 + w);
+  });
+  draw(1);
+  onSeen($("#exp"), () => animate("exp", 1800, draw));
+}
+
+// ---------- 2. molecules ----------
+const mol = { id: "cb7_s1_g23", t: 1, yaw: .5, pitch: -0.42, playing: false, raf: 0 };
+const triples = a => { const o = []; for (let i = 0; i < a.length; i += 3) o.push([a[i]/100, a[i+1]/100, a[i+2]/100]); return o; };
+const host = triples(D.host.xyz);
+
+function drawScene(canvas, atomsHost, guestXYZ, guestEl, guestBonds, accent) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const cy = Math.cos(mol.yaw), sy = Math.sin(mol.yaw), cp = Math.cos(mol.pitch), sp = Math.sin(mol.pitch);
+  const k = Math.min(w / 17, h / 17);
+  const proj = ([x, y, z]) => {
+    const x1 = x*cy - y*sy, y1 = x*sy + y*cy;
+    return [w/2 + k*x1, h/2 - k*(y1*sp + z*cp), y1*cp - z*sp]; // screen x, y, depth (larger = farther)
+  };
+  const col = { C: css("--c-guest"), N: css("--n"), O: css("--o") };
+  const items = [];
+  const add = (xyz, els, bonds, isGuest) => {
+    const P = xyz.map(proj);
+    bonds.forEach(([i, j]) => items.push({ z: (P[i][2] + P[j][2]) / 2 + .01, f: () => {
+      g.strokeStyle = isGuest ? accent : css("--host");
+      g.lineWidth = isGuest ? k * .28 : k * .13;
+      g.globalAlpha = isGuest ? 1 : clamp(.65 - (P[i][2] + P[j][2]) / 24, .22, .9);
+      g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[j][0], P[j][1]); g.stroke();
+    }}));
+    P.forEach((q, i) => items.push({ z: q[2], f: () => {
+      g.globalAlpha = isGuest ? 1 : clamp(.7 - q[2] / 14, .25, .95);
+      g.fillStyle = isGuest ? (els[i] === "C" ? accent : col[els[i]] || accent)
+                            : (els[i] === "C" ? css("--host") : col[els[i]]);
+      g.beginPath(); g.arc(q[0], q[1], k * (isGuest ? .4 : .19), 0, 7); g.fill();
+    }}));
+  };
+  g.lineCap = "round";
+  add(atomsHost, D.host.el, D.host.bonds, false);
+  add(guestXYZ, guestEl, guestBonds, true);
+  items.sort((a, b) => b.z - a.z).forEach(i => i.f());
+  g.globalAlpha = 1;
+}
+
+let G, frames, traceParts;
+function lig(id) { return D.ligands.find(l => l.id === id); }
+function running(a) { let s = 0; return a.map((v, i) => (s += v) / (i + 1)); }
+
+function selectGuest(id) {
+  mol.id = id;
+  G = D.guests[id];
+  frames = G.frames.map(f => ({ h: triples(f.h), g: triples(f.g) }));
+  G.poseXYZ = triples(G.pose);
+  G.mean = running(G.dE);
+  document.querySelectorAll("#guestBar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
+  const lo = Math.floor(Math.min(...G.dE) - 2), hi = Math.ceil(Math.max(...G.dE) + 2);
+  const W = fit($("#trace"));
+  const s = svg($("#trace"), W, 150, "MM/GBSA energy of each MD frame and its running average");
+  const X = i => 44 + i / (G.dE.length - 1) * (W - 60), Y = v => 8 + (hi - v) / (hi - lo) * 116;
+  [lo, (lo + hi) / 2, hi].forEach(v => {
+    line(s, 44, Y(v), W - 16, Y(v), "stroke:var(--rule)");
+    el(s, "text", { x: 38, y: Y(v) + 4, "text-anchor": "end", class: "m" }, num(v, 0));
+  });
+  const t0 = G.time_ps[0] / 1000, t1 = G.time_ps.at(-1) / 1000;
+  el(s, "text", { x: 44, y: 142, class: "m" }, `${t0.toFixed(1)} ns`);
+  el(s, "text", { x: W - 16, y: 142, class: "m", "text-anchor": "end" }, `${t1.toFixed(1)} ns of MD`);
+  el(s, "text", { x: W / 2 + 14, y: 142, class: "m", "text-anchor": "middle" }, "ΔE per frame, kcal/mol");
+  traceParts = {
+    dots: G.dE.map((v, i) => el(s, "circle", { cx: X(i), cy: Y(v), r: 2.2, style: "fill:var(--l2);opacity:.45" })),
+    avg: el(s, "polyline", { style: "fill:none;stroke:var(--ink);stroke-width:2" }),
+    pts: G.mean.map((v, i) => `${X(i)},${Y(v)}`),
+    now: line(s, 44, 8, 44, 124, "stroke:var(--muted);stroke-dasharray:3 3"),
+    X,
+  };
+  drawMol();
+}
+
+function drawMol() {
+  const t = mol.t, L = lig(mol.id);
+  // L1: illustrative glide from above into the saved pose (first 40 % of the clock).
+  const q = ease(clamp(t / .4)), n = G.poseXYZ.length;
+  const c = [0, 1, 2].map(k => G.poseXYZ.reduce((s, p) => s + p[k], 0) / n);
+  const a = (1 - q) * 4, ca = Math.cos(a), sa = Math.sin(a);
+  const posed = G.poseXYZ.map(([x, y, z]) => {
+    const dx = x - c[0], dy = y - c[1], dz = z - c[2];
+    return [c[0] + dx*ca - dz*sa, c[1] + dy, c[2] + dx*sa + dz*ca + (1 - q) * 7];
+  });
+  drawScene($("#c1"), host, posed, G.pose_el, G.pose_bonds, css("--l1"));
+  $("#r1").innerHTML = t < .4
+    ? `<span class="note">Placing the rigid guest…</span>`
+    : `Score <b class="l1">${num(L.L1, 2)}</b> kcal/mol<br><span class="note">experiment ${num(L.ref, 2)}</span>`;
+  const fi = Math.round(t * (frames.length - 1));
+  const ei = t >= 1 ? G.dE.length - 1 : Math.min(G.dE.length - 1, fi * G.stride);
+  drawScene($("#c2"), frames[fi].h, frames[fi].g, G.el, G.bonds, css("--l2"));
+  $("#r2").innerHTML = `Running average <b class="l2">${num(G.mean[ei], 1)}</b> kcal/mol<br>` +
+    `<span class="note">this frame ${num(G.dE[ei], 1)} · experiment ${num(L.ref, 2)}` +
+    (t >= 1 ? ` · mean of 3 replicates ${num(L.L2, 1)}` : "") + `</span>`;
+  traceParts.dots.forEach((d, i) => d.style.display = i <= ei ? "" : "none");
+  traceParts.avg.setAttribute("points", traceParts.pts.slice(0, ei + 1).join(" "));
+  traceParts.now.setAttribute("x1", traceParts.X(ei));
+  traceParts.now.setAttribute("x2", traceParts.X(ei));
+  $("#scrub").value = Math.round(t * 1000);
+}
+
+function stopMol() { cancelAnimationFrame(mol.raf); mol.playing = false; $("#playMol").textContent = "Play"; }
+function playMol() {
+  stopMol();
+  if (mol.t >= 1) mol.t = 0;
+  mol.playing = true; $("#playMol").textContent = "Pause";
+  let last = null;
+  const step = now => {
+    if (last != null) mol.t = Math.min(1, mol.t + (now - last) / 14000);
+    last = now;
+    drawMol();
+    if (mol.t < 1) mol.raf = requestAnimationFrame(step); else stopMol();
+  };
+  mol.raf = requestAnimationFrame(step);
+}
+["cb7_s1_g23", "cb7_s1_g5", "cb7_s1_g17", "cb7_s1_g1"].forEach(id => {
+  const b = document.createElement("button");
+  b.type = "button"; b.dataset.id = id;
+  b.textContent = `${shortName(lig(id).name)} (${num(lig(id).ref, 1)})`;
+  b.onclick = () => { stopMol(); selectGuest(id); mol.t = 0; reduce ? (mol.t = 1, drawMol()) : playMol(); };
+  $("#guestBar").appendChild(b);
+});
+$("#playMol").onclick = () => mol.playing ? stopMol() : playMol();
+$("#scrub").oninput = e => { stopMol(); mol.t = e.target.value / 1000; drawMol(); };
+["#c1", "#c2"].forEach(sel => {
+  const c = $(sel);
+  let from = null;
+  c.onpointerdown = e => { from = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => {
+    if (!from) return;
+    mol.yaw += (e.clientX - from[0]) * .01;
+    mol.pitch = clamp(mol.pitch + (e.clientY - from[1]) * .01, -1.6, 1.6);
+    from = [e.clientX, e.clientY];
+    drawMol();
+  };
+  c.onpointerup = c.onpointercancel = () => from = null;
+});
+selectGuest(mol.id);
+onSeen($("#c1"), () => { mol.t = 0; playMol(); });
+
+// ---------- shared controls ----------
+const view = { set: "cb7", l2: "L2" };
+const inSet = () => D.ligands.filter(l => l.id.startsWith(view.set));
+const l2Label = () => view.l2 === "L2" ? "L2 MM/GBSA" : "L2 MM/GBSA + entropy";
+const setLabel = { cb7: "CB7, all 15", cb7_s1: "CB7 set 1 (8)", cb7_s2: "CB7 set 2 (7)", t4l: "T4 lysozyme (7)" };
+document.querySelectorAll("[data-controls]").forEach(bar => {
+  const add = (key, val, text) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; b.dataset.key = key; b.dataset.val = val;
+    b.onclick = () => { view[key] = val; refresh(true); };
+    bar.appendChild(b);
+  };
+  if (bar.dataset.controls !== "variant") {
+    add("set", "cb7", "CB7 guests"); add("set", "t4l", "T4 lysozyme ligands");
+    bar.appendChild(Object.assign(document.createElement("span"), { className: "sep" }));
+  }
+  add("l2", "L2", "MM/GBSA"); add("l2", "L2ie", "MM/GBSA + entropy");
+});
+
+// ---------- 3. slope charts ----------
+function ranks(items, key) {
+  const order = [...items].sort((a, b) => a[key] - b[key]);
+  return new Map(order.map((l, i) => [l.id, i]));
+}
+function slope(hostSel, outSel, key, accent) {
+  const items = inSet(), n = items.length, exp = ranks(items, "ref"), pred = ranks(items, key);
+  const H = n * 22 + 30;
+  const s = svg($(hostSel), 360, H, "Rank by experiment against rank by method");
+  el(s, "text", { x: 168, y: 12, "text-anchor": "middle", class: "m" }, "experiment");
+  el(s, "text", { x: 330, y: 12, "text-anchor": "middle", class: "m" }, "method");
+  el(s, "text", { x: 4, y: 12, class: "m" }, "tightest ↓");
+  const Y = r => 30 + r * 22;
+  const rows = items.map(l => {
+    const i = exp.get(l.id), shade = 1 - .65 * i / (n - 1);
+    el(s, "text", { x: 158, y: Y(i) + 4, "text-anchor": "end", style: "font-size:11px" }, shortName(l.name));
+    el(s, "circle", { cx: 168, cy: Y(i), r: 4, style: `fill:var(--exp);opacity:${shade}` });
+    const ln = line(s, 168, Y(i), 330, Y(i), `stroke:${accent};stroke-width:2;opacity:${shade}`);
+    const dot = el(s, "circle", { cx: 330, cy: Y(i), r: 4.5, style: `fill:${accent};opacity:${shade}` });
+    el(ln, "title", {}, `${l.name}: experiment rank ${i + 1}, method rank ${pred.get(l.id) + 1}`);
+    return { ln, dot, from: Y(i), to: Y(pred.get(l.id)) };
+  });
+  let good = 0, total = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    total++;
+    good += Math.sign(items[i][key] - items[j][key]) === Math.sign(items[i].ref - items[j].ref);
+  }
+  const rho = D.scores[view.set][key].spearman;
+  $(outSel).innerHTML = `ρ <b style="color:${accent}">${num(rho, 2)}</b><br><span class="note">${good} of ${total} pairs in the right order</span>`;
+  return p => rows.forEach(r => {
+    const y = r.from + (r.to - r.from) * ease(p);
+    r.ln.setAttribute("y2", y); r.dot.setAttribute("cy", y);
+  });
+}
+
+// ---------- 4. scatter ----------
+function scatterPair() {
+  const items = inSet(), all = items.flatMap(l => [l.ref, l.L1, l[view.l2]]);
+  const xr = items.map(l => l.ref), xlo = Math.floor(Math.min(...xr) - .5), xhi = Math.ceil(Math.max(...xr) + .5);
+  const step = Math.max(...all) - Math.min(...all) > 60 ? 30 : Math.max(...all) - Math.min(...all) > 25 ? 10 : 4;
+  const ylo = Math.floor(Math.min(...all) / step) * step, yhi = Math.ceil(Math.max(...all) / step) * step;
+  const one = (hostSel, outSel, key, series, accent) => {
+    const s = svg($(hostSel), 360, 300, "Predicted against experimental binding free energy");
+    const X = v => 44 + (v - xlo) / (xhi - xlo) * 306, Y = v => 10 + (yhi - v) / (yhi - ylo) * 250;
+    for (let v = ylo; v <= yhi; v += step) {
+      line(s, 44, Y(v), 350, Y(v), "stroke:var(--rule)");
+      el(s, "text", { x: 38, y: Y(v) + 4, "text-anchor": "end", class: "m" }, num(v, 0));
+    }
+    [xlo, Math.round((xlo + xhi) / 2), xhi].forEach(v => el(s, "text", { x: X(v), y: 276, "text-anchor": "middle", class: "m" }, num(v, 0)));
+    el(s, "text", { x: 197, y: 294, "text-anchor": "middle", class: "m" }, "experiment, kcal/mol");
+    // identity line, clipped to the plot
+    const a = Math.max(xlo, ylo), b = Math.min(xhi, yhi);
+    line(s, X(a), Y(a), X(b), Y(b), "stroke:var(--muted);stroke-dasharray:5 4;stroke-width:1.5");
+    const pts = items.map((l, i) => {
+      const stem = line(s, X(l.ref), Y(l.ref), X(l.ref), Y(l.ref), `stroke:${accent};opacity:.4`);
+      const dot = el(s, "circle", { cx: X(l.ref), cy: Y(l.ref), r: 4.5, style: `fill:${accent}` });
+      el(dot, "title", {}, `${l.name}: experiment ${num(l.ref, 2)}, predicted ${num(l[key], 2)}`);
+      return { l, i, stem, dot };
+    });
+    const sc = D.scores[view.set][series];
+    $(outSel).innerHTML = `RMSE <b style="color:${accent}">${num(sc.rmse, 1)}</b> kcal/mol<br><span class="note">average offset ${sc.offset > 0 ? "+" : ""}${num(sc.offset, 1)}</span>`;
+    return p => pts.forEach(o => {
+      const q = ease(clamp(p * 1.5 - o.i / items.length * .5));
+      const y = Y(o.l.ref + (o.l[key] - o.l.ref) * q);
+      o.dot.setAttribute("cy", y); o.stem.setAttribute("y2", y);
+    });
+  };
+  return [one("#sc1", "#e1", "L1", "L1", "var(--l1)"), one("#sc2", "#e2", view.l2, view.l2, "var(--l2)")];
+}
+
+// ---------- 5. forest and tables ----------
+function forest() {
+  const keys = ["cb7", "cb7_s1", "cb7_s2", "t4l"];
+  const W = fit($("#forest")), narrow = W < 560, left = narrow ? 112 : 150;
+  const s = svg($("#forest"), W, 220, "Difference in Spearman rho, MM/GBSA minus docking, with 95 percent intervals");
+  const X = v => left + (v + 2) / 4 * (W - left - 20);
+  [-2, -1, 0, 1, 2].forEach(v => {
+    line(s, X(v), 26, X(v), 186, v === 0 ? "stroke:var(--ink);stroke-width:1.5" : "stroke:var(--rule)");
+    el(s, "text", { x: X(v), y: 202, "text-anchor": "middle", class: "m" }, (v > 0 ? "+" : "") + num(v, 0));
+  });
+  el(s, "text", { x: X(-1), y: 14, "text-anchor": "middle", class: "m", style: "fill:var(--l1)" }, narrow ? "← docking" : "← docking ranks better");
+  el(s, "text", { x: X(1), y: 14, "text-anchor": "middle", class: "m", style: "fill:var(--l2)" }, narrow ? "MM/GBSA →" : "MM/GBSA ranks better →");
+  el(s, "text", { x: X(0), y: 218, "text-anchor": "middle", class: "m" }, "ρ(L2) − ρ(L1)");
+  const rows = keys.map((k, i) => {
+    const d = D.delta[k][view.l2], y = 48 + i * 40, c = d.d < 0 ? "var(--l1)" : "var(--l2)";
+    el(s, "text", { x: 0, y: y + 4 }, setLabel[k]);
+    const w = line(s, X(0), y, X(0), y, `stroke:${c};stroke-width:3;opacity:.55`);
+    const dot = el(s, "circle", { cx: X(0), cy: y, r: 7, style: `fill:${c}` });
+    const t = el(s, "text", { x: X(d.d), y: y - 11, "text-anchor": "middle", class: "m" }, `${d.d > 0 ? "+" : ""}${num(d.d, 2)}`);
+    return { d, w, dot, t, i };
+  });
+  return p => rows.forEach(r => {
+    const q = ease(clamp(p * 1.8 - r.i * .25));
+    r.dot.setAttribute("cx", X(r.d.d * q));
+    r.w.setAttribute("x1", X(r.d.lo * q)); r.w.setAttribute("x2", X(r.d.hi * q));
+    r.t.style.opacity = q;
+  });
+}
+function tables() {
+  const row = c => `<tr>${c.map(v => `<td>${v}</td>`).join("")}</tr>`;
+  const ci = s => `${num(s.spearman, 2)} <span class="note">[${num(s.spearman_lo, 2)}, ${num(s.spearman_hi, 2)}]</span>`;
+  $("#rhoTab").innerHTML = "<tr><th>ρ, 95% interval</th><th>L0 null</th><th>L1 docking</th><th>" + l2Label() + "</th></tr>" +
+    Object.keys(setLabel).map(k => row([setLabel[k], ci(D.scores[k].L0), ci(D.scores[k].L1), ci(D.scores[k][view.l2])])).join("");
+  const sc = D.scores[view.set];
+  $("#errTab").innerHTML = `<tr><th>${view.set === "cb7" ? "CB7" : "T4 lysozyme"}, kcal/mol</th><th>RMSE</th><th>Average offset</th><th>RMSE with offset removed</th></tr>` +
+    [["L0 null", "L0"], ["L1 docking", "L1"], [l2Label(), view.l2]]
+      .map(([name, k]) => row([name, num(sc[k].rmse, 2), num(sc[k].offset, 2), num(sc[k].rmse_no_offset, 2)])).join("");
+}
+
+// ---------- 6. cost ----------
+const cost1 = D.scores.cb7.L1.median_s, cost2 = D.scores.cb7.L2.median_s;
+function drawCost(p) {
+  const clock = p * cost2;
+  const a = Math.min(clock, cost1), b = clock;
+  $("#b1").style.width = Math.max(a / cost2 * 100, 0) + "%";
+  $("#b2").style.width = b / cost2 * 100 + "%";
+  $("#t1").textContent = `${a.toFixed(0)} s` + (a >= cost1 ? " · done" : "");
+  $("#t2").textContent = `${(b / 60).toFixed(1)} min` + (p >= 1 ? ` · done, ${Math.round(cost2 / cost1)}× docking` : "");
+}
+
+// ---------- orchestration ----------
+let draws = {};
+const sequence = (first, second) => p => { first(clamp(p * 2)); second(clamp(p * 2 - 1)); };
+function playRank() { animate("rank", 3600, sequence(draws.s1, draws.s2)); }
+function playScatter() { animate("scatter", 3600, sequence(draws.c1, draws.c2)); }
+function refresh(replay) {
+  document.querySelectorAll("button[data-key]").forEach(b => b.setAttribute("aria-pressed", view[b.dataset.key] === b.dataset.val));
+  document.querySelectorAll("[data-l2name]").forEach(h => h.textContent = l2Label());
+  draws.s1 = slope("#slope1", "#s1", "L1", "var(--l1)");
+  draws.s2 = slope("#slope2", "#s2", view.l2, "var(--l2)");
+  [draws.c1, draws.c2] = scatterPair();
+  draws.f = forest();
+  tables();
+  [draws.s1, draws.s2, draws.c1, draws.c2, draws.f].forEach(d => d(1));
+  if (replay) { playRank(); playScatter(); animate("forest", 1600, draws.f); }
+}
+refresh(false);
+drawCost(1);
+const replays = { rank: playRank, scatter: playScatter, forest: () => animate("forest", 1600, draws.f), cost: () => animate("cost", 6000, drawCost) };
+document.querySelectorAll("[data-replay]").forEach(b => b.onclick = replays[b.dataset.replay]);
+onSeen($("#slope1"), playRank);
+onSeen($("#sc1"), playScatter);
+onSeen($("#forest"), replays.forest);
+onSeen($("#b2"), replays.cost);
+new MutationObserver(drawMol).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawMol);
+addEventListener("resize", () => { const t = mol.t; selectGuest(mol.id); mol.t = t; draws.f = forest(); draws.f(1); });
+</script>

@@ -1,0 +1,568 @@
+<title>Conformational Change Primer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column per branch primer; hero question, plain-language box, then molecules, hypotheses, method history, the ladder explorer, analogies, glossary. Palette and faces follow the mdbench overview page so the five pages read as one set. */
+:root{
+  --paper:#EDEFF0; --panel:#F7F8F8; --ink:#12171A; --ink2:#4C5760; --ink3:#6E7980;
+  --rule:#CDD4D7; --rule2:#B3BDC2;
+  --A:#2F6E8F; --B:#1A7359; --C:#5A3D8C; --D:#9A5B12;
+  --Atint:#DCE8EE; --Btint:#D8EBE4; --Ctint:#E4DDEF; --Dtint:#F1E4D2;
+  --good:#1F7A4D; --warn:#9A6A00; --bad:#A8322D;
+  --water:#7FA7BF;
+  --sans:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+    --rule:#2B353B; --rule2:#3B474E;
+    --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+    --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+    --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+  --rule:#2B353B; --rule2:#3B474E;
+  --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+  --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+  --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.62;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 72px;display:flex;flex-direction:column;gap:60px}
+h1,h2,h3,h4{font-family:var(--sans);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2rem,5.4vw,3.1rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.55rem;font-weight:600;letter-spacing:-.01em}
+h3{font-size:1.08rem;font-weight:600}
+h4{font-size:.95rem;font-weight:600}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:1.2em;max-width:68ch}
+li+li{margin-top:.3em}
+a{color:var(--br)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.eyebrow{font-family:var(--sans);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lede{font-size:1.2rem;color:var(--ink2)}
+.note{font-family:var(--sans);font-size:.84rem;color:var(--ink3);max-width:72ch}
+.mono{font-family:var(--mono);font-size:.86em}
+section{display:flex;flex-direction:column;gap:18px}
+.sechead{display:flex;flex-direction:column;gap:6px}
+.sechead p{color:var(--ink2)}
+
+/* nav */
+nav.set{display:flex;flex-wrap:wrap;gap:6px 8px;font-family:var(--sans);font-size:.82rem;align-items:center}
+nav.set a,nav.set span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule2);color:var(--ink2);text-decoration:none}
+nav.set a:hover{border-color:var(--ink2);color:var(--ink)}
+nav.set .here{background:var(--br);border-color:var(--br);color:var(--paper);font-weight:600}
+nav.set .lab{border:none;padding-left:0;color:var(--ink3)}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:18px}
+.tag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--br);color:var(--paper);font-family:var(--sans);font-weight:700;font-size:1.05rem}
+.hero .top{display:flex;align-items:center;gap:12px}
+.breath{background:var(--brt);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;max-width:760px}
+.breath p{font-size:1.08rem}
+.subtitle{font-family:var(--sans);font-size:clamp(1.15rem,2.8vw,1.55rem);font-weight:500;line-height:1.3;color:var(--ink2);margin:-6px 0 0;max-width:760px;text-wrap:balance}
+.term{border-left:4px solid var(--br);background:var(--panel);border-radius:0 6px 6px 0;padding:16px 20px;display:flex;flex-direction:column;gap:10px;max-width:820px}
+.term h2{font-size:1.45rem;color:var(--br)}
+.term p{margin:0}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);margin:4px 0 0;border-top:1px solid var(--rule);font-size:.92rem}
+.swap dt,.swap dd{margin:0;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);min-width:0}
+.swap dt{color:var(--ink3);font-style:italic}
+.swap dt::after{content:" →";font-style:normal}
+.swap dd{font-weight:600;color:var(--ink)}
+.swap .hd{font-family:var(--sans);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;font-style:normal;color:var(--ink3)}
+.swap dt.hd::after{content:""}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.facts div{background:var(--panel);padding:12px 14px;font-family:var(--sans);font-size:.85rem;color:var(--ink2);min-width:0}
+.facts b{display:block;font-size:1.05rem;color:var(--ink);font-weight:600}
+
+/* prose blocks */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.two>*{min-width:0;display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.formula{font-family:var(--mono);font-size:.92rem;background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.callout{border-left:3px solid var(--br);padding:2px 0 2px 16px;display:flex;flex-direction:column;gap:6px}
+
+/* molecule cards */
+.mols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.mol{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mol svg{width:100%;height:auto;max-height:190px}
+.mol .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-family:var(--sans);font-size:.82rem}
+.mol .kv dt{color:var(--ink3)} .mol .kv dd{margin:0;color:var(--ink)}
+.mol p{font-size:.95rem}
+.chip{display:inline-block;font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor}
+.chip.ran{color:var(--good)} .chip.plan{color:var(--ink3)} .chip.part{color:var(--warn)}
+
+/* hypotheses */
+.hyps{display:flex;flex-direction:column;gap:14px}
+.hyp{display:grid;grid-template-columns:52px 1fr;gap:4px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.hyp .n{font-family:var(--mono);font-size:1.1rem;color:var(--br);font-weight:500}
+.hyp>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.hyp .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;font-size:.93rem}
+.hyp .grid h4{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:2px}
+.status{font-family:var(--sans);font-size:.85rem;padding:8px 12px;border-radius:4px;background:var(--brt)}
+.status b{font-weight:600}
+
+/* timeline */
+.tl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;max-width:none}
+.tl li{display:grid;grid-template-columns:72px 18px 1fr;gap:0 12px;margin:0}
+.tl .y{font-family:var(--mono);font-size:.86rem;color:var(--ink2);text-align:right;padding-top:2px}
+.tl .dot{position:relative}
+.tl .dot::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--rule2)}
+.tl .dot::after{content:"";position:absolute;left:3px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--ink3)}
+.tl li.key .dot::after{background:var(--br);border-color:var(--br)}
+.tl li.era .dot::after{border-radius:2px;background:var(--ink3)}
+.tl .t{padding-bottom:18px;min-width:0}
+.tl .t b{font-family:var(--sans);font-weight:600;font-size:.98rem}
+.tl .t p{font-size:.94rem;color:var(--ink2)}
+.tl .t .lvl{font-family:var(--mono);font-size:.74rem;color:var(--br);margin-left:6px}
+
+/* ladder explorer */
+.lx{background:var(--panel);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.lx .bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-bottom:1px solid var(--rule);align-items:center}
+.lx .bar button{font-family:var(--sans);font-size:.88rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:7px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}
+.lx .bar button small{font-size:.72rem;color:var(--ink3)}
+.lx .bar button[aria-selected="true"]{background:var(--br);border-color:var(--br);color:var(--paper)}
+.lx .bar button[aria-selected="true"] small{color:var(--paper);opacity:.85}
+.lx .bar .play{margin-left:auto;flex-direction:row;gap:6px;align-items:center}
+.lx .stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0}
+@media (max-width:800px){.lx .stage{grid-template-columns:1fr}}
+.lx .dg{padding:14px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (max-width:800px){.lx .dg{border-right:none;border-bottom:1px solid var(--rule)}}
+.lx .dg svg{width:100%;height:auto;display:block}
+.lx .dg .cap{font-family:var(--sans);font-size:.8rem;color:var(--ink3)}
+.lx .panels{padding:18px 20px;min-width:0}
+.lx .panel{display:none;flex-direction:column;gap:12px}
+.lx .panel.on{display:flex}
+.lx .panel h3{font-size:1.15rem}
+.lx .panel .sub{font-family:var(--sans);font-size:.82rem;color:var(--ink3)}
+.lx .panel dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.lx .panel dt{font-family:var(--sans);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lx .panel dd{margin:0;font-size:.95rem}
+/* diagram layers: visible only at their levels */
+.lx [data-on]{transition:opacity .6s ease, transform .6s ease}
+.lx .off{opacity:0 !important;pointer-events:none}
+svg text{font-family:var(--sans)}
+.svgink{fill:var(--ink)} .svgink2{fill:var(--ink2)} .svgink3{fill:var(--ink3)}
+
+/* physics matrix */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.mx{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--sans);font-size:.86rem}
+.mx th,.mx td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:center;vertical-align:middle}
+.mx th:first-child,.mx td:first-child{text-align:left;color:var(--ink)}
+.mx thead th{font-weight:600;color:var(--ink2);font-size:.8rem}
+.mx td{color:var(--ink3)}
+.mx .y{color:var(--good);font-weight:700}
+.mx .p{color:var(--warn);font-weight:700}
+.mx .cur{background:var(--brt)}
+
+/* analogies */
+.ana{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.ana div{border-top:2px solid var(--br);padding-top:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ana b{font-family:var(--sans);font-weight:600}
+.ana p{font-size:.95rem}
+.script{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.script p{font-size:1.05rem;font-style:italic}
+.copy{align-self:flex-start;font-family:var(--sans);font-size:.82rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:6px 12px;cursor:pointer}
+
+/* results */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.res>div{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.res .big{font-family:var(--mono);font-size:1.35rem;color:var(--ink)}
+.res p{font-size:.92rem;color:var(--ink2)}
+
+/* glossary */
+dl.gl{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 24px;margin:0}
+dl.gl dt{font-family:var(--sans);font-weight:600;font-size:.95rem}
+dl.gl dd{margin:0;font-size:.95rem;color:var(--ink2);min-width:0}
+@media (max-width:560px){dl.gl{grid-template-columns:1fr;gap:2px} dl.gl dd{margin-bottom:10px}}
+
+/* small interactive widgets */
+.widget{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.widget label{font-family:var(--sans);font-size:.88rem;color:var(--ink2);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.widget input[type=range]{flex:1;min-width:160px;accent-color:var(--br)}
+.widget .out{font-family:var(--mono);font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.widget svg{width:100%;height:auto;display:block}
+
+footer{font-family:var(--sans);font-size:.82rem;color:var(--ink3);border-top:1px solid var(--rule);padding-top:18px;display:flex;flex-direction:column;gap:8px}
+
+@keyframes jig{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.6px,-1.2px) rotate(2deg)}50%{transform:translate(-1.2px,1.4px) rotate(-2deg)}75%{transform:translate(1px,1px) rotate(1deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes breathe{0%,100%{transform:rotate(0)}50%{transform:rotate(var(--amp,6deg))}}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
+
+:root{--br:var(--B);--brt:var(--Btint)}
+</style>
+<script>window.onLevel={}</script>
+<div class="wrap">
+
+<nav class="set" aria-label="Primer pages">
+  <span class="lab">mdbench primers</span>
+  <a href="https://claude.ai/artifact/DYuVuZnw85HhG8Nqit8kRp">A · Binding</a>
+  <span class="here">B · Motion</span>
+  <a href="https://claude.ai/artifact/ADhKFkw4SkafLsPqee92CU">C · Distributions</a>
+  <a href="https://claude.ai/artifact/MaBBMZYnR6LhufPcbmpqKq">D · Enzymes</a>
+  <a href="https://claude.ai/artifact/U1e6wFWzYmd9GYasn36moq">Overview</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">B</span><span class="eyebrow">Branch B · conformational change · a primer for newcomers</span></div>
+  <h1>Conformational Change</h1>
+  <p class="subtitle">How does this protein move, and which method can tell?</p>
+  <p class="lede">A crystal structure is a single frozen frame, but proteins are machines that bend, clamp and swing. Branch B takes a protein whose movement is already known from two crystal structures. It asks which methods recover that movement and how much simulation it takes.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath, for someone outside the field</span>
+    <p>“Adenylate kinase is a small enzyme that snaps shut like a clam around the molecules it works on. We have photographs of it open and closed. I test whether computer models, from a beads-and-springs toy to real atomic simulation, predict that snapping motion, and how much computer time each one needs.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Conformational change</h2>
+    <p>A protein's movement from one shape to another is a <strong>conformational change</strong>. Each shape is a <strong>conformation</strong>: the same chain of atoms, folded the same way, with no bonds made or broken, but with its parts arranged differently in space. In adenylate kinase the change is a <strong>domain closure</strong>. Two rigid lobes, LID and NMP, hinge shut over the CORE in a <strong>large-scale collective motion</strong> of hundreds of atoms moving together.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>moving, bending, snapping</dt><dd>conformational change</dd><dt>a shape of the protein</dt><dd>conformation</dd><dt>snapping shut like a clam</dt><dd>domain closure, the open → closed transition</dd><dt>the photographs</dt><dd>crystal structures (PDB 4AKE open, 1AKE closed)</dd><dt>the floppiest directions</dt><dd>low-frequency normal modes</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>1 protein</b>adenylate kinase (AdK), <i>E. coli</i>, 214 residues</div>
+    <div><b>2 snapshots</b>open 4AKE, closed 1AKE (with inhibitor Ap5A)</div>
+    <div><b>L0 → L2 run</b>L3 needs branch C's 100-ns runs (1 of 5 done)</div>
+    <div><b>Score</b>overlap of predicted motion with the real open→closed displacement</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The physics you need</span><h2>Motion is the shape of the energy landscape</h2></div>
+  <div class="two">
+    <div>
+      <p>Every arrangement of a protein's atoms has an energy. Near a stable structure, the energy rises like a bowl in thousands of directions at once. Some directions are steep: stretching a chemical bond costs a lot. A few are shallow: whole domains can hinge with little cost. At body temperature the protein rattles around in its bowl, and it moves most along the shallow directions.</p>
+      <p>That gives the core idea of the cheap methods. <strong>The softest directions of a structure predict its conformational change.</strong> Mathematically, write the energy as a sum of springs near the minimum. The matrix of second derivatives (the Hessian) has eigenvectors, the <em>normal modes</em>. The lowest-frequency modes are the softest motions.</p>
+      <div class="formula">U(x) ≈ U₀ + ½ Δxᵀ H Δx&nbsp;&nbsp;&nbsp;&nbsp;H vₖ = ωₖ² vₖ&nbsp;&nbsp;&nbsp;&nbsp;⟨Δx²⟩ₖ ∝ kT / ωₖ²</div>
+      <p>This is exact only for small motions in one bowl. Closing AdK is a large motion between two bowls, with a barrier in between. That is why branch B asks whether the harmonic shortcut still points in the right direction.</p>
+    </div>
+    <div>
+      <div class="callout"><h3>The score: overlap</h3>
+        <p>Take the crystal displacement d, the vector from every Cα atom in the open structure to its position in the closed one. Compare it with each predicted mode vₖ:</p>
+        <div class="formula">overlapₖ = |vₖ · d| / (|vₖ| |d|)&nbsp;&nbsp;&nbsp;cumulative = √Σₖ overlapₖ²</div>
+        <p>1.0 means the real motion lies entirely inside the predicted modes. A random set of 10 directions gets about 0.12. That is the null.</p></div>
+      <div class="callout"><h3>Why simulation struggles</h3>
+        <p>AdK opens and closes on a timescale of microseconds to milliseconds. This laptop simulates about 190 ns of solvated AdK per day. One natural closing event may need weeks of computing, or luck. Hence the rule: say how many independent runs saw a transition, never just “we saw it”.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The molecule and why this one</span><h2>Adenylate kinase: the textbook clamp</h2></div>
+  <div class="mols">
+    <article class="mol">
+      <svg viewBox="0 0 280 170" role="img" aria-label="Adenylate kinase with CORE, LID and NMP domains, open and closed">
+        <g transform="translate(70 92)">
+          <ellipse rx="44" ry="34" fill="var(--Btint)" stroke="var(--B)" stroke-width="2"/>
+          <g transform="rotate(-38 -30 -22)"><ellipse cx="-30" cy="-58" rx="16" ry="26" fill="var(--panel)" stroke="var(--B)" stroke-width="2"/></g>
+          <g transform="rotate(34 32 -18)"><ellipse cx="32" cy="-52" rx="14" ry="20" fill="var(--panel)" stroke="var(--B)" stroke-width="2" stroke-dasharray="4 2"/></g>
+          <text y="5" text-anchor="middle" font-size="10" class="svgink">CORE</text>
+          <text x="-68" y="-58" font-size="10" class="svgink2">LID</text><text x="54" y="-62" font-size="10" class="svgink2">NMP</text>
+        </g>
+        <text x="70" y="160" text-anchor="middle" font-size="10" class="svgink2">open (4AKE)</text>
+        <g transform="translate(210 92)">
+          <ellipse rx="44" ry="34" fill="var(--Btint)" stroke="var(--B)" stroke-width="2"/>
+          <ellipse cx="-14" cy="-40" rx="16" ry="26" transform="rotate(14 -14 -40)" fill="var(--panel)" stroke="var(--B)" stroke-width="2"/>
+          <ellipse cx="16" cy="-36" rx="14" ry="20" transform="rotate(-12 16 -36)" fill="var(--panel)" stroke="var(--B)" stroke-width="2" stroke-dasharray="4 2"/>
+          <circle cx="2" cy="-22" r="7" fill="var(--D)"/>
+          <text y="16" text-anchor="middle" font-size="10" class="svgink">CORE</text>
+        </g>
+        <text x="210" y="160" text-anchor="middle" font-size="10" class="svgink2">closed on Ap5A (1AKE)</text>
+      </svg>
+      <h3>Adenylate kinase (AdK) <span class="chip ran">L0–L2 run</span></h3>
+      <p>An enzyme found in nearly every cell. It keeps the energy currency in balance by catalysing ATP + AMP ⇌ 2 ADP. It has three parts: a rigid CORE, a LID that covers ATP, and an NMP domain that grabs AMP. To do chemistry, both lids fold over the substrates and shut out water. Afterwards they must open again to release the products.</p>
+      <dl class="kv"><dt>Size</dt><dd>214 residues; ~40k atoms with water</dd><dt>Open</dt><dd>4AKE (apo), θ<sub>NMP</sub> 72.6°, θ<sub>LID</sub> 145.7°</dd><dt>Closed</dt><dd>1AKE (with Ap5A), θ<sub>NMP</sub> 44.1°, θ<sub>LID</sub> 106.2°</dd><dt>Swing</dt><dd>LID closes by ~40°, NMP by ~28°</dd></dl>
+    </article>
+    <article class="mol">
+      <h3>Why AdK is the reference case</h3>
+      <ul>
+        <li><strong>Both endpoints are solved.</strong> The answer to “which way does the conformational change go?” is in the PDB, so a prediction can be scored, not just admired.</li>
+        <li><strong>The motion is the enzyme's speed limit.</strong> Kinetic studies (Kern lab, 2007) found that lid opening, not the chemistry, limits turnover. It is the cleanest case where an enzymatic property is a motion.</li>
+        <li><strong>It is small enough.</strong> 40k atoms run at about 190 ns per day here, enough for honest replicate MD.</li>
+        <li><strong>It is shared.</strong> Branch C computes the same protein's open/closed populations, so one set of trajectories serves both branches.</li>
+      </ul>
+      <p class="note">Planned second case: fast-folding mini-proteins (Trp-cage, chignolin). Their reversible folding is reachable on this GPU and their melting temperatures are measured. Not started.</p>
+    </article>
+  </div>
+  <div class="callout"><h3>The mechanism of the motion</h3>
+    <p>The domains are fairly rigid bodies joined by hinges. The LID and NMP domains rotate about the CORE, and most of the bending happens in a few hinge residues. Without substrate the protein mostly sits open, but it visits closed-like states now and then. With substrate the closed state is stabilised. Whether the substrate <em>causes</em> closing (induced fit) or <em>selects</em> conformations that are already closed (conformational selection) is a classic argument. AdK is a favourite test case, and the answer depends on populations, which is branch C's job.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · Hypotheses</span><h2>What the branch expects, and what would prove it wrong</h2></div>
+  <div class="hyps">
+    <div class="hyp"><span class="n">H1</span><div>
+      <h3>A beads-and-springs model (seconds of CPU) captures most of the motion that MD reproduces</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Domain motions follow the overall shape of the protein, not chemical detail. Published elastic-network studies of AdK found exactly this.</div><div><h4>Would be wrong if</h4>The cumulative 10-mode overlap of ANM falls clearly below that of MD PCA or all-atom normal modes.</div></div>
+      <p class="status"><b>Supported at the 10-ns scale.</b> ANM 0.97, all-atom NMA 0.97, 3 × 10 ns MD PCA 0.93, random 0.12. If it holds, this is the repo's most useful negative result: extra rigour bought nothing on this score.</p>
+    </div></div>
+    <div class="hyp"><span class="n">H2</span><div>
+      <h3>Modes of the open state describe closing better than modes of the closed state describe opening</h3>
+      <div class="grid"><div><h4>Reasoning</h4>The open protein is loosely packed with soft hinges. The closed one is packed around a ligand, so its softest modes are local.</div><div><h4>Would be wrong if</h4>The closed→open overlap matches the open→closed overlap.</div></div>
+      <p class="status"><b>Supported.</b> ANM closed→open 0.74 vs open→closed 0.97. All-atom NMA narrows the gap (0.83).</p>
+    </div></div>
+    <div class="hyp"><span class="n">H3</span><div>
+      <h3>Short unbiased MD will not show a full closing transition, and seeing one needs many replicates</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Closing takes microseconds or longer. Each run here is 10 to 100 ns.</div><div><h4>Would be wrong if</h4>Most 10-ns replicates enter the closed region (θ<sub>NMP</sub> &lt; 58.3° and θ<sub>LID</sub> &lt; 125.9° together).</div></div>
+      <p class="status"><b>Holding.</b> 0 of 3 × 10 ns, and 0 of 1 × 100 ns. One replicate touched each angle bound separately but never both at once. Fraction 0.00 ± 0.15. No transition is claimed.</p>
+    </div></div>
+    <div class="hyp"><span class="n">H4</span><div>
+      <h3>B-factors (crystal atom wobble) cannot tell good motion models from bad ones</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Atoms at the surface wobble more in almost any model. That follows from geometry, not dynamics.</div><div><h4>Would be wrong if</h4>Methods beat the null's B-factor correlation by a wide margin.</div></div>
+      <p class="status"><b>Supported.</b> The null (distance from the centre) reaches r = 0.75 on the open structure. Methods reach 0.78–0.80.</p>
+    </div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · How the methods evolved</span><h2>From frozen crystals to millisecond trajectories</h2></div>
+  <ol class="tl">
+    <li class="era"><span class="y">1958</span><span class="dot"></span><div class="t"><b>The first protein structure</b><p>Kendrew's myoglobin. Proteins become shapes, and for decades shapes are treated as rigid.</p></div></li>
+    <li class="key"><span class="y">1977</span><span class="dot"></span><div class="t"><b>First protein MD</b> <span class="lvl">→ L2</span><p>McCammon, Gelin and Karplus simulate BPTI for 9.2 picoseconds in vacuum. The protein jiggles and breathes. Rigidity was an artefact of the crystal photograph.</p></div></li>
+    <li class="key"><span class="y">1983</span><span class="dot"></span><div class="t"><b>Normal mode analysis of proteins</b> <span class="lvl">→ L1</span><p>Gō, Noguti and Nishikawa, and Brooks and Karplus, compute the Hessian of a whole protein. The softest modes look like domain hinges.</p></div></li>
+    <li><span class="y">1992–96</span><span class="dot"></span><div class="t"><b>AdK caught open and closed</b><p>Müller and Schulz solve <i>E. coli</i> AdK closed on the inhibitor Ap5A (1AKE) and open without ligand (4AKE). The motion now has two fixed endpoints.</p></div></li>
+    <li><span class="y">1993</span><span class="dot"></span><div class="t"><b>Essential dynamics (PCA)</b> <span class="lvl">→ L2</span><p>Amadei, Linssen and Berendsen diagonalise the covariance of an MD trajectory. A few principal components hold most of the motion.</p></div></li>
+    <li class="key"><span class="y">1996</span><span class="dot"></span><div class="t"><b>Elastic network models</b> <span class="lvl">→ L0</span><p>Tirion replaces the force field by identical springs between nearby atoms, and the softest modes barely change. The Gaussian network model (Bahar, 1997) and the anisotropic network model (Atilgan and Bahar, 2001) follow. Seconds on a CPU.</p></div></li>
+    <li><span class="y">2007</span><span class="dot"></span><div class="t"><b>Motion limits catalysis</b><p>Henzler-Wildman, Kern and co-workers show that AdK's lid opening sets its turnover rate. The same year, smFRET (Hanson and co-workers) watches single AdK molecules flicker between open and closed.</p></div></li>
+    <li class="key"><span class="y">2010–11</span><span class="dot"></span><div class="t"><b>Anton: brute force reaches milliseconds</b> <span class="lvl">→ L3</span><p>D. E. Shaw Research's special-purpose machine runs millisecond MD and folds a dozen fast-folding proteins reversibly (Lindorff-Larsen and co-workers, 2011), Trp-cage and chignolin among them.</p></div></li>
+    <li><span class="y">2010s</span><span class="dot"></span><div class="t"><b>Consumer GPUs</b><p>OpenMM, AMBER and GROMACS move to graphics cards. A laptop now does in a day what a supercomputer did in 2000. This is the regime mdbench lives in.</p></div></li>
+    <li class="era"><span class="y">2020s</span><span class="dot"></span><div class="t"><b>Learned structures and potentials</b> <span class="lvl">→ L4</span><p>AlphaFold predicts single structures, not motions. ML potentials such as MACE-OFF reach quantum accuracy, but only for systems of peptide size on a laptop.</p></div></li>
+  </ol>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · The ladder, level by level</span><h2>What each method does to the protein</h2>
+  <p>Pick a level. The diagram shows the model each method builds, animated where the method itself predicts movement.</p></div>
+  <div class="lx" id="lxB">
+    <div class="bar" role="tablist" aria-label="Ladder level">
+      <button data-l="0" role="tab">L0<small>springs (ANM)</small></button>
+      <button data-l="1" role="tab">L1<small>all-atom modes</small></button>
+      <button data-l="2" role="tab">L2<small>short MD + PCA</small></button>
+      <button data-l="3" role="tab">L3<small>long / many MD</small></button>
+      <button data-l="4" role="tab">L4<small>ML potential</small></button>
+      <button class="play">▶ Step through</button>
+    </div>
+    <div class="stage">
+      <div class="dg">
+        <svg viewBox="0 0 440 300" role="img" aria-label="Adenylate kinase model at the selected level">
+          <g id="waterB" data-on="2 3"></g>
+          <g data-on="0 1 2 3">
+            <g id="adk" transform="translate(200 175)">
+              <g class="lidB"><ellipse cx="-58" cy="-78" rx="26" ry="42" transform="rotate(-38 -58 -78)" fill="var(--panel)" stroke="var(--B)" stroke-width="2.5"/><text x="-104" y="-104" font-size="11" class="svgink2">LID</text></g>
+              <g class="nmpB"><ellipse cx="62" cy="-70" rx="22" ry="32" transform="rotate(34 62 -70)" fill="var(--panel)" stroke="var(--B)" stroke-width="2.5" stroke-dasharray="5 3"/><text x="96" y="-98" font-size="11" class="svgink2">NMP</text></g>
+              <ellipse rx="78" ry="56" fill="var(--Btint)" stroke="var(--B)" stroke-width="2.5"/>
+              <text y="5" text-anchor="middle" font-size="12" class="svgink">CORE</text>
+              <g id="enm" data-on="0"></g>
+              <g data-on="1" id="arrowsB"></g>
+            </g>
+          </g>
+          <g data-on="0" font-size="11"><text x="16" y="26" class="svgink">Each Cα is a bead; beads within 15 Å are joined by identical springs.</text><text x="16" y="42" class="svgink3">No chemistry, no water. Only the shape.</text></g>
+          <g data-on="1" font-size="11"><text x="16" y="26" class="svgink">Full force field, every atom, minimised in implicit water (GBn2).</text><text x="16" y="42" class="svgink3">Arrows: the softest mode, oscillating harmonically.</text></g>
+          <g data-on="2" font-size="11"><text x="16" y="26" class="svgink">3 × 10 ns in explicit water. Domains wander at random.</text><text x="16" y="42" class="svgink3">PCA of the frames gives the dominant directions.</text></g>
+          <g data-on="3" font-size="11"><text x="16" y="26" class="svgink">5 × 100 ns pooled (branch C). Wait for the lid to close.</text><text x="16" y="42" class="svgink3">Count transitions across independent runs.</text></g>
+          <g data-on="3" transform="translate(330 70)">
+            <rect width="100" height="74" rx="5" fill="var(--panel)" stroke="var(--rule2)"/>
+            <text x="10" y="18" font-size="10" class="svgink3">closing events</text>
+            <text x="10" y="46" font-size="22" font-family="var(--mono)" class="svgink">0 / 1</text>
+            <text x="10" y="64" font-size="10" class="svgink3">100-ns runs so far</text>
+          </g>
+          <g data-on="4" transform="translate(220 160)">
+            <text x="0" y="-110" text-anchor="middle" font-size="11" class="svgink">AdK is far too large for an ML potential in 6 GB.</text>
+            <text x="0" y="-94" text-anchor="middle" font-size="11" class="svgink3">L4 here is a small peptide under MACE-OFF instead.</text>
+            <g id="peptB" class="pepB"></g>
+          </g>
+        </svg>
+        <span class="cap" id="capB"></span>
+      </div>
+      <div class="panels">
+        <div class="panel" data-l="0"><h3>L0 · Anisotropic network model (ANM)</h3><span class="sub">~1 s on a CPU · <span class="mono">anm_ca</span>, with a random-subspace null</span>
+          <dl><dt>What it computes</dt><dd>One bead per amino acid at its Cα atom, joined by identical springs to every bead within a cutoff. The Hessian of that spring network is diagonalised, and the 10 softest modes are the predicted motion.</dd>
+          <dt>Mechanism</dt><dd>Motion as a property of shape and packing alone. Loosely packed regions and hinges between dense domains are soft whatever the chemistry is.</dd>
+          <dt>Why here</dt><dd>It is the classic cheap answer, and the literature says it works for AdK. The branch tests that claim on its own data before any MD runs, as its first done-when step requires.</dd>
+          <dt>Ignores</dt><dd>Chemistry, water, anharmonicity, the barrier between open and closed.</dd>
+          <dt>Result</dt><dd>Open→closed cumulative overlap 0.97 ± 0.01. Best single mode 0.79. Random null 0.12.</dd></dl></div>
+        <div class="panel" data-l="1"><h3>L1 · All-atom normal mode analysis</h3><span class="sub">82 min · OpenMM double precision, GBn2 · <span class="mono">nma_allatom_gbn2</span></span>
+          <dl><dt>What it computes</dt><dd>The full force field with every atom (~3,300 for AdK), minimised to a true energy minimum in implicit solvent. Then the full Hessian (~10,000 × 10,000) is built and diagonalised.</dd>
+          <dt>Mechanism</dt><dd>The same harmonic idea as L0, but with real chemistry: side chains, hydrogen bonds, electrostatics. The softest modes come from the real energy surface near one structure.</dd>
+          <dt>Gotcha</dt><dd>Minimisation must be extremely tight, or some modes come out with negative (imaginary) frequencies. One closed-structure mode stayed at −1.1 cm⁻¹ and is reported, not hidden.</dd>
+          <dt>Result</dt><dd>0.97 open→closed, the same as ANM. Better for opening (0.83 vs 0.74).</dd></dl></div>
+        <div class="panel" data-l="2"><h3>L2 · Short MD, then PCA</h3><span class="sub">3.9 h for 3 × 10 ns · explicit TIP3P, ff14SB · <span class="mono">pca_short_md</span></span>
+          <dl><dt>What it computes</dt><dd>Three independent 10-ns MD runs from the open structure in a box of water. Frames are aligned on the CORE, and the covariance matrix of Cα positions is diagonalised. The top 10 principal components are compared with the crystal displacement. Domain angles θ<sub>NMP</sub> and θ<sub>LID</sub> are tracked to look for transitions.</dd>
+          <dt>Mechanism</dt><dd>Real thermal motion: anharmonic, with water and side chains moving. It sees only what happens in 10 ns, though, which is the bottom of the open bowl.</dd>
+          <dt>Ignores</dt><dd>Anything slower than tens of nanoseconds, including the closing event itself.</dd>
+          <dt>Result</dt><dd>0.93 cumulative overlap, slightly below the harmonic models. 0 of 3 replicates closed. Closest approach 6.1 Å Cα RMSD from 1AKE.</dd></dl></div>
+        <div class="panel" data-l="3"><h3>L3 · Long or parallel MD, counting reversible transitions</h3><span class="sub">~12.5 h per 100 ns · 1 of 5 runs done · <span class="mono">b_adk_l3_pooled.yml</span></span>
+          <dl><dt>What it computes</dt><dd>Five independent 100-ns runs, shared with branch C, pooled. The question changes from which direction to how often and how many: the fraction of runs that close, with an honest interval.</dd>
+          <dt>Mechanism</dt><dd>Brute force. Make total sampling long enough that the rare event shows up more than once, so a sighting reflects the protein and not luck.</dd>
+          <dt>Why it is expensive</dt><dd>If closing takes microseconds, five 100-ns runs may still see nothing. Biased sampling (metadynamics, umbrella sampling) is branch C's way around this.</dd>
+          <dt>Result</dt><dd>r0 (100 ns): never closed, p<sub>closed</sub> 0.00 ± 0.10. The LID dipped below its closed bound in 21 % of frames, and the NMP domain never did. r1–r4 need approval.</dd></dl></div>
+        <div class="panel" data-l="4"><h3>L4 · ML potential on a small peptide</h3><span class="sub">Deferred · needs <span class="mono">mdbench-ml</span></span>
+          <dl><dt>What it computes</dt><dd>MD where forces come from MACE-OFF, a neural network trained on quantum-chemistry energies, instead of a fitted force field.</dd>
+          <dt>Why not AdK</dt><dd>An ML potential costs 100–1000× a force field per step and needs far more memory. A 40k-atom solvated protein does not fit in 6 GB.</dd>
+          <dt>What it would test</dt><dd>Whether force-field errors in backbone torsions change the conformational preferences of a peptide. That links to branch C's alanine dipeptide.</dd></dl></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll"><table class="mx" data-for="lxB">
+    <thead><tr><th>Physics included</th><th data-col="0">L0</th><th data-col="1">L1</th><th data-col="2">L2</th><th data-col="3">L3</th><th data-col="4">L4</th></tr></thead>
+    <tbody>
+      <tr><td>Overall shape and packing</td><td data-col="0" class="y">●</td><td data-col="1" class="y">●</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Chemical detail (side chains, H-bonds, charges)</td><td data-col="0">–</td><td data-col="1" class="y">●</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Explicit water</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="p">◐</td></tr>
+      <tr><td>Anharmonic motion (beyond one bowl)</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2" class="p">◐</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Crossing the open/closed barrier</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3" class="p">◐</td><td data-col="4">–</td></tr>
+      <tr><td>Statistics over independent runs</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2" class="p">◐</td><td data-col="3" class="y">●</td><td data-col="4" class="p">◐</td></tr>
+      <tr><td>Quantum-accurate energies</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3">–</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Wall clock here</td><td data-col="0">1 s</td><td data-col="1">82 min</td><td data-col="2">3.9 h</td><td data-col="3">~2.6 d total</td><td data-col="4">—</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">● included · ◐ partly (L2: 10 ns sees only the open basin; L3: barrier crossing only if a run actually closes; L4: small peptide, not AdK) · – absent.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">6 · Where it stands</span><h2>Results so far</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">Closing motion, 10 modes</span><span class="big">L0 0.97</span><p>One second of springs captures as much of the open→closed displacement as 82 min of all-atom modes, and more than 3.9 h of MD (0.93).</p></div>
+    <div><span class="eyebrow">Transitions seen</span><span class="big">0 of 4</span><p>3 × 10 ns and 1 × 100 ns, all from the open structure. Closing is slower than anything run so far.</p></div>
+    <div><span class="eyebrow">Verdict, provisional</span><span class="big">flat at L0</span><p>For the direction of the motion, rigour above L0 did not pay. For whether and how often it happens, the question is still open.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">7 · Explaining it to a non-biologist</span><h2>Analogies that hold up</h2></div>
+  <div class="ana">
+    <div><b>The protein · a clam or a Pac-Man</b><p>It opens to let the food in, snaps shut to work on it, and opens again to let it go. The snapping (domain closure) is slow compared with everything else the atoms do.</p></div>
+    <div><b>L0 · A jelly model</b><p>Replace every part with identical springs and shake it. The floppiest way it wobbles turns out to be the real hinge motion.</p></div>
+    <div><b>L1 · The same, with the real parts</b><p>Use the real materials instead of identical springs. The answer barely changes for big motions.</p></div>
+    <div><b>L2 / L3 · Film it and wait</b><p>Simulate every atom and wait for the clam to close on its own. It is like waiting for a door that swings shut once a minute while filming one frame per century: you need many cameras running a long time.</p></div>
+  </div>
+  <div class="script"><span class="eyebrow">A 30-second version you can say out loud</span>
+    <p id="scriptB">Proteins are not rigid. Many work by changing shape, which biologists call a conformational change. One enzyme I study closes like a clam around the molecules it processes. We have photographs of it open and closed, so I can check whether a computer method predicts that motion. A crude model made of balls and springs, which runs in one second, gets the direction of the motion as well as hours of full atomic simulation. What the cheap model cannot say is how often the protein actually closes, and so far my simulations have not been long enough to catch it in the act.</p>
+    <button class="copy" data-copy="scriptB">Copy text</button></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">8 · Glossary</span><h2>Terms used on this page</h2></div>
+  <dl class="gl">
+    <dt>Conformation</dt><dd>One particular 3D arrangement of the same molecule. Open and closed AdK are two conformations.</dd>
+    <dt>Domain</dt><dd>A compact, semi-independent folded unit within a protein (CORE, LID, NMP).</dd>
+    <dt>Cα</dt><dd>The central carbon of each amino acid; one per residue. It is used as a coarse stand-in for the whole residue.</dd>
+    <dt>Hessian</dt><dd>The matrix of second derivatives of energy with respect to atom positions: the stiffness of every direction.</dd>
+    <dt>Normal mode</dt><dd>An eigenvector of the Hessian: a collective motion in which all atoms oscillate at one frequency. Low frequency means soft.</dd>
+    <dt>ANM / ENM</dt><dd>Anisotropic or elastic network model. A spring network built from the structure, with no force field.</dd>
+    <dt>PCA</dt><dd>Principal component analysis of MD frames. It finds the directions in which the simulated protein actually varied most.</dd>
+    <dt>Overlap</dt><dd>The cosine between a predicted direction and the real displacement. 1 is perfect, about 0.12 is random for 10 modes.</dd>
+    <dt>RMSD</dt><dd>Root-mean-square deviation between two structures after superposition, in Å.</dd>
+    <dt>B-factor</dt><dd>A measure of how smeared out an atom is in the crystal: thermal wobble plus disorder.</dd>
+    <dt>smFRET</dt><dd>Single-molecule Förster resonance energy transfer. Two dyes report the distance between labelled sites on one molecule at a time.</dd>
+    <dt>Replicate</dt><dd>An independent simulation started with different random velocities. Transitions are counted across replicates.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Built from <span class="mono">intent/B-conformational-change.md</span>, <span class="mono">docs/LADDER.md</span>, <span class="mono">reports/b_scores.csv</span> and <span class="mono">results/c.parquet</span> (AdK 100-ns run) in the mdbench repo, 28 November 2026. The historical dates are given as commonly cited, for orientation. Check the primary papers before quoting them. Domain shapes in the diagrams are schematic.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // elastic network: beads on the CORE ellipse and lids, springs between near neighbours
+  const pts = [];
+  for (let i = 0; i < 14; i++){ const a = i/14*Math.PI*2; pts.push([Math.cos(a)*62, Math.sin(a)*42]); }
+  for (let i = 0; i < 5; i++) pts.push([Math.cos(i*1.25)*30, Math.sin(i*1.25)*20]);
+  [[-58,-78,-38,22,36],[62,-70,34,18,26]].forEach(([cx,cy,rot,rx,ry]) => { const r = rot*Math.PI/180;
+    for (let i = 0; i < 7; i++){ const a = i/7*Math.PI*2, x = Math.cos(a)*rx*.8, y = Math.sin(a)*ry*.8; pts.push([cx + x*Math.cos(r) - y*Math.sin(r), cy + x*Math.sin(r) + y*Math.cos(r)]); } });
+  let s = '';
+  for (let i = 0; i < pts.length; i++) for (let j = i+1; j < pts.length; j++){ const d = Math.hypot(pts[i][0]-pts[j][0], pts[i][1]-pts[j][1]); if (d < 40) s += `<line x1="${pts[i][0].toFixed(1)}" y1="${pts[i][1].toFixed(1)}" x2="${pts[j][0].toFixed(1)}" y2="${pts[j][1].toFixed(1)}" stroke="var(--ink3)" stroke-width="1"/>`; }
+  pts.forEach(p => s += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" fill="var(--B)"/>`);
+  document.getElementById('enm').innerHTML = s;
+  document.getElementById('arrowsB').innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--D)"/></marker></defs>
+    <path d="M-92 -110 q 30 10 44 40" fill="none" stroke="var(--D)" stroke-width="3" marker-end="url(#ah)"/>
+    <path d="M96 -96 q -24 4 -36 34" fill="none" stroke="var(--D)" stroke-width="3" marker-end="url(#ah)"/>`;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let w = ''; for (let i = 0; i < 80; i++){ const x = rnd()*440, y = 55 + rnd()*240; const dx = (x-200)/95, dy = (y-160)/90; if (dx*dx+dy*dy < 1.2) continue; w += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3" fill="var(--water)" opacity=".5"/>`; }
+  document.getElementById('waterB').innerHTML = w;
+  // dipeptide-like chain for L4
+  let pp = ''; const chain = [[-80,10],[-50,-10],[-20,12],[10,-8],[40,14],[70,-6]];
+  for (let i = 0; i < chain.length-1; i++) pp += `<line x1="${chain[i][0]}" y1="${chain[i][1]}" x2="${chain[i+1][0]}" y2="${chain[i+1][1]}" stroke="var(--ink)" stroke-width="2.5"/>`;
+  chain.forEach((c,i) => pp += `<circle cx="${c[0]}" cy="${c[1]}" r="${i%3==1?8:6}" fill="${i%3==1?'var(--B)':'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/>`);
+  pp += `<circle cx="0" cy="2" r="90" fill="none" stroke="var(--B)" stroke-dasharray="3 5" opacity=".6"/><text x="0" y="60" text-anchor="middle" font-size="11" fill="var(--ink2)">every force from the neural network</text>`;
+  document.getElementById('peptB').innerHTML = pp;
+
+  const lid = document.querySelector('.lidB'), nmp = document.querySelector('.nmpB');
+  lid.style.transformOrigin = '-40px -30px'; nmp.style.transformOrigin = '40px -30px';
+  const caps = ['Springs only: the softest wobble of the network is the prediction.', 'The softest all-atom mode, played as a harmonic swing.', 'Unbiased MD: random domain wandering around the open state.', 'Long runs: the closing event is rare; the lids rarely reach the closed angles.', 'An ML potential on a small peptide, not AdK.'];
+  let raf = null;
+  window.onLevel.lxB = n => {
+    document.getElementById('capB').textContent = caps[n];
+    cancelAnimationFrame(raf);
+    lid.style.transform = nmp.style.transform = '';
+    const pep = document.querySelector('.pepB');
+    pep.style.animation = n == 4 && !reduce ? 'jig 1.4s linear infinite' : '';
+    if (reduce || n == 4) return;
+    const t0 = performance.now();
+    const step = t => {
+      const s = (t - t0) / 1000;
+      let a = 0, b = 0;
+      if (n == 0 || n == 1){ const amp = n == 0 ? 16 : 18; a = amp * (0.5 - 0.5*Math.cos(s*2.2)); b = -amp*0.8 * (0.5 - 0.5*Math.cos(s*2.2)); }
+      if (n == 2){ a = 6*Math.sin(s*1.7) + 4*Math.sin(s*4.1+1) + 3*Math.sin(s*7.3); b = -(5*Math.sin(s*1.3+2) + 4*Math.sin(s*5.1) + 2*Math.sin(s*8.7)); }
+      if (n == 3){ const ph = (s % 10) / 10; const close = ph > .55 && ph < .75 ? Math.sin((ph-.55)/.2*Math.PI) : 0; a = 6*Math.sin(s*1.7) + 3*Math.sin(s*4.1) + 22*close; b = -(5*Math.sin(s*1.3) + 3*Math.sin(s*5.1)) - 10*close; }
+      lid.style.transform = `rotate(${a.toFixed(2)}deg)`; nmp.style.transform = `rotate(${b.toFixed(2)}deg)`;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+})();
+</script>
+
+<script>
+// Ladder explorer: buttons choose a level; diagram layers with data-on="0 2" show only at those levels;
+// matrix columns with data-col="n" are highlighted; window.onLevel[id](n) lets a page redraw.
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.onLevel = window.onLevel || {};
+  document.querySelectorAll('.lx').forEach(lx => {
+    const btns = [...lx.querySelectorAll('.bar button[data-l]')];
+    const play = lx.querySelector('.bar .play');
+    let timer = null;
+    function set(n){
+      btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.l === String(n))));
+      lx.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.dataset.l === String(n)));
+      lx.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(String(n))));
+      document.querySelectorAll(`table.mx[data-for="${lx.id}"] [data-col]`).forEach(c => c.classList.toggle('cur', c.dataset.col === String(n)));
+      if (window.onLevel[lx.id]) window.onLevel[lx.id](n);
+      lx.dataset.level = n;
+    }
+    function stop(){ if (timer){ clearInterval(timer); timer = null; play.textContent = '▶ Step through'; } }
+    btns.forEach(b => b.addEventListener('click', () => { stop(); set(b.dataset.l); }));
+    if (play) play.addEventListener('click', () => {
+      if (timer){ stop(); return; }
+      let n = 0; set(n); play.textContent = '■ Stop';
+      timer = setInterval(() => { n++; if (n >= btns.length){ stop(); return; } set(n); }, reduce ? 6000 : 4200);
+    });
+    set(lx.dataset.start || 0);
+  });
+  document.querySelectorAll('.copy[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.copy);
+    const txt = el.innerText.trim();
+    const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy text', 1600); };
+    try {
+      navigator.clipboard.writeText(txt).then(done, () => sel(el));
+    } catch (e) { sel(el); }
+    function sel(node){ const r = document.createRange(); r.selectNodeContents(node); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected, press Ctrl+C'; }
+  }));
+})();
+
+</script>

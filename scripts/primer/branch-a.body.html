@@ -1,0 +1,400 @@
+<title>Binding Affinity Primer</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Primer pages">
+  <span class="lab">mdbench primers</span>
+  <span class="here">A · Binding</span>
+  <a href="https://claude.ai/artifact/XNDd4zyRj3H5yvGzaAENW8">B · Motion</a>
+  <a href="https://claude.ai/artifact/ADhKFkw4SkafLsPqee92CU">C · Distributions</a>
+  <a href="https://claude.ai/artifact/MaBBMZYnR6LhufPcbmpqKq">D · Enzymes</a>
+  <a href="https://claude.ai/artifact/U1e6wFWzYmd9GYasn36moq">Overview</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">A</span><span class="eyebrow">Branch A · binding affinity · a primer for newcomers</span></div>
+  <h1>Binding Affinity</h1>
+  <p class="subtitle">How tightly does this molecule stick, and does it stick better than that one?</p>
+  <p class="lede">Almost every drug works by sticking to a protein. Before anyone makes a molecule in the lab, a computer is usually asked to guess how well it will stick. Those guesses come from methods whose cost differs by a factor of a million. Branch A runs all of them on the same molecules and checks every guess against a measured value.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath, for someone outside the field</span>
+    <p>“I take small molecules whose stickiness to a target has already been measured in a lab. I predict that stickiness with five computer methods, from a free guess to a calculation that runs for a day. Then I check which methods get the order right and how much computer time each one needs to get there.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Binding affinity</h2>
+    <p>What we have been calling <em>stickiness</em> is <strong>binding affinity</strong>: how strongly one molecule binds another at equilibrium. It is measured as the dissociation constant K<sub>d</sub>, or as the standard binding free energy ΔG°<sub>bind</sub>. Asking whether one molecule sticks better than another means comparing <strong>relative binding affinities</strong>, written ΔΔG. Predicting it before synthesis is called <strong>binding affinity prediction</strong>, and the expensive end of it is <strong>binding free energy calculation</strong>.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>sticky, stickiness</dt><dd>binding affinity (K<sub>d</sub>, ΔG°<sub>bind</sub>)</dd><dt>sticks better than</dt><dd>higher relative binding affinity (more negative ΔΔG)</dd><dt>the small molecule</dt><dd>ligand (guest, for a synthetic host)</dd><dt>what it sticks to</dt><dd>receptor (host)</dd><dt>a guess</dt><dd>prediction, scored against the experimental reference</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>2 targets</b>a synthetic ring (CB7) and an engineered protein pocket (T4 lysozyme L99A)</div>
+    <div><b>22 molecules</b>15 CB7 guests, 7 T4L ligands, all with measured ΔG</div>
+    <div><b>L0 → L3 run</b>L3 so far for one guest (amantadine)</div>
+    <div><b>Score</b>ranking first (Spearman ρ, pairwise), error second (RMSE)</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The physics you need</span><h2>Binding affinity is a free energy</h2></div>
+  <div class="two">
+    <div>
+      <p>A molecule (the <em>ligand</em>, or <em>guest</em>) and its partner (the <em>receptor</em>, or <em>host</em>) keep colliding, binding and unbinding. At equilibrium some fraction is bound. The measured quantity is the dissociation constant <span class="mono">K<sub>d</sub></span>, the concentration at which half the receptors are occupied. A smaller K<sub>d</sub> means a tighter binder.</p>
+      <p>Chemists convert K<sub>d</sub> into a <strong>binding free energy</strong>, ΔG°, in kcal/mol. A more negative ΔG° means a tighter binder.</p>
+      <div class="formula">ΔG° = RT · ln(K<sub>d</sub> / 1 M)&nbsp;&nbsp;&nbsp;&nbsp;ΔG = ΔH − TΔS</div>
+      <p>The second equation is the reason the problem is hard. Binding releases energy when the two molecules touch (ΔH), but it also costs <em>entropy</em> (ΔS): the guest loses its freedom to tumble and wander, and both partners stiffen. Water joins in on both sides. Water molecules that were stuck in an awkward place inside the pocket are released, and the surfaces that leave the water are no longer wetted. The measured ΔG is a small difference between large opposing terms. A method that counts only the touching energy will be off by tens of kcal/mol.</p>
+    </div>
+    <div>
+      <div class="widget" id="conv">
+        <span class="eyebrow">Try it · what a kcal/mol means</span>
+        <label for="ddg">Error in ΔG <input type="range" id="ddg" min="0" max="5" step="0.1" value="1.4"> <span class="out" id="ddgOut"></span></label>
+        <svg id="convSvg" viewBox="0 0 400 70" role="img" aria-label="Fold change in binding constant for the chosen error"></svg>
+        <p class="note" id="convNote"></p>
+        <label for="dg">A measured ΔG° <input type="range" id="dg" min="-20" max="-3" step="0.1" value="-17.2"> <span class="out" id="dgOut"></span></label>
+        <p class="note" id="dgNote"></p>
+      </div>
+      <div class="callout"><p><strong>The rule of thumb.</strong> At room temperature kT ≈ 0.59 kcal/mol. An error of 1.4 kcal/mol in ΔG is a tenfold error in K<sub>d</sub>. Repeated experiments agree to about 0.4 kcal/mol, and no prediction here is claimed to be better than that.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The molecules and why these ones</span><h2>A toy system to debug on, then the classic benchmark</h2>
+  <p>Both targets were picked because the measured values are trusted, the systems are small enough for a 6 GB laptop GPU, and twenty years of published work give a baseline to compare against.</p></div>
+  <div class="mols">
+    <article class="mol">
+      <svg viewBox="0 0 260 170" role="img" aria-label="Cucurbit[7]uril seen from above and from the side, with a guest in its cavity">
+        <g transform="translate(70 85)">
+          <g id="cbring"></g>
+          <circle r="22" fill="none" stroke="var(--ink3)" stroke-dasharray="3 3"/>
+          <text y="4" text-anchor="middle" font-size="10" class="svgink3">cavity</text>
+        </g>
+        <text x="70" y="160" text-anchor="middle" font-size="10" class="svgink2">top view: 7 glycoluril units</text>
+        <g transform="translate(190 85)">
+          <path d="M-42 -40 C-58 -15 -58 15 -42 40 M42 -40 C58 -15 58 15 42 40" fill="none" stroke="var(--A)" stroke-width="5" stroke-linecap="round"/>
+          <g fill="var(--bad)"><circle cx="-34" cy="-44" r="4"/><circle cx="-12" cy="-48" r="4"/><circle cx="12" cy="-48" r="4"/><circle cx="34" cy="-44" r="4"/><circle cx="-34" cy="44" r="4"/><circle cx="-12" cy="48" r="4"/><circle cx="12" cy="48" r="4"/><circle cx="34" cy="44" r="4"/></g>
+          <polygon points="0,-14 13,-6 13,8 0,16 -13,8 -13,-6" fill="var(--Atint)" stroke="var(--ink)" stroke-width="1.6"/>
+          <line x1="0" y1="-14" x2="0" y2="-30" stroke="var(--ink)" stroke-width="1.6"/><circle cx="0" cy="-33" r="4.5" fill="var(--A)"/><text x="8" y="-30" font-size="10" class="svgink">N⁺</text>
+        </g>
+        <text x="190" y="160" text-anchor="middle" font-size="10" class="svgink2">side view: carbonyl O portals (red)</text>
+      </svg>
+      <h3>Cucurbit[7]uril (CB7) <span class="chip ran">L0–L2 run, L3 for 1</span></h3>
+      <p>A rigid, pumpkin-shaped ring made of seven repeating units. It is a synthetic host, not a protein. The inside is a greasy cavity, and both rims are lined with oxygen atoms that carry a partial negative charge. Positively charged, cage-shaped guests such as amantadine fit snugly and bind about as tightly as the tightest known biological pairs.</p>
+      <dl class="kv"><dt>Size</dt><dd>~3.7k atoms with water</dd><dt>Guests</dt><dd>15, in two published sets: adamantanes (Set 1) and aromatic amines (Set 2)</dd><dt>Measured ΔG</dt><dd>−6.0 to −18.2 kcal/mol (NMR / ITC)</dd><dt>Source</dt><dd>Mobley &amp; Gilson 2017 benchmark sets</dd></dl>
+      <p><strong>Why it is here:</strong> the host does not fold or flex, so an absolute binding calculation finishes in hours instead of days. If the free-energy machinery has a bug, it shows up here first and cheaply.</p>
+    </article>
+    <article class="mol">
+      <svg viewBox="0 0 260 170" role="img" aria-label="T4 lysozyme with the engineered L99A cavity holding benzene">
+        <path d="M40 95 C30 50 80 18 128 24 C175 28 205 52 214 86 C224 126 190 152 140 150 C92 150 48 135 40 95Z" fill="var(--Atint)" stroke="var(--A)" stroke-width="2"/>
+        <path d="M70 60 q15 -14 30 0 t30 0 M150 120 q12 -12 24 0 t24 0 M60 112 q10 -10 20 0" fill="none" stroke="var(--A)" stroke-width="2" opacity=".55"/>
+        <ellipse cx="150" cy="78" rx="28" ry="20" fill="var(--panel)" stroke="var(--ink2)" stroke-dasharray="3 3"/>
+        <polygon points="150,66 161,72 161,85 150,91 139,85 139,72" fill="none" stroke="var(--ink)" stroke-width="1.8"/>
+        <circle cx="150" cy="78.5" r="5" fill="none" stroke="var(--ink)" stroke-width="1"/>
+        <text x="150" y="112" text-anchor="middle" font-size="10" class="svgink2">L99A cavity + benzene</text>
+        <text x="72" y="140" font-size="10" class="svgink3">164 residues</text>
+      </svg>
+      <h3>T4 lysozyme L99A <span class="chip ran">L0–L2 run</span> <span class="chip plan">L3 configured</span></h3>
+      <p>Lysozyme is an enzyme from a bacteriophage (a virus that infects bacteria). In 1992 the Matthews lab swapped one large amino acid deep inside it, leucine 99, for a small one, alanine. That left an empty, oily pocket about the size of a benzene ring. Small greasy molecules (benzene, toluene, butylbenzene and others) slip in through the moving protein and bind.</p>
+      <dl class="kv"><dt>Size</dt><dd>~35k atoms with water</dd><dt>Ligands</dt><dd>7 apolar aromatics</dd><dt>Measured ΔG</dt><dd>−4.7 to −6.7 kcal/mol (ITC, Morton 1995)</dd><dt>Structures</dt><dd>181L, 182L, 186L, 187L, 1NHB, 4W53, 4W55</dd></dl>
+      <p><strong>Why it is here:</strong> it is a real protein, but a simple one. It has no charges in the pocket and needs no protonation guesswork. It is the field's standard test for absolute binding free energies. Its catch is that the 2 kcal/mol spread across seven ligands is only five times the noise floor.</p>
+    </article>
+  </div>
+  <div class="two">
+    <div class="callout"><h3>What sets the binding affinity: the mechanism</h3>
+      <p><strong>CB7.</strong> Two forces dominate. A positive nitrogen on the guest sits next to the ring of negatively polarised carbonyl oxygens at the portal (cation–dipole attraction). The guest's greasy body also replaces a few water molecules trapped in the cavity. Those waters cannot form their full set of hydrogen bonds there, and releasing them is a large part of why CB7 binds so strongly. Both forces depend heavily on charges and water, which is where simple methods fail.</p></div>
+    <div class="callout"><h3>&nbsp;</h3>
+      <p><strong>T4L L99A.</strong> No charges are involved. Binding is shape complementarity and dispersion (van der Waals contact) in a pocket that has to flex to let the ligand in. Helix F moves for the larger ligands, and valine 111 rotates for p-xylene. Whether the empty pocket holds water before the ligand arrives is still debated, and the choice changes computed ΔG by roughly as much as the differences between methods (open question 3).</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · Hypotheses</span><h2>What the branch expects, and what would prove it wrong</h2>
+  <p>Each hypothesis comes from an open question in the branch's intent file. The status line gives the evidence so far. With 7 to 15 molecules, every confidence interval is wide.</p></div>
+  <div class="hyps">
+    <div class="hyp"><span class="n">H1</span><div>
+      <h3>Sampling plus a physical energy (L2 MM/GBSA) ranks binders better than a single docked pose (L1)</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Docking scores one frozen pose with an empirical formula. MM/GBSA averages a force-field energy over thousands of moving frames.</div><div><h4>Would be wrong if</h4>L2's Spearman ρ is not above L1's on the same molecules, judged by a paired bootstrap.</div></div>
+      <p class="status"><b>So far, mixed.</b> CB7: L1 0.53, L2 0.28 (L2 is worse). T4L: L1 0.50, L2 0.75 (L2 is better). Every paired difference has a 95 % interval that includes zero.</p>
+    </div></div>
+    <div class="hyp"><span class="n">H2</span><div>
+      <h3>Rigorous alchemy (L3) is needed for correct absolute values, but adds little to ranking</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Endpoint methods leave out entropy and use a crude solvent, so their absolute numbers are off by tens of kcal/mol. Ranking depends only on differences, so some of that error cancels between molecules.</div><div><h4>Would be wrong if</h4>L3's ρ clearly exceeds L2's at a cost of roughly 100×, or L3's absolute error is not much smaller.</div></div>
+      <p class="status"><b>Half tested.</b> On amantadine L3 is off by 3.4 kcal/mol, against 35 for MM/GBSA. Ranking cannot be tested until the other 14 guests run (≈38 h, needs approval).</p>
+    </div></div>
+    <div class="hyp"><span class="n">H3</span><div>
+      <h3>The null model is hard to beat on small, narrow sets</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Bigger molecules make more contacts, so heavy-atom count alone predicts some of the trend.</div><div><h4>Would be wrong if</h4>Some level's ρ interval sits fully above the null's.</div></div>
+      <p class="status"><b>Holding.</b> No level clears the null's 95 % interval on any series. On T4L the null's RMSE (0.67 kcal/mol) is already close to the noise floor.</p>
+    </div></div>
+    <div class="hyp"><span class="n">H4</span><div>
+      <h3>For T4L, how water in the empty cavity is treated moves ΔG by as much as the choice of method</h3>
+      <div class="grid"><div><h4>Reasoning</h4>A wet cavity makes the ligand pay to push water out. A dry cavity does not.</div><div><h4>Would be wrong if</h4>Dry-cavity and hydrated-cavity L3 runs agree to within about 0.4 kcal/mol.</div></div>
+      <p class="status"><b>Not tested.</b> It needs T4L L3 runs (≈15 h per ligand).</p>
+    </div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · How the methods evolved</span><h2>From lock and key to alchemy on a GPU</h2>
+  <p>The ladder is roughly the history of the field, run backwards in cost. The statistical mechanics behind L3 is older than docking. It only became practical when computers caught up.</p></div>
+  <ol class="tl">
+    <li class="era"><span class="y">1894</span><span class="dot"></span><div class="t"><b>Lock and key</b><p>Emil Fischer proposes that an enzyme and its substrate fit like a key in a lock: shape decides binding. Docking still runs on this idea.</p></div></li>
+    <li><span class="y">1935</span><span class="dot"></span><div class="t"><b>Thermodynamic integration</b> <span class="lvl">→ L3</span><p>Kirkwood shows how to get a free-energy difference by slowly switching one system into another and integrating ⟨∂U/∂λ⟩. This is the first “alchemical” idea.</p></div></li>
+    <li><span class="y">1954</span><span class="dot"></span><div class="t"><b>Free-energy perturbation</b> <span class="lvl">→ L3</span><p>Zwanzig: ΔF = −kT ln⟨e<sup>−ΔU/kT</sup>⟩. You can compute a free-energy difference from energies sampled in only one of the two states, provided the states overlap.</p></div></li>
+    <li class="era"><span class="y">1958</span><span class="dot"></span><div class="t"><b>Induced fit</b><p>Koshland: the lock changes shape around the key. Rigid docking cannot capture this, so the flexible methods higher up the ladder exist.</p></div></li>
+    <li><span class="y">1976</span><span class="dot"></span><div class="t"><b>Bennett acceptance ratio</b> <span class="lvl">→ L3</span><p>The optimal way to combine forward and backward perturbations between two neighbouring states.</p></div></li>
+    <li class="key"><span class="y">1982</span><span class="dot"></span><div class="t"><b>DOCK</b> <span class="lvl">→ L1</span><p>Kuntz and co-workers fit rigid molecules into a receptor by matching shapes. Fast enough to screen whole compound libraries.</p></div></li>
+    <li><span class="y">1985</span><span class="dot"></span><div class="t"><b>First FEP in a liquid</b> <span class="lvl">→ L3</span><p>Jorgensen and Ravimohan compute a relative hydration free energy with Monte Carlo. Alchemy becomes a computation rather than only a formula.</p></div></li>
+    <li><span class="y">1997</span><span class="dot"></span><div class="t"><b>Double decoupling, done rigorously</b> <span class="lvl">→ L3</span><p>Gilson, Given, Bush and McCammon write out the standard-state correction and the restraints needed to turn “make the ligand vanish” into a number that can be compared with experiment.</p></div></li>
+    <li class="key"><span class="y">1998</span><span class="dot"></span><div class="t"><b>MM/PBSA</b> <span class="lvl">→ L2</span><p>Kollman, Case and co-workers average force-field energies plus a continuum solvent over MD snapshots. It is cheap and easy, and known to be badly calibrated. MM/GBSA swaps in the faster generalised-Born solvent model.</p></div></li>
+    <li><span class="y">2007</span><span class="dot"></span><div class="t"><b>Absolute binding to T4L L99A</b> <span class="lvl">→ L3</span><p>Mobley, Chodera and Dill predict absolute ΔG for the L99A cavity. The engineered pocket becomes the standard test case for the method.</p></div></li>
+    <li class="key"><span class="y">2008</span><span class="dot"></span><div class="t"><b>MBAR</b> <span class="lvl">→ L3</span><p>Shirts and Chodera generalise Bennett's method to many states at once. This is the estimator used here.</p></div></li>
+    <li class="key"><span class="y">2010</span><span class="dot"></span><div class="t"><b>AutoDock Vina</b> <span class="lvl">→ L1</span><p>Trott and Olson release a fast, free docking program with an empirical scoring function. This is the L1 used here, version 1.2.7.</p></div></li>
+    <li><span class="y">2011+</span><span class="dot"></span><div class="t"><b>SAMPL blind challenges</b><p>Host–guest systems, CB7 among them, become blind prediction contests. Repeated rounds show that charged guests and water are where force fields fail.</p></div></li>
+    <li><span class="y">2015</span><span class="dot"></span><div class="t"><b>FEP+ in industry</b><p>Wang and co-workers at Schrödinger report relative binding free energies of about 1 kcal/mol across many drug targets. Alchemy moves into everyday drug design.</p></div></li>
+    <li><span class="y">2016</span><span class="dot"></span><div class="t"><b>Interaction entropy</b> <span class="lvl">→ L2 variant</span><p>Duan, Liu and Zhang estimate the entropy term from fluctuations in the interaction energy. It is the cheap entropy fix tested here as <span class="mono">mmgbsa_obc2_ie</span>.</p></div></li>
+    <li><span class="y">2017</span><span class="dot"></span><div class="t"><b>Benchmark sets</b><p>Mobley and Gilson publish curated CB7 and T4L sets with sources. These are the reference values used here.</p></div></li>
+    <li class="era"><span class="y">2020s</span><span class="dot"></span><div class="t"><b>Machine-learned potentials</b> <span class="lvl">→ L4</span><p>Neural-network potentials trained on quantum chemistry (ANI, MACE-OFF) begin to correct the force field on the ligand. On a laptop GPU, that is as far as it goes.</p></div></li>
+  </ol>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · The ladder, level by level</span><h2>What each method actually does to the molecules</h2>
+  <p>Pick a level to see the mechanism, what it keeps and what it throws away. The table below the explorer shows which pieces of physics each level includes. “Step through” goes up the ladder in order.</p></div>
+  <div class="lx" id="lxA">
+    <div class="bar" role="tablist" aria-label="Ladder level">
+      <button data-l="0" role="tab">L0<small>count atoms</small></button>
+      <button data-l="1" role="tab">L1<small>dock one pose</small></button>
+      <button data-l="2" role="tab">L2<small>MD + MM/GBSA</small></button>
+      <button data-l="3" role="tab">L3<small>alchemical ABFE</small></button>
+      <button data-l="4" role="tab">L4<small>ML/MM</small></button>
+      <button class="play">▶ Step through</button>
+    </div>
+    <div class="stage">
+      <div class="dg">
+        <svg viewBox="0 0 440 300" role="img" aria-label="Diagram of the selected level acting on host and guest">
+          <defs>
+            <radialGradient id="cloud"><stop offset="0" stop-color="var(--A)" stop-opacity=".55"/><stop offset="1" stop-color="var(--A)" stop-opacity="0"/></radialGradient>
+            <radialGradient id="gb"><stop offset=".55" stop-color="var(--water)" stop-opacity="0"/><stop offset="1" stop-color="var(--water)" stop-opacity=".35"/></radialGradient>
+            <g id="lig"><polygon points="0,-16 14,-8 14,8 0,16 -14,8 -14,-8" fill="var(--Atint)" stroke="var(--ink)" stroke-width="1.8"/><line x1="-14" y1="-8" x2="14" y2="8" stroke="var(--ink)" stroke-width="1"/><line x1="0" y1="-16" x2="0" y2="-31" stroke="var(--ink)" stroke-width="1.8"/><circle cx="0" cy="-34" r="5" fill="var(--A)"/></g>
+          </defs>
+          <!-- water everywhere except L0 -->
+          <g id="waterA" data-on="2 3 4" opacity=".9"></g>
+          <rect x="0" y="0" width="440" height="300" fill="url(#gb)" data-on="1" opacity=".6"/>
+          <!-- host -->
+          <g data-on="1 2 3 4">
+            <path d="M80 110 L80 220 Q160 262 240 220 L240 110" fill="none" stroke="var(--A)" stroke-width="10" stroke-linecap="round"/>
+            <g fill="var(--bad)"><circle cx="80" cy="104" r="5"/><circle cx="240" cy="104" r="5"/><circle cx="80" cy="226" r="5"/><circle cx="240" cy="226" r="5"/></g>
+            <text x="160" y="284" text-anchor="middle" font-size="11" class="svgink2">host pocket (CB7 or the L99A cavity)</text>
+          </g>
+          <!-- L0 -->
+          <g data-on="0">
+            <use href="#lig" x="120" y="150"/>
+            <g font-size="11" class="svgink"><text x="120" y="200" text-anchor="middle">11 heavy atoms</text><text x="120" y="216" text-anchor="middle" class="svgink3">(amantadine: 10 C + 1 N)</text></g>
+            <g transform="translate(250 70)">
+              <line x1="0" y1="150" x2="170" y2="150" stroke="var(--ink3)"/><line x1="0" y1="0" x2="0" y2="150" stroke="var(--ink3)"/>
+              <text x="85" y="168" text-anchor="middle" font-size="10" class="svgink3">heavy atoms</text>
+              <text x="-8" y="75" text-anchor="middle" font-size="10" class="svgink3" transform="rotate(-90 -8 75)">measured ΔG</text>
+              <g fill="var(--A)"><circle cx="20" cy="40" r="4"/><circle cx="40" cy="70" r="4"/><circle cx="55" cy="30" r="4"/><circle cx="80" cy="95" r="4"/><circle cx="100" cy="60" r="4"/><circle cx="120" cy="110" r="4"/><circle cx="140" cy="90" r="4"/><circle cx="155" cy="125" r="4"/></g>
+              <line x1="10" y1="40" x2="165" y2="122" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 3"/>
+              <text x="85" y="-8" text-anchor="middle" font-size="11" class="svgink">fit a line, leave one out</text>
+            </g>
+          </g>
+          <!-- guest in pocket -->
+          <g data-on="1 2 3 4"><g class="guestA"><use href="#lig" x="160" y="178"/></g></g>
+          <!-- L1 contacts -->
+          <g data-on="1" stroke="var(--ink2)" stroke-dasharray="2 3" stroke-width="1.4">
+            <line x1="146" y1="186" x2="85" y2="186"/><line x1="174" y1="186" x2="235" y2="186"/><line x1="160" y1="194" x2="160" y2="236"/><line x1="160" y1="144" x2="85" y2="108"/>
+          </g>
+          <g data-on="1" transform="translate(290 110)">
+            <rect width="130" height="74" rx="6" fill="var(--panel)" stroke="var(--rule2)"/>
+            <text x="12" y="22" font-size="11" class="svgink3">Vina score (example)</text>
+            <text x="12" y="50" font-size="22" class="svgink" font-family="var(--mono)">−9.4</text>
+            <text x="12" y="66" font-size="10" class="svgink3">one frozen pose</text>
+          </g>
+          <!-- L2 frames -->
+          <g data-on="2" transform="translate(286 70)">
+            <text x="0" y="-8" font-size="11" class="svgink">3 runs × 2 ns, ~1000 frames</text>
+            <g id="framesA"></g>
+            <text x="0" y="142" font-size="11" class="svgink2">ΔG ≈ ⟨E<tspan font-size="8" dy="3">complex</tspan><tspan dy="-3"> − E</tspan><tspan font-size="8" dy="3">host</tspan><tspan dy="-3"> − E</tspan><tspan font-size="8" dy="3">guest</tspan><tspan dy="-3">⟩</tspan></text>
+            <text x="0" y="158" font-size="10" class="svgink3">water replaced by a continuum (GB)</text>
+          </g>
+          <!-- L3 ghost and solvent box -->
+          <g data-on="3">
+            <g transform="translate(160 178)"><circle r="38" fill="none" stroke="var(--ink3)" stroke-dasharray="2 4"/></g>
+            <g transform="translate(290 70)">
+              <rect width="130" height="130" rx="4" fill="none" stroke="var(--rule2)"/>
+              <use href="#lig" x="65" y="74" class="ghostA" opacity=".9"/>
+              <text x="65" y="148" text-anchor="middle" font-size="11" class="svgink2">same guest, in water</text>
+            </g>
+            <g transform="translate(40 24)">
+              <text x="0" y="0" font-size="11" class="svgink">λ: guest fully present → absent</text>
+              <rect x="0" y="8" width="360" height="10" rx="5" fill="var(--rule)"/>
+              <rect id="lamA" x="0" y="8" width="0" height="10" rx="5" fill="var(--A)"/>
+              <text x="0" y="34" font-size="10" class="svgink3">restraint on</text><text x="130" y="34" font-size="10" class="svgink3">charges off</text><text x="270" y="34" font-size="10" class="svgink3">contacts off</text>
+            </g>
+          </g>
+          <!-- L4 cloud -->
+          <g data-on="4"><circle cx="160" cy="166" r="52" fill="url(#cloud)" class="pulseA"/>
+            <text x="290" y="130" font-size="11" class="svgink">guest atoms: neural-net</text><text x="290" y="146" font-size="11" class="svgink">potential (ML)</text>
+            <text x="290" y="172" font-size="11" class="svgink2">host and water: classical</text><text x="290" y="188" font-size="11" class="svgink2">force field (MM)</text></g>
+        </svg>
+        <span class="cap" id="capA"></span>
+      </div>
+      <div class="panels">
+        <div class="panel" data-l="0"><h3>L0 · Null model: count heavy atoms</h3><span class="sub">Seconds · no simulation · <span class="mono">null_heavy_atom_count</span></span>
+          <dl><dt>What it computes</dt><dd>A straight line from heavy-atom count to measured ΔG. Each molecule is predicted from a line fitted to the others (leave-one-out), so no molecule is used to predict itself.</dd>
+          <dt>Mechanism</dt><dd>None, on purpose. Bigger molecules make more contacts, so they tend to bind more tightly. Any method that cannot beat this has learned nothing beyond size.</dd>
+          <dt>Ignores</dt><dd>Shape, charge, water, motion, the receptor itself.</dd>
+          <dt>Result</dt><dd>CB7 ρ 0.08, T4L ρ 0.36. On T4L its RMSE (0.67 kcal/mol) is already close to the noise floor.</dd></dl></div>
+        <div class="panel" data-l="1"><h3>L1 · Docking: one pose, one score</h3><span class="sub">13–19 s per ligand · AutoDock Vina 1.2.7 · <span class="mono">vina_rigid_ensemble</span></span>
+          <dl><dt>What it computes</dt><dd>A search over positions, orientations and rotatable bonds of the guest inside a frozen receptor. Each pose is scored with an empirical function: rewards for greasy contacts and hydrogen bonds, penalties for clashes and rotatable bonds. The best score is reported in kcal/mol-like units.</dd>
+          <dt>Mechanism</dt><dd>The lock-and-key idea. Its weights are fitted to crystal structures of many complexes, so water and entropy appear only as averaged-in fudge terms.</dd>
+          <dt>Why here</dt><dd>It is the cheapest structure-based method and the one most often used in practice. For CB7, several host snapshots are docked against (a “rigid ensemble”).</dd>
+          <dt>Ignores</dt><dd>Motion, explicit water, real electrostatics, the cost of desolvating charges.</dd>
+          <dt>Result</dt><dd>Best CB7 ranking of any level so far (ρ 0.53). It left memantine and one other guest outside the cavity.</dd></dl></div>
+        <div class="panel" data-l="2"><h3>L2 · Short MD plus an endpoint estimate (MM/GBSA)</h3><span class="sub">23–25 min per ligand · OpenMM, OBC2 · <span class="mono">mmgbsa_obc2</span></span>
+          <dl><dt>What it computes</dt><dd>Molecular dynamics of the complex in explicit water: Newton's equations integrated in 2 fs steps, with every atom moving under a force field. Frames are saved along the way. For each frame the water is removed and replaced by a continuum (generalised Born), and the code computes E(complex) − E(host) − E(guest). Those differences are averaged.</dd>
+          <dt>Mechanism</dt><dd>Thermal motion enters, so the pose relaxes and is no longer frozen. The energy is real force-field physics: Coulomb and van der Waals terms plus a solvation model. Only the end states (bound and apart) are evaluated, which is why it is called an “endpoint” method.</dd>
+          <dt>Ignores</dt><dd>Entropy. The guest's lost freedom and the released water are not counted, so absolute values overbind by 18–35 kcal/mol. The <span class="mono">_ie</span> variant adds an interaction-entropy estimate.</dd>
+          <dt>Result</dt><dd>CB7 ρ 0.28 (0.50 with entropy, but only because it separates the two sets). T4L ρ 0.75. See the question 1 page.</dd></dl></div>
+        <div class="panel" data-l="3"><h3>L3 · Absolute binding free energy by alchemy</h3><span class="sub">2.7 h per CB7 guest · ~15 h per T4L ligand · openmmtools HREX + MBAR · <span class="mono">abfe_hrex_mbar</span></span>
+          <dl><dt>What it computes</dt><dd>The guest is made to vanish twice: once from the host and once from plain water. Neither process can happen in a lab, but free energy depends only on the start and end states, so the difference between the two vanishing costs is ΔG<sub>bind</sub>.</dd>
+          <dt>Mechanism</dt><dd>A parameter λ goes from 1 to 0 in 21–30 steps. First a restraint holds the guest in the pocket. Then its charges are switched off, then its van der Waals contacts. At each λ, MD samples the system, and replicas swap λ values (Hamiltonian replica exchange) so none gets stuck. MBAR combines all states into one free-energy profile. An analytic term converts the restraint to the 1 M standard state.</dd>
+          <dt>Why it should work</dt><dd>Entropy, water release and flexibility are all inside the sampled ensemble. No term has to be modelled separately. What remains is force-field error.</dd>
+          <dt>Convergence checks</dt><dd>Overlap between neighbouring λ states (≥ 0.03), replicas making round trips, both halves of the data agreeing, and the estimate no longer drifting as data is added.</dd>
+          <dt>Result</dt><dd>Amantadine −20.6 ± 0.6 against −17.2 measured, after a denser schedule fixed a poorly converged pilot. See the question 2 page.</dd></dl></div>
+        <div class="panel" data-l="4"><h3>L4 · Correct the force field on the guest</h3><span class="sub">Deferred · needs the <span class="mono">mdbench-ml</span> environment</span>
+          <dl><dt>What it computes</dt><dd>The guest's internal energy comes from a machine-learned potential trained on quantum chemistry (for example MACE-OFF). The host and water stay classical. The L3 result is then corrected for the switch from force field to ML potential, in both legs.</dd>
+          <dt>Mechanism</dt><dd>A force field uses fixed partial charges and simple springs. A quantum-trained potential knows how the guest's own geometry really costs energy. It does <em>not</em> fix the guest–host electrostatics, which is where CB7's cationic guests most likely go wrong.</dd>
+          <dt>Why only the ligand</dt><dd>A whole solvated protein under an ML potential does not fit in 6 GB. A region the size of a ligand does.</dd>
+          <dt>Expectation</dt><dd>It will cost more than it buys for these systems. The ladder exists to measure that.</dd></dl></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll"><table class="mx" data-for="lxA">
+    <thead><tr><th>Physics included</th><th data-col="0">L0</th><th data-col="1">L1</th><th data-col="2">L2</th><th data-col="3">L3</th><th data-col="4">L4</th></tr></thead>
+    <tbody>
+      <tr><td>Ligand size</td><td data-col="0" class="y">●</td><td data-col="1" class="y">●</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>3D shape fit to the pocket</td><td data-col="0">–</td><td data-col="1" class="y">●</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Receptor and guest move (thermal sampling)</td><td data-col="0">–</td><td data-col="1" class="p">◐</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Explicit water molecules</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2" class="p">◐</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Physical electrostatics (force-field charges)</td><td data-col="0">–</td><td data-col="1" class="p">◐</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Entropy of binding</td><td data-col="0">–</td><td data-col="1" class="p">◐</td><td data-col="2" class="p">◐</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Correct 1 M standard state</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Electrons respond (polarisation), ligand only</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3">–</td><td data-col="4" class="p">◐</td></tr>
+      <tr><td>Wall clock per ligand here</td><td data-col="0">&lt;1 s</td><td data-col="1">~15 s</td><td data-col="2">~24 min</td><td data-col="3">2.7–15 h</td><td data-col="4">days</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">● included · ◐ partly or approximately (L1: empirical terms and a rigid ensemble; L2: explicit water during MD but a continuum in the energy, and entropy only in the <span class="mono">_ie</span> variant) · – absent.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">6 · Where it stands</span><h2>Results so far, and the pages that explain them</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">CB7, ranking</span><span class="big">L1 ρ 0.53</span><p>Docking ranks best, at 13 s per guest. MM/GBSA falls to 0.28 at about 100× the cost.</p></div>
+    <div><span class="eyebrow">T4L, ranking</span><span class="big">L2 ρ 0.75</span><p>Still rising at L2. The range is only 2 kcal/mol, so the intervals are very wide.</p></div>
+    <div><span class="eyebrow">CB7 amantadine, absolute</span><span class="big">L3 −20.6 ± 0.6</span><p>Measured −17.2. The 3.4 kcal/mol left over is not a sampling problem. It points to the force field and the unmodelled buffer.</p></div>
+  </div>
+  <p>Animated walk-throughs: <a href="https://claude.ai/artifact/V723ZqwDcyL4Q3PsBzaHtd">Question 1: does MM/GBSA beat docking?</a> · <a href="https://claude.ai/artifact/R5eRoN44ABX4qTorqgemmU">Question 2: is L3 worth it over L2?</a></p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">7 · Explaining it to a non-biologist</span><h2>Analogies that hold up</h2></div>
+  <div class="ana">
+    <div><b>L0 · Judge the key by its weight</b><p>Heavier keys often fit bigger locks. That works more often than you would hope, and says nothing about why.</p></div>
+    <div><b>L1 · One photograph</b><p>Push the key into a photo of the lock and score how well the outlines match. Fast, and blind to the lock's moving parts.</p></div>
+    <div><b>L2 · A short video, averaged</b><p>Film the key jiggling in the lock and average how strongly they attract. It misses that the key loses its freedom to wander once it is inside.</p></div>
+    <div><b>L3 · Make the key fade away</b><p>Gradually turn the key into a ghost while it sits in the lock, and again while it floats in water. The difference in effort is the true binding affinity, with every hidden cost included.</p></div>
+    <div><b>L4 · Better physics for the key</b><p>Describe the key's own atoms with quantum mechanics, approximated by a neural network, and keep the cheap description for everything else.</p></div>
+  </div>
+  <div class="script"><span class="eyebrow">A 30-second version you can say out loud</span>
+    <p id="scriptA">Drugs work by sticking to proteins. How strongly they stick is called binding affinity, and computers are used to predict it. The guesses range from nearly free to a day of computing per molecule. I take molecules whose binding affinity has already been measured and run every kind of guess on them, on one laptop. Then I score each method on whether it gets the order right, because that is what a chemist deciding what to make next needs. So far the cheap docking method ranks about as well as the expensive ones on the small test set. The slowest method is the only one close on the actual number.</p>
+    <button class="copy" data-copy="scriptA">Copy text</button></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">8 · Glossary</span><h2>Terms used on this page</h2></div>
+  <dl class="gl">
+    <dt>Ligand, guest</dt><dd>The small molecule that binds. “Guest” is used for synthetic hosts such as CB7.</dd>
+    <dt>Receptor, host</dt><dd>The bigger partner with the pocket.</dd>
+    <dt>K<sub>d</sub></dt><dd>Dissociation constant: the concentration at which half the receptors are bound. Lower means tighter binding.</dd>
+    <dt>ΔG°, binding free energy</dt><dd>RT ln(K<sub>d</sub>/1 M), in kcal/mol. More negative means tighter binding. 1.4 kcal/mol corresponds to a factor of 10 in K<sub>d</sub>.</dd>
+    <dt>Force field</dt><dd>A classical energy function: springs for bonds and angles, fixed partial charges, Lennard-Jones contacts. Here: OpenFF Sage 2.3.0 for ligands, ff14SB for protein, TIP3P for water.</dd>
+    <dt>Molecular dynamics (MD)</dt><dd>Integrating Newton's equations for every atom, femtosecond by femtosecond, to generate a thermal ensemble.</dd>
+    <dt>Implicit solvent (GB)</dt><dd>Water replaced by a dielectric continuum. Much cheaper, and blind to individual water molecules.</dd>
+    <dt>Endpoint method</dt><dd>Uses only the bound and unbound states, such as MM/GBSA. Alchemical methods also sample the unphysical states in between.</dd>
+    <dt>λ (lambda)</dt><dd>The dial that switches the ligand's interactions from fully on (1) to off (0).</dd>
+    <dt>HREX</dt><dd>Hamiltonian replica exchange. Copies at different λ values swap periodically so each copy explores more of the system.</dd>
+    <dt>MBAR</dt><dd>Multistate Bennett acceptance ratio, the statistically optimal way to combine energies from all λ states into free-energy differences.</dd>
+    <dt>Overlap</dt><dd>How much neighbouring λ states sample the same configurations. Too little overlap and the estimate is unreliable. The check used here is ≥ 0.03.</dd>
+    <dt>Binding affinity</dt><dd>How strongly a ligand binds its receptor, reported as K<sub>d</sub> or ΔG°<sub>bind</sub>. The plain-language word is stickiness.</dd>
+    <dt>Standard state</dt><dd>The 1 M reference concentration that experimental ΔG° refers to. Simulations need an explicit correction to match it.</dd>
+    <dt>Spearman ρ</dt><dd>Rank correlation from −1 to 1. 1 means the predicted order matches the measured order exactly.</dd>
+    <dt>Pairwise accuracy</dt><dd>The fraction of ligand pairs put in the right order. 0.5 is a coin flip.</dd>
+    <dt>Noise floor</dt><dd>About 0.4 kcal/mol, roughly how well repeat experiments agree. No claimed accuracy goes below it.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Built from <span class="mono">intent/A-binding-affinity.md</span>, <span class="mono">docs/LADDER.md</span>, <span class="mono">docs/SYSTEMS.md</span>, <span class="mono">data/experimental/*.yml</span> and <span class="mono">reports/a_scores.csv</span> in the mdbench repo, 28 November 2026. The historical dates are given as commonly cited, for orientation. Check the primary papers before quoting them.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const kT = 0.0019872043 * 298.15;
+  const ddg = document.getElementById('ddg'), dg = document.getElementById('dg');
+  const svg = document.getElementById('convSvg');
+  function fmtK(m){ const u=[['M',1],['mM',1e-3],['µM',1e-6],['nM',1e-9],['pM',1e-12],['fM',1e-15]]; for (const [n,f] of u){ if (m >= f*0.999) return (m/f).toPrecision(2)+' '+n; } return m.toExponential(1)+' M'; }
+  function conv(){
+    const v = +ddg.value, f = Math.exp(v / kT);
+    document.getElementById('ddgOut').textContent = v.toFixed(1) + ' kcal/mol → ×' + (f < 100 ? f.toFixed(1) : Math.round(f));
+    const w = Math.min(1, Math.log10(f) / 4) * 360;
+    svg.innerHTML = `<rect x="20" y="20" width="360" height="16" rx="8" fill="var(--rule)"/><rect x="20" y="20" width="${w}" height="16" rx="8" fill="var(--A)"/>` +
+      [0,1,2,3,4].map(i => `<line x1="${20+i*90}" y1="40" x2="${20+i*90}" y2="46" stroke="var(--ink3)"/><text x="${20+i*90}" y="60" text-anchor="middle" font-size="10" fill="var(--ink3)">×${Math.pow(10,i)}</text>`).join('') +
+      `<rect x="${20+Math.log10(Math.exp(0.4/kT))/4*360}" y="14" width="2" height="28" fill="var(--bad)"/><text x="${24+Math.log10(Math.exp(0.4/kT))/4*360}" y="11" font-size="10" fill="var(--bad)">noise floor</text>`;
+    document.getElementById('convNote').textContent = v < 0.45 ? 'Below the experimental noise floor: not resolvable.' : `A prediction off by ${v.toFixed(1)} kcal/mol gets the binding constant wrong by a factor of ${f < 100 ? f.toFixed(1) : Math.round(f)}.`;
+    const g = +dg.value, kd = Math.exp(g / kT);
+    document.getElementById('dgOut').textContent = g.toFixed(1) + ' kcal/mol';
+    document.getElementById('dgNote').textContent = `K_d ≈ ${fmtK(kd)}. ` + (g <= -16 ? 'Amantadine in CB7 (−17.2) is in this range, as tight as the strongest biological pairs.' : g >= -7 ? 'The T4L ligands (−4.7 to −6.7) sit here: micromolar binders.' : 'A typical drug lead binds around −8 to −12.');
+  }
+  ddg.addEventListener('input', conv); dg.addEventListener('input', conv); conv();
+
+  // CB7 top view: 7 units in a ring
+  const ring = document.getElementById('cbring');
+  let s = '';
+  for (let i = 0; i < 7; i++){ const a = i / 7 * Math.PI * 2 - Math.PI/2, x = Math.cos(a)*42, y = Math.sin(a)*42, ox = Math.cos(a)*54, oy = Math.sin(a)*54;
+    s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(a*180/Math.PI+90).toFixed(1)})"><rect x="-13" y="-7" width="26" height="14" rx="5" fill="var(--Atint)" stroke="var(--A)" stroke-width="2"/></g><circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="3" fill="var(--bad)"/>`; }
+  ring.innerHTML = s;
+
+  // water dots, deterministic
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let w = '';
+  for (let i = 0; i < 70; i++){ const x = 10 + rnd()*420, y = 40 + rnd()*230; const inPocket = x > 92 && x < 228 && y > 115 && y < 235; const inBox = x > 285 && y < 205 && y > 65; if (inPocket || inBox && false) continue; w += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3" fill="var(--water)" opacity=".55"/>`; }
+  document.getElementById('waterA').innerHTML = w;
+  let fr = '';
+  for (let i = 0; i < 6; i++) fr += `<rect x="${i*12}" y="${i*14}" width="70" height="52" rx="4" fill="var(--panel)" stroke="var(--rule2)"/><polygon transform="translate(${i*12+35} ${i*14+28}) scale(.6) rotate(${i*9-20})" points="0,-16 14,-8 14,8 0,16 -14,8 -14,-8" fill="var(--Atint)" stroke="var(--ink)" stroke-width="2"/>`;
+  document.getElementById('framesA').innerHTML = fr;
+
+  const caps = ['Size is the only input. Leave-one-out keeps the fit honest.', 'Frozen receptor, frozen pose, empirical score.', 'Atoms move in explicit water; energies are averaged over frames.', 'The guest is switched off in both places; λ runs left to right.', 'Neural-network physics on the guest only, classical everywhere else.'];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = null;
+  window.onLevel.lxA = n => {
+    document.getElementById('capA').textContent = caps[n];
+    const g = document.querySelector('.guestA');
+    g.style.animation = (n == 2 || n == 3) && !reduce ? 'jig 1.1s linear infinite' : '';
+    g.style.transformOrigin = '160px 178px';
+    const pulse = document.querySelector('.pulseA'); pulse.style.animation = reduce ? '' : 'pulse 2.4s ease-in-out infinite';
+    cancelAnimationFrame(raf);
+    const lam = document.getElementById('lamA'), ghost = document.querySelector('.ghostA');
+    if (n == 3){
+      const t0 = performance.now();
+      const step = t => { const p = reduce ? 1 : ((t - t0) / 6000) % 1; lam.setAttribute('width', (p*360).toFixed(1));
+        const op = p < .33 ? 1 : p < .66 ? 1 - (p-.33)/.33*.5 : .5 - (p-.66)/.34*.42;
+        g.style.opacity = op; ghost.setAttribute('opacity', op);
+        g.querySelector('use').setAttribute('stroke-dasharray', p > .66 ? '3 3' : '');
+        if (!reduce) raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    } else { g.style.opacity = 1; }
+  };
+})();
+</script>

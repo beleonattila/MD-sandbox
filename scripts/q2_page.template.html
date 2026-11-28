@@ -1,0 +1,621 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Does L3 Beat L2?</title>
+<style>
+:root {
+  --bg:#f3f4f1; --panel:#fcfcfa; --ink:#1d2730; --muted:#586670; --rule:#d5d8d2;
+  --l2:#b4561f; --l3:#0b7a70; --exp:#1d2730; --host:#9aa4a6; --water:#5d93b8;
+  --n:#3355c4; --o:#c43c3c; --restr:#7a4fa8; --elec:#2f6fb5; --lj:#7d8b3a; --full:#b9bfbd;
+  --band:rgba(29,39,48,.07);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#13171a; --panel:#1b2125; --ink:#e7ebec; --muted:#9ba8ae; --rule:#303a40;
+    --l2:#ee9258; --l3:#3cc6b8; --exp:#e7ebec; --host:#5f6b70; --water:#6fa8cf;
+    --n:#7d98f2; --o:#ee7777; --restr:#b48ae0; --elec:#6ea7ea; --lj:#b5c46a; --full:#4c5559;
+    --band:rgba(231,235,236,.08);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#13171a; --panel:#1b2125; --ink:#e7ebec; --muted:#9ba8ae; --rule:#303a40;
+  --l2:#ee9258; --l3:#3cc6b8; --exp:#e7ebec; --host:#5f6b70; --water:#6fa8cf;
+  --n:#7d98f2; --o:#ee7777; --restr:#b48ae0; --elec:#6ea7ea; --lj:#b5c46a; --full:#4c5559;
+  --band:rgba(231,235,236,.08);
+  color-scheme: dark;
+}
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,"Segoe UI",sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); }
+main { max-width:860px; margin:0 auto; padding-block:28px 56px; }
+h1,h2 { font-family:Georgia,"Times New Roman",serif; font-weight:600; text-wrap:balance; line-height:1.2; }
+h1 { font-size:30px; margin:4px 0 12px; }
+h2 { font-size:21px; margin:44px 0 8px; }
+h3 { font-size:14px; margin:0 0 4px; }
+p { margin:0 0 10px; max-width:68ch; }
+.kicker { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0; }
+.answer { background:var(--panel); border:1px solid var(--rule); border-left:4px solid var(--ink); border-radius:4px; padding:14px 18px; }
+.answer ul { padding-left:1.2em; margin:0; }
+.answer li { margin-bottom:6px; }
+.card { background:var(--panel); border:1px solid var(--rule); border-radius:6px; padding:14px; margin:14px 0; min-width:0; }
+.two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.two > .card { margin:0; }
+@media (max-width:640px) { .two { grid-template-columns:minmax(0,1fr); } }
+.l2 { color:var(--l2); } .l3 { color:var(--l3); }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+button { font:inherit; font-size:13px; padding:4px 11px; border:1px solid var(--rule); background:var(--panel); color:var(--ink); border-radius:4px; cursor:pointer; }
+button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+button:focus-visible, input:focus-visible { outline:2px solid var(--l3); outline-offset:2px; }
+input[type=range] { flex:1; min-width:120px; accent-color:var(--ink); }
+canvas { width:100%; height:250px; display:block; touch-action:pan-y; cursor:grab; }
+svg { display:block; width:100%; height:auto; overflow:visible; }
+svg text { fill:var(--ink); font-size:12px; font-family:system-ui,sans-serif; }
+svg .m { fill:var(--muted); font-size:11px; }
+.readout { font-variant-numeric:tabular-nums; font-size:13.5px; min-height:44px; margin:6px 0 0; }
+.readout b { font-size:18px; }
+.note { font-size:13px; color:var(--muted); }
+.key { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12.5px; color:var(--muted); margin:6px 0; }
+.key span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; background:var(--k); }
+table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+th,td { text-align:right; padding:4px 12px 4px 0; border-bottom:1px solid var(--rule); white-space:nowrap; }
+th:first-child,td:first-child { text-align:left; }
+th { color:var(--muted); font-weight:600; }
+.scroll { overflow-x:auto; }
+.track { height:16px; background:var(--band); border-radius:3px; overflow:hidden; margin:4px 0 12px; display:flex; }
+.track i { display:block; height:100%; width:0; }
+ul.plain { padding-left:1.2em; } ul.plain li { margin-bottom:8px; max-width:68ch; }
+.src { font-size:12.5px; color:var(--muted); border-top:1px solid var(--rule); padding-top:12px; margin-top:32px; }
+
+/* thermodynamic cycle */
+.cycle { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr); gap:8px; align-items:center; text-align:center; }
+.state { border:1px solid var(--rule); border-radius:6px; padding:10px 8px; font-size:13px; background:var(--bg); }
+.state b { display:block; font-size:13.5px; }
+.state.ghost { border-style:dashed; color:var(--muted); }
+.arrow { font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; transition:opacity .5s, transform .5s; }
+.arrow strong { display:block; font-size:16px; color:var(--l3); }
+.arrow .glyph { font-size:22px; line-height:1; color:var(--ink); }
+.arrow.unknown strong { color:var(--ink); }
+.sum { font-variant-numeric:tabular-nums; font-size:13.5px; transition:opacity .5s; }
+.sum div { transition:opacity .5s; }
+.sum .big { font-size:20px; font-weight:600; color:var(--l3); }
+.cycle .off { opacity:.08; transform:scale(.96); }
+@media (max-width:560px) { .state, .arrow, .sum { font-size:11.5px; } .arrow strong, .sum .big { font-size:14px; } }
+</style>
+
+<main>
+  <p class="kicker">mdbench · branch A · question 2</p>
+  <h1>Does L3 beat L2?</h1>
+  <div class="answer">
+    <p><strong>For ranking, the data can't answer it yet.</strong> Only one of the 15 CB7 guests, amantadine, has an L3 result. On that guest:</p>
+    <ul>
+      <li><strong>Accuracy:</strong> L3 gives <span class="l3">−20.6 ± 0.6</span> kcal/mol against −17.2 measured. That is 3.4 off. L2 is off by 15 with an entropy term and 35 without.</li>
+      <li><strong>Trust:</strong> L3 passes its convergence checks. The leftover 3.4 kcal/mol is not a sampling problem, so it points at the force field or the unmodelled buffer.</li>
+      <li><strong>Cost:</strong> L3 took 2.7 GPU-hours, about 7 times L2. Ranking would need L3 on the other 14 guests, about 38 hours more.</li>
+    </ul>
+  </div>
+
+  <h2>1. Same question, two very different calculations</h2>
+  <p>Both levels try to predict one number: how strongly amantadine binds inside CB7.</p>
+  <div class="two">
+    <div class="card">
+      <h3 class="l2">L2 · watch it sit there and average</h3>
+      <p class="note">Run 2 ns of MD with the guest in place. Score every frame as complex minus host minus guest, with water as a smooth continuum. Report the average.</p>
+      <p class="note">Shortcut: it never sees the unbound state. It also skips the entropy the guest loses when it is trapped.</p>
+    </div>
+    <div class="card">
+      <h3 class="l3">L3 · make the guest vanish, twice</h3>
+      <p class="note">Switch the guest off step by step, once inside the host and once in plain water. Every step is real MD in explicit water.</p>
+      <p class="note">The free-energy cost of each disappearance is exact for the force field, given enough sampling. Binding is the difference between the two.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h3 class="l2">L2 in action: amantadine's MM/GBSA energy, frame by frame</h3>
+    <div id="trace"></div>
+    <p class="note" style="margin:0">Real per-frame energies from replicate 1 of 3. The average lands near −52 kcal/mol, three times the measured −17.2. It is a scoring number, not a free energy.</p>
+  </div>
+
+  <h2>2. Animation: L3 switches the guest off</h2>
+  <p>Press play. The guest's ammonium charge switches off first, then its van der Waals contact, so it becomes a ghost that feels nothing. In the host, a spring holds the guest first, so its ghost doesn't wander off. The chart is the real cumulative free energy along the path, computed with MBAR from this run's saved energies.</p>
+  <div class="two">
+    <div class="card">
+      <h3 class="l3">Complex leg · guest inside CB7</h3>
+      <canvas id="cx" role="img" aria-label="Amantadine inside CB7 being alchemically decoupled"></canvas>
+      <div class="readout" id="rx"></div>
+    </div>
+    <div class="card">
+      <h3 class="l3">Solvent leg · guest alone in water</h3>
+      <canvas id="cs" role="img" aria-label="Amantadine in water being alchemically decoupled"></canvas>
+      <div class="readout" id="rs"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>λ states and cumulative free energy, kT</h3>
+    <div class="key">
+      <span style="--k:var(--restr)">spring switching on</span>
+      <span style="--k:var(--full)">fully interacting</span>
+      <span style="--k:var(--elec)">charge switching off</span>
+      <span style="--k:var(--lj)">van der Waals switching off</span>
+    </div>
+    <div id="lambda"></div>
+    <div class="bar"><button type="button" id="play">Play</button><input type="range" id="scrub" min="0" max="1000" value="1000" aria-label="Position along the λ path"></div>
+    <p class="note" style="margin:0">Both legs cost over 200 kT. Most of that is pulling a charged group out of water, and it is nearly the same in both legs. Binding is the small difference between two large numbers, so both must be accurate to a fraction of a kT. The molecule motion is borrowed from the L2 MD of the same complex, because the ABFE trajectories were deleted after analysis. The λ values and free energies are this run's.</p>
+  </div>
+
+  <h2>3. Closing the cycle</h2>
+  <p>Binding directly would need the guest to find the host and leave it many times, which is too slow. The cycle goes the long way round through ghost states instead, where every step can be computed. Free energy depends only on where you start and end, so the four sides must add to zero.</p>
+  <div class="card">
+    <div class="cycle" id="cycle">
+      <div class="state"><b>Guest in water</b>fully interacting</div>
+      <div class="arrow unknown" data-step="5"><span class="glyph">→</span><strong>ΔG<sub>bind</sub> = ?</strong>what we want</div>
+      <div class="state"><b>Guest in CB7</b>bound</div>
+      <div class="arrow" data-step="1"><span class="glyph">↓</span><strong id="cyS"></strong>solvent leg<br><span id="cyS2"></span></div>
+      <div class="sum" id="cySum">
+        <div data-step="4" id="cyEq"></div>
+        <div data-step="5" class="big" id="cyRes"></div>
+        <div data-step="5" class="note">experiment −17.2</div>
+      </div>
+      <div class="arrow" data-step="3"><span class="glyph">↑</span><strong id="cyC"></strong>complex leg, run backwards<br><span id="cyC2"></span></div>
+      <div class="state ghost"><b>Ghost in water</b>feels nothing</div>
+      <div class="arrow" data-step="2"><span class="glyph">→</span><strong id="cyR"></strong>spring + standard state<br>(exact formula)</div>
+      <div class="state ghost"><b>Ghost in CB7</b>held by a spring</div>
+    </div>
+    <div class="bar"><button type="button" id="cyPlay">Replay the cycle</button></div>
+  </div>
+
+  <h2>4. Can the L3 number be trusted?</h2>
+  <p>L3 is only exact if neighbouring λ states overlap, meaning each one samples configurations the next one also likes. If they don't, the estimate can be confidently wrong. The first pilot had too few charge steps. The dense rerun fixed that.</p>
+  <div class="bar" id="runBar"></div>
+  <div class="card">
+    <h3>Overlap between neighbouring states <span class="note">(below 0.03 the estimate is unreliable)</span></h3>
+    <div id="overlap"></div>
+    <div class="readout" id="ovRead"></div>
+  </div>
+  <div class="card">
+    <h3>Does the answer settle as more data is used?</h3>
+    <div id="forward"></div>
+    <p class="note" style="margin:0">Each point is the binding ΔG from the first 25%, 50%, 75% and 100% of each run. The dense run moves 0.35 kcal/mol between half and all of its data and settles near −20.5. The pilot is still drifting at the end. The shaded band is the 0.4 kcal/mol noise floor.</p>
+  </div>
+
+  <h2>5. Results: L2, then L3</h2>
+  <p>Amantadine, the one guest with both levels. Each estimate starts at zero and slides to its value.</p>
+  <div class="card">
+    <div id="dots"></div>
+    <div class="bar"><button type="button" id="dotPlay">Replay: L2, then L3</button></div>
+  </div>
+  <p>The useful question is ranking across guests, and that needs L3 on more than one guest.</p>
+  <div class="card">
+    <h3>Spearman ρ across the 15 CB7 guests <span class="note">(1 = perfect order, dotted = null model)</span></h3>
+    <div id="rank"></div>
+  </div>
+
+  <h2>6. What the extra rigour costs</h2>
+  <p>All three bars share one clock, sped up. Wall-clock for amantadine on the RTX 4050.</p>
+  <div class="card">
+    <div class="l2">L2: 3 MD replicates plus MM/GBSA · <span id="t2"></span></div><div class="track"><i id="b2" style="background:var(--l2)"></i></div>
+    <div class="l3">L3: complex leg, then solvent leg · <span id="t3"></span></div>
+    <div class="track"><i id="b3c" style="background:var(--l3)"></i><i id="b3s" style="background:var(--l3);opacity:.55"></i></div>
+    <div class="note">Superseded pilot (not converged) · <span id="tp"></span></div><div class="track"><i id="bp" style="background:var(--muted);opacity:.6"></i></div>
+    <button type="button" id="costPlay">Replay</button>
+  </div>
+
+  <h2>How far to trust this</h2>
+  <ul class="plain">
+    <li><strong>One guest is one guest.</strong> Nothing here compares L2 and L3 on ranking.</li>
+    <li><strong>The ±0.6 is a lower bound.</strong> The two halves of the complex leg differ by 1.7 kT (1.0 kcal/mol), because its first quarter is still relaxing.</li>
+    <li><strong>The overbinding has known suspects.</strong> Fixed-charge models are known to overbind cationic CB7 guests. The experiment's 50 mM sodium acetate, whose Na⁺ competes at the portals, is not in the model. A constant offset like that would not change a ranking.</li>
+    <li><strong>The scorer still holds the pilot row.</strong> It averages the pilot with the dense run (−21.3) and adds their wall-clock (7.3 h). This page uses the dense run alone. How to treat the pilot is open decision 3.</li>
+  </ul>
+  <p class="src">Built by scripts/q2_page.py from results/a.parquet and runs/a (L3 u_kln.npz and leg results for configs ce71233791aa and 515dab492b02, plus the L2 amantadine trajectory). The free-energy profiles are MBAR (pymbar 4.2, CPU) on the saved reduced potentials, and the profile end matches each leg's recorded ΔF. kT at 298.15 K = 0.5925 kcal/mol.</p>
+</main>
+
+<script>
+"use strict";
+const D = /*DATA*/null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const num = (v, d = 1) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+const sgn = (v, d = 1) => (v > 0 ? "+" : "") + num(v, d);
+const NS = "http://www.w3.org/2000/svg";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function el(p, tag, a = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (text != null) e.textContent = text;
+  p.appendChild(e);
+  return e;
+}
+const fit = node => Math.round(clamp(node.clientWidth || 760, 300, 820));
+function svg(host, w, h, label) { host.textContent = ""; return el(host, "svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label }); }
+const line = (p, x1, y1, x2, y2, style) => el(p, "line", { x1, y1, x2, y2, style });
+const anims = {};
+function animate(key, ms, draw) {
+  cancelAnimationFrame(anims[key]);
+  if (reduce) { draw(1); return; }
+  let t0 = null;
+  const step = now => { t0 ??= now; const p = clamp((now - t0) / ms); draw(p); if (p < 1) anims[key] = requestAnimationFrame(step); };
+  draw(0);
+  anims[key] = requestAnimationFrame(step);
+}
+function onSeen(node, fn) {
+  if (reduce || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .4 });
+  io.observe(node);
+}
+
+const GID = "cb7_s1_g23";
+const LIG = D.ligands.find(l => l.id === GID);
+const REF = LIG.ref, A = D.abfe.dense, P = D.abfe.pilot, KT = D.kT_kcal;
+const G = D.guests[GID];
+const triples = a => { const o = []; for (let i = 0; i < a.length; i += 3) o.push([a[i]/100, a[i+1]/100, a[i+2]/100]); return o; };
+const HOST = triples(D.host.xyz);
+const FRAMES = G.frames.map(f => ({ h: triples(f.h), g: triples(f.g) }));
+
+// ---------- 1. L2 trace ----------
+function drawTrace(p = 1) {
+  const host = $("#trace"), W = fit(host), dE = G.dE, n = dE.length;
+  const lo = Math.floor(Math.min(...dE) - 2), hi = Math.ceil(Math.max(...dE) + 2);
+  const s = svg(host, W, 150, "MM/GBSA energy of each MD frame of amantadine in CB7, with its running average");
+  const X = i => 44 + i / (n - 1) * (W - 60), Y = v => 8 + (hi - v) / (hi - lo) * 116;
+  [lo, Math.round((lo + hi) / 2), hi].forEach(v => {
+    line(s, 44, Y(v), W - 16, Y(v), "stroke:var(--rule)");
+    el(s, "text", { x: 38, y: Y(v) + 4, "text-anchor": "end", class: "m" }, num(v, 0));
+  });
+  el(s, "text", { x: 44, y: 142, class: "m" }, `${(G.time_ps[0] / 1000).toFixed(1)} ns`);
+  el(s, "text", { x: W - 16, y: 142, class: "m", "text-anchor": "end" }, `${(G.time_ps.at(-1) / 1000).toFixed(1)} ns`);
+  el(s, "text", { x: W / 2 + 14, y: 142, class: "m", "text-anchor": "middle" }, "ΔE per frame, kcal/mol");
+  const k = Math.max(1, Math.round(p * n));
+  let sum = 0;
+  const avg = [];
+  dE.slice(0, k).forEach((v, i) => {
+    el(s, "circle", { cx: X(i), cy: Y(v), r: 2.2, style: "fill:var(--l2);opacity:.45" });
+    sum += v; avg.push(`${X(i)},${Y(sum / (i + 1))}`);
+  });
+  el(s, "polyline", { points: avg.join(" "), style: "fill:none;stroke:var(--ink);stroke-width:2" });
+  el(s, "text", { x: X(k - 1) - 4, y: Y(sum / k) - 8, "text-anchor": "end", style: "font-weight:600" }, `average ${num(sum / k, 1)}`);
+}
+
+// ---------- 2. λ animation ----------
+const LEGS = { complex: A.legs.complex, solvent: A.legs.solvent };
+const view = { t: 1, yaw: .5, pitch: -.42, playing: false, raf: 0, frame: 0, fclock: 0 };
+function at(leg, t) {
+  const n = leg.n_states, s = t * (n - 1), i = Math.min(n - 2, Math.floor(s)), w = s - i;
+  const lerp = arr => arr[i] * (1 - w) + arr[i + 1] * w;
+  return { idx: Math.round(s), restraint: lerp(leg.restraint), elec: lerp(leg.elec), lj: lerp(leg.lj), f: lerp(leg.f) };
+}
+function stage(leg, i) {
+  if (leg.restraint[i] < 1 && leg === LEGS.complex) return "restr";
+  if (leg.elec[i] === 1 && leg.lj[i] === 1) return "full";
+  return leg.lj[i] === 1 ? "elec" : "lj";
+}
+// Fixed pseudo-random water around the solvent-leg guest (illustrative).
+const WATER = (() => {
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const out = [];
+  while (out.length < 170) {
+    const p = [r() * 18 - 9, r() * 18 - 9, r() * 18 - 9], d = Math.hypot(...p);
+    if (d < 9 && d > 3.6) out.push(p);
+  }
+  return out;
+})();
+
+function scene(canvas, withHost, st, frame) {
+  const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.lineCap = "round";
+  const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+  const k = Math.min(w, h) / 17;
+  const proj = ([x, y, z]) => { const x1 = x*cy - y*sy, y1 = x*sy + y*cy; return [w/2 + k*x1, h/2 - k*(y1*sp + z*cp), y1*cp - z*sp]; };
+  const accent = css("--l3"), items = [];
+  let guest = frame.g;
+  if (!withHost) {
+    const c = [0, 1, 2].map(j => guest.reduce((a, p) => a + p[j], 0) / guest.length);
+    guest = guest.map(p => p.map((v, j) => v - c[j]));
+    const wob = view.fclock * .002;
+    WATER.forEach((p, i) => {
+      const q = proj([p[0] + .25 * Math.sin(wob + i), p[1] + .25 * Math.cos(wob * 1.3 + i), p[2]]);
+      items.push({ z: q[2] + 50, f: () => { g.globalAlpha = .35; g.fillStyle = css("--water"); g.beginPath(); g.arc(q[0], q[1], k * .17, 0, 7); g.fill(); } });
+    });
+  }
+  if (withHost) {
+    const H = frame.h.map(proj);
+    D.host.bonds.forEach(([i, j]) => items.push({ z: (H[i][2] + H[j][2]) / 2 + .01, f: () => {
+      g.globalAlpha = clamp(.65 - (H[i][2] + H[j][2]) / 24, .22, .9); g.strokeStyle = css("--host"); g.lineWidth = k * .13;
+      g.beginPath(); g.moveTo(H[i][0], H[i][1]); g.lineTo(H[j][0], H[j][1]); g.stroke(); } }));
+    H.forEach((q, i) => items.push({ z: q[2], f: () => {
+      const e = D.host.el[i];
+      g.globalAlpha = clamp(.7 - q[2] / 14, .25, .95);
+      g.fillStyle = e === "C" ? css("--host") : css(e === "N" ? "--n" : "--o");
+      g.beginPath(); g.arc(q[0], q[1], k * .19, 0, 7); g.fill(); } }));
+  }
+  const Pg = guest.map(proj), alpha = .12 + .88 * st.lj;
+  G.bonds.forEach(([i, j]) => items.push({ z: (Pg[i][2] + Pg[j][2]) / 2 + .01, f: () => {
+    g.globalAlpha = alpha; g.strokeStyle = accent; g.lineWidth = k * .28;
+    g.setLineDash(st.lj < .999 ? [k * .25, k * .2] : []);
+    g.beginPath(); g.moveTo(Pg[i][0], Pg[i][1]); g.lineTo(Pg[j][0], Pg[j][1]); g.stroke(); g.setLineDash([]); } }));
+  Pg.forEach((q, i) => items.push({ z: q[2], f: () => {
+    const isN = G.el[i] === "N";
+    if (isN && st.elec > .01) { // the ammonium's +1 charge
+      const r = k * 1.6, grad = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r);
+      grad.addColorStop(0, css("--n")); grad.addColorStop(1, "transparent");
+      g.globalAlpha = .55 * st.elec; g.fillStyle = grad; g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fill();
+      g.globalAlpha = st.elec; g.fillStyle = css("--ink"); g.font = `600 ${Math.round(k * .9)}px system-ui`;
+      g.fillText("+", q[0] + k * .45, q[1] - k * .45);
+    }
+    g.globalAlpha = alpha; g.fillStyle = isN ? css(st.elec > .5 ? "--n" : "--l3") : accent;
+    g.beginPath(); g.arc(q[0], q[1], k * .4, 0, 7); g.fill(); } }));
+  items.sort((a, b) => b.z - a.z).forEach(i => i.f());
+  if (withHost && st.restraint > .01) { // spring from host centre to guest centre
+    const c = [0, 1, 2].map(j => guest.reduce((a, p) => a + p[j], 0) / guest.length);
+    const a0 = proj([0, 0, -4.2]), a1 = proj(c);
+    g.globalAlpha = st.restraint; g.strokeStyle = css("--restr"); g.lineWidth = 2;
+    g.beginPath(); g.moveTo(a0[0], a0[1]);
+    const n = 12;
+    for (let s = 1; s <= n; s++) {
+      const u = s / n, x = a0[0] + (a1[0] - a0[0]) * u, y = a0[1] + (a1[1] - a0[1]) * u;
+      const off = s < n ? (s % 2 ? 1 : -1) * k * .35 : 0;
+      g.lineTo(x + off, y);
+    }
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+let lambdaParts;
+function drawLambdaChart() {
+  const host = $("#lambda"), W = fit(host), H = 250;
+  const s = svg(host, W, H, "λ schedule of both legs and the cumulative free energy along it");
+  const x0 = 70, x1 = W - 14, X = u => x0 + u * (x1 - x0);
+  const legsArr = [["complex", 6], ["solvent", 28]];
+  legsArr.forEach(([name, y]) => {
+    const leg = LEGS[name], n = leg.n_states, cw = (x1 - x0) / n;
+    el(s, "text", { x: x0 - 8, y: y + 12, "text-anchor": "end", class: "m" }, name);
+    for (let i = 0; i < n; i++) el(s, "rect", { x: x0 + i * cw + .5, y, width: Math.max(cw - 1, 1), height: 16, rx: 1.5, style: `fill:var(--${stage(leg, i)})` });
+  });
+  const fmax = Math.ceil(Math.max(...LEGS.complex.f, ...LEGS.solvent.f) / 50) * 50;
+  const fmin = Math.min(0, Math.floor(Math.min(...LEGS.complex.f, ...LEGS.solvent.f) / 50) * 50);
+  const Y = v => 60 + (fmax - v) / (fmax - fmin) * (H - 90);
+  for (let v = fmin; v <= fmax; v += 50) {
+    line(s, x0, Y(v), x1, Y(v), "stroke:var(--rule)");
+    el(s, "text", { x: x0 - 8, y: Y(v) + 4, "text-anchor": "end", class: "m" }, num(v, 0));
+  }
+  el(s, "text", { x: (x0 + x1) / 2, y: H - 6, "text-anchor": "middle", class: "m" }, "progress along the λ path: fully interacting → ghost");
+  const parts = {};
+  for (const [name, dash] of [["complex", ""], ["solvent", "6 4"]]) {
+    const leg = LEGS[name], pts = leg.f.map((v, i) => `${X(i / (leg.n_states - 1))},${Y(v)}`);
+    el(s, "polyline", { points: pts.join(" "), style: `fill:none;stroke:var(--l3);stroke-width:1.2;opacity:.25;stroke-dasharray:${dash}` });
+    parts[name] = {
+      leg, pts,
+      done: el(s, "polyline", { style: `fill:none;stroke:var(--l3);stroke-width:2.5;stroke-dasharray:${dash}` }),
+      dot: el(s, "circle", { r: 5, style: "fill:var(--l3)" }),
+      cur: el(s, "rect", { y: name === "complex" ? 4 : 26, height: 20, rx: 2, style: "fill:none;stroke:var(--ink);stroke-width:1.5" }),
+      lab: el(s, "text", { "text-anchor": "end", style: "font-weight:600" }),
+      name,
+    };
+  }
+  lambdaParts = { parts, X, Y, x0, x1 };
+}
+function drawLambda() {
+  const t = view.t, fi = view.frame % FRAMES.length, frame = FRAMES[fi];
+  const sx = at(LEGS.complex, t), ss = at(LEGS.solvent, t);
+  scene($("#cx"), true, sx, frame);
+  scene($("#cs"), false, ss, frame);
+  const pct = v => `${Math.round(v * 100)}%`;
+  const rd = (st, leg, withR) =>
+    `state ${st.idx + 1}/${leg.n_states} · ${withR ? `spring ${pct(st.restraint)} · ` : ""}charge ${pct(st.elec)} · vdW ${pct(st.lj)}<br>` +
+    `free energy so far <b class="l3">${num(st.f, 1)}</b> kT`;
+  $("#rx").innerHTML = rd(sx, LEGS.complex, true);
+  $("#rs").innerHTML = rd(ss, LEGS.solvent, false);
+  const { parts, X, Y, x0, x1 } = lambdaParts;
+  for (const [name, st] of [["complex", sx], ["solvent", ss]]) {
+    const p = parts[name], n = p.leg.n_states, k = Math.floor(t * (n - 1));
+    p.done.setAttribute("points", [...p.pts.slice(0, k + 1), `${X(t)},${Y(st.f)}`].join(" "));
+    p.dot.setAttribute("cx", X(t)); p.dot.setAttribute("cy", Y(st.f));
+    const cw = (x1 - x0) / n;
+    p.cur.setAttribute("x", x0 + st.idx * cw - 1); p.cur.setAttribute("width", cw + 1);
+    p.lab.setAttribute("x", X(t) - 8); p.lab.setAttribute("y", Y(st.f) + (name === "complex" ? -9 : 18));
+    p.lab.textContent = t > .08 ? `${name} ${num(st.f, 0)}` : "";
+  }
+  $("#scrub").value = Math.round(t * 1000);
+}
+function stop() { cancelAnimationFrame(view.raf); view.playing = false; $("#play").textContent = "Play"; }
+function play() {
+  stop();
+  if (view.t >= 1) view.t = 0;
+  view.playing = true; $("#play").textContent = "Pause";
+  let last = null;
+  const step = now => {
+    if (last != null) { const dt = now - last; view.t = Math.min(1, view.t + dt / 16000); view.fclock += dt; }
+    last = now;
+    view.frame = Math.floor(view.fclock / 90);
+    drawLambda();
+    if (view.t < 1) view.raf = requestAnimationFrame(step); else stop();
+  };
+  view.raf = requestAnimationFrame(step);
+}
+$("#play").onclick = () => view.playing ? stop() : play();
+$("#scrub").oninput = e => { stop(); view.t = e.target.value / 1000; drawLambda(); };
+["#cx", "#cs"].forEach(sel => {
+  const c = $(sel); let from = null;
+  c.onpointerdown = e => { from = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => {
+    if (!from) return;
+    view.yaw += (e.clientX - from[0]) * .01;
+    view.pitch = clamp(view.pitch + (e.clientY - from[1]) * .01, -1.6, 1.6);
+    from = [e.clientX, e.clientY]; drawLambda();
+  };
+  c.onpointerup = c.onpointercancel = () => from = null;
+});
+
+// ---------- 3. cycle ----------
+{
+  const s = A.legs.solvent.dF, c = A.legs.complex.dF, r = A.standard_state_kT, sum = s + r - c;
+  $("#cyS").textContent = `${sgn(s, 1)} kT`;
+  $("#cyS2").textContent = `${A.legs.solvent.n_states} states, ${A.legs.solvent.ns} ns`;
+  $("#cyC").textContent = `${sgn(-c, 1)} kT`;
+  $("#cyC2").textContent = `${A.legs.complex.n_states} states, ${A.legs.complex.ns} ns`;
+  $("#cyR").textContent = `${sgn(r, 1)} kT`;
+  $("#cyEq").innerHTML = `${num(s, 1)} + ${num(r, 1)} − ${num(c, 1)}<br>= ${num(sum, 1)} kT<br><span class="note">× ${KT.toFixed(4)} kcal/mol per kT</span>`;
+  $("#cyRes").textContent = `ΔG = ${num(A.dG, 1)} ± ${A.sigma.toFixed(1)} kcal/mol`;
+}
+const cycleTimers = [];
+function playCycle() {
+  cycleTimers.forEach(clearTimeout); cycleTimers.length = 0;
+  const parts = [...document.querySelectorAll("#cycle [data-step]")];
+  if (reduce) { parts.forEach(p => p.classList.remove("off")); return; }
+  parts.forEach(p => p.classList.add("off"));
+  for (let k = 1; k <= 5; k++) cycleTimers.push(setTimeout(() =>
+    parts.filter(p => +p.dataset.step === k).forEach(p => p.classList.remove("off")), 300 + (k - 1) * 1100));
+}
+$("#cyPlay").onclick = playCycle;
+
+// ---------- 4. convergence ----------
+const conv = { run: "pilot" };
+function drawOverlap(p = 1) {
+  const host = $("#overlap"), W = fit(host), H = 320, run = D.abfe[conv.run];
+  const s = svg(host, W, H, "Overlap between neighbouring λ states for both legs");
+  const x0 = 70, x1 = W - 10, top = 0.35;
+  [["complex", 26], ["solvent", 186]].forEach(([name, y0]) => {
+    const leg = run.legs[name], ov = leg.overlap, n = ov.length, bw = (x1 - x0) / n, h = 110;
+    const Y = v => y0 + h - v / top * h;
+    el(s, "text", { x: x0, y: y0 - 10, style: "font-weight:600" }, `${name} leg`);
+    el(s, "text", { x: x0 + (name === "complex" ? 84 : 78), y: y0 - 10, class: "m" }, `${leg.n_states} states`);
+    [0, .1, .2, .3].forEach(v => {
+      line(s, x0, Y(v), x1, Y(v), "stroke:var(--rule)");
+      el(s, "text", { x: x0 - 8, y: Y(v) + 4, "text-anchor": "end", class: "m" }, v.toFixed(1));
+    });
+    ov.forEach((v, i) => {
+      const q = ease(clamp(p * 1.6 - i / n * .6)), hh = v / top * h * q;
+      const r = el(s, "rect", { x: x0 + i * bw + 1, y: y0 + h - hh, width: Math.max(bw - 2, 1), height: hh, rx: 1, style: `fill:var(--${stage(leg, i + 1)})` });
+      el(r, "title", {}, `states ${i + 1}–${i + 2}: overlap ${v.toFixed(3)}`);
+    });
+    line(s, x0, Y(.03), x1, Y(.03), "stroke:var(--o);stroke-dasharray:5 4;stroke-width:1.5");
+    if (name === "complex") el(s, "text", { x: x1, y: Y(.03) - 4, "text-anchor": "end", class: "m", style: "fill:var(--o)" }, "0.03");
+  });
+  const lo = n => Math.min(...run.legs[n].overlap);
+  $("#ovRead").innerHTML = `Lowest overlap: complex <b>${lo("complex").toFixed(3)}</b>, solvent <b>${lo("solvent").toFixed(3)}</b> · ` +
+    `replica round trips ${run.legs.complex.round_trips} and ${run.legs.solvent.round_trips} · result <b class="${conv.run === "dense" ? "l3" : ""}">${num(run.dG, 1)} ± ${run.sigma.toFixed(1)}</b> kcal/mol` +
+    (conv.run === "pilot" ? `<br><span class="note">The charge steps (blue) overlap almost not at all, and no replica crossed the whole path. That ±0.9 is not believable.</span>`
+                          : `<br><span class="note">Every neighbour pair is above 0.13, and replicas crossed the whole path several times.</span>`);
+}
+[["pilot", "Pilot: 24 / 21 states"], ["dense", "Dense rerun: 30 / 27 states"]].forEach(([k, t]) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = t; b.dataset.run = k;
+  b.onclick = () => { conv.run = k; markRun(); animate("ov", 1300, drawOverlap); };
+  $("#runBar").appendChild(b);
+});
+const markRun = () => document.querySelectorAll("#runBar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.run === conv.run));
+
+function drawForward(p = 1) {
+  const host = $("#forward"), W = fit(host), H = 230;
+  const s = svg(host, W, H, "Binding free energy from growing fractions of each run");
+  const x0 = 56, x1 = W - 110, lo = -24.5, hi = -16.5;
+  const X = f => x0 + (f - .25) / .75 * (x1 - x0), Y = v => 10 + (hi - v) / (hi - lo) * (H - 50);
+  el(s, "rect", { x: x0, width: x1 - x0, y: Y(REF + .4), height: Y(REF - .4) - Y(REF + .4), style: "fill:var(--band)" });
+  for (let v = -24; v <= -17; v += 1) {
+    line(s, x0, Y(v), x1, Y(v), "stroke:var(--rule)");
+    el(s, "text", { x: x0 - 6, y: Y(v) + 4, "text-anchor": "end", class: "m" }, num(v, 0));
+  }
+  line(s, x0, Y(REF), x1, Y(REF), "stroke:var(--exp);stroke-dasharray:5 4;stroke-width:1.5");
+  el(s, "text", { x: x1 + 6, y: Y(REF) + 4 }, `experiment ${num(REF, 1)}`);
+  [.25, .5, .75, 1].forEach(f => el(s, "text", { x: X(f), y: H - 22, "text-anchor": "middle", class: "m" }, `${f * 100}%`));
+  el(s, "text", { x: (x0 + x1) / 2, y: H - 4, "text-anchor": "middle", class: "m" }, "fraction of the run's data used");
+  for (const [key, style, label] of [["pilot", "stroke:var(--muted);stroke-dasharray:6 4", "pilot"], ["dense", "stroke:var(--l3)", "dense"]]) {
+    const pts = D.abfe[key].forward_dG, q = ease(clamp(p * 1.3 - (key === "dense" ? .3 : 0)));
+    const k = Math.max(1, Math.round(q * pts.length));
+    el(s, "polyline", { points: pts.slice(0, k).map(([f, v]) => `${X(f)},${Y(v)}`).join(" "), style: `fill:none;stroke-width:2.5;${style}` });
+    pts.slice(0, k).forEach(([f, v]) => el(s, "circle", { cx: X(f), cy: Y(v), r: 4, style: key === "dense" ? "fill:var(--l3)" : "fill:var(--panel);stroke:var(--muted);stroke-width:2" }));
+    if (k === pts.length) { const [f, v] = pts.at(-1); el(s, "text", { x: X(f) + 8, y: Y(v) + 4, class: key === "dense" ? "" : "m", style: key === "dense" ? "fill:var(--l3);font-weight:600" : "" }, `${label} ${num(v, 1)}`); }
+  }
+}
+
+// ---------- 5. results ----------
+const ROWS = [
+  { name: "L2 MM/GBSA", sub: "no entropy term", v: LIG.L2, u: LIG.L2_u, color: "--l2" },
+  { name: "L2 + entropy", sub: "interaction entropy", v: LIG.L2ie, u: LIG.L2ie_u, color: "--l2", hollow: true },
+  { name: "L3 ABFE", sub: "dense schedule", v: A.dG, u: A.sigma, color: "--l3" },
+];
+function drawDots(p = 1) {
+  const host = $("#dots"), W = fit(host), narrow = W < 520, left = narrow ? 112 : 150, H = 70 + ROWS.length * 52;
+  const s = svg(host, W, H, "Predicted binding free energy of amantadine at L2 and L3 against experiment");
+  const lo = -56, X = v => left + (v - lo) / (0 - lo) * (W - left - 14);
+  el(s, "rect", { x: X(REF - .4), width: X(REF + .4) - X(REF - .4), y: 22, height: H - 62, style: "fill:var(--band)" });
+  line(s, X(REF), 22, X(REF), H - 40, "stroke:var(--exp);stroke-dasharray:5 4;stroke-width:1.5");
+  el(s, "text", { x: X(REF), y: 14, "text-anchor": "middle" }, `experiment ${num(REF, 1)}`);
+  for (let v = -50; v <= 0; v += 10) {
+    line(s, X(v), H - 40, X(v), H - 35, "stroke:var(--muted)");
+    el(s, "text", { x: X(v), y: H - 22, "text-anchor": "middle", class: "m" }, num(v, 0));
+  }
+  line(s, X(lo), H - 40, X(0), H - 40, "stroke:var(--muted)");
+  el(s, "text", { x: X(lo / 2), y: H - 4, "text-anchor": "middle", class: "m" }, "ΔG, kcal/mol (more negative = binds tighter)");
+  ROWS.forEach((r, i) => {
+    const y = 48 + i * 52, q = ease(clamp(p * 1.9 - i * .45)), x = X(r.v * q);
+    el(s, "text", { x: 0, y: y - 2, style: `fill:var(${r.color});font-weight:600` }, r.name);
+    el(s, "text", { x: 0, y: y + 13, class: "m" }, q > .99 ? `${num(r.v, 1)} · off by ${Math.abs(r.v - REF).toFixed(1)}` : r.sub);
+    line(s, X((r.v - r.u) * q), y, X((r.v + r.u) * q), y, `stroke:var(${r.color});stroke-width:2;opacity:${q}`);
+    if (q > .99) line(s, x, y + 9, X(REF), y + 9, `stroke:var(${r.color});stroke-width:1;opacity:.5`);
+    el(s, "circle", { cx: x, cy: y, r: 7, style: r.hollow ? `fill:var(--panel);stroke:var(${r.color});stroke-width:2.5` : `fill:var(${r.color})` });
+  });
+}
+function drawRank() {
+  const host = $("#rank"), W = fit(host), H = 250, sc = D.scores.cb7;
+  const s = svg(host, W, H, "Spearman rho for L2 and L3 across 15 CB7 guests; L3 not computed");
+  const x0 = 40, Y = v => 14 + (1 - v) / 2 * 180, items = [
+    { name: "L2 MM/GBSA", s: sc.L2, color: "--l2" }, { name: "L2 + entropy", s: sc.L2ie, color: "--l2" }, { name: "L3 ABFE", s: null, color: "--l3" }];
+  const cw = (W - x0) / items.length;
+  [1, .5, 0, -.5, -1].forEach(v => {
+    line(s, x0, Y(v), W, Y(v), v === 0 ? "stroke:var(--muted)" : "stroke:var(--rule)");
+    el(s, "text", { x: x0 - 6, y: Y(v) + 4, "text-anchor": "end", class: "m" }, num(v, 1));
+  });
+  line(s, x0, Y(sc.L0.spearman), W, Y(sc.L0.spearman), "stroke:var(--muted);stroke-dasharray:3 4");
+  items.forEach((it, i) => {
+    const cx = x0 + cw * (i + .5);
+    el(s, "text", { x: cx, y: H - 30, "text-anchor": "middle", style: `fill:var(${it.color});font-weight:600` }, it.name);
+    if (!it.s) {
+      el(s, "rect", { x: cx - 36, y: Y(.5), width: 72, height: Y(-.5) - Y(.5), rx: 4, style: "fill:none;stroke:var(--l3);stroke-dasharray:4 4" });
+      el(s, "text", { x: cx, y: Y(0) - 5, "text-anchor": "middle", class: "m" }, "1 of 15");
+      el(s, "text", { x: cx, y: Y(0) + 11, "text-anchor": "middle", class: "m" }, "guests");
+      el(s, "text", { x: cx, y: H - 14, "text-anchor": "middle", class: "m" }, "needs ~38 h more");
+      return;
+    }
+    el(s, "rect", { x: cx - 22, width: 44, y: Math.min(Y(0), Y(it.s.spearman)), height: Math.abs(Y(0) - Y(it.s.spearman)), rx: 2, style: `fill:var(${it.color});opacity:${i ? .55 : 1}` });
+    line(s, cx, Y(it.s.spearman_hi), cx, Y(it.s.spearman_lo), `stroke:var(--ink);stroke-width:1.5`);
+    el(s, "text", { x: cx, y: H - 14, "text-anchor": "middle", class: "m" }, `ρ ${num(it.s.spearman, 2)} [${num(it.s.spearman_lo, 2)}, ${num(it.s.spearman_hi, 2)}]`);
+  });
+}
+
+// ---------- 6. cost ----------
+const C2 = LIG.L2_s, CC = A.legs.complex.wall_s, CS = A.legs.solvent.wall_s, C3 = A.wall_s, CP = P.wall_s, CMAX = CP;
+const hm = s => s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
+function drawCost(p = 1) {
+  const clock = p * CMAX, w = v => `${v / CMAX * 100}%`;
+  $("#b2").style.width = w(Math.min(clock, C2));
+  $("#b3c").style.width = w(Math.min(clock, CC));
+  $("#b3s").style.width = w(clamp(clock - CC, 0, CS));
+  $("#bp").style.width = w(Math.min(clock, CP));
+  $("#t2").textContent = hm(Math.min(clock, C2)) + (clock >= C2 ? " · done" : "");
+  $("#t3").textContent = hm(Math.min(clock, C3)) + (clock >= C3 ? ` · done, ${(C3 / C2).toFixed(1)}× L2` : "");
+  $("#tp").textContent = hm(Math.min(clock, CP)) + (clock >= CP ? " · done" : "");
+}
+
+// ---------- wiring ----------
+function drawAll() { drawTrace(); drawLambdaChart(); drawLambda(); drawOverlap(); drawForward(); drawDots(); drawRank(); }
+markRun();
+drawAll(); drawCost();
+$("#dotPlay").onclick = () => animate("dots", 4200, drawDots);
+$("#costPlay").onclick = () => animate("cost", 7000, drawCost);
+onSeen($("#trace"), () => animate("trace", 3500, drawTrace));
+onSeen($("#cx"), () => { view.t = 0; play(); });
+onSeen($("#cycle"), playCycle);
+onSeen($("#overlap"), () => { conv.run = "pilot"; markRun(); animate("ov", 1300, drawOverlap);
+  setTimeout(() => { conv.run = "dense"; markRun(); animate("ov", 1300, drawOverlap); }, 4500); });
+onSeen($("#forward"), () => animate("fwd", 2600, drawForward));
+onSeen($("#dots"), () => animate("dots", 4200, drawDots));
+onSeen($("#b2"), () => animate("cost", 7000, drawCost));
+let rz;
+addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawAll, 120); });
+new MutationObserver(drawLambda).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawLambda);
+</script>

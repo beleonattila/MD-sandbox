@@ -1,0 +1,568 @@
+<title>Enzyme Catalysis Primer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column per branch primer; hero question, plain-language box, then molecules, hypotheses, method history, the ladder explorer, analogies, glossary. Palette and faces follow the mdbench overview page so the five pages read as one set. */
+:root{
+  --paper:#EDEFF0; --panel:#F7F8F8; --ink:#12171A; --ink2:#4C5760; --ink3:#6E7980;
+  --rule:#CDD4D7; --rule2:#B3BDC2;
+  --A:#2F6E8F; --B:#1A7359; --C:#5A3D8C; --D:#9A5B12;
+  --Atint:#DCE8EE; --Btint:#D8EBE4; --Ctint:#E4DDEF; --Dtint:#F1E4D2;
+  --good:#1F7A4D; --warn:#9A6A00; --bad:#A8322D;
+  --water:#7FA7BF;
+  --sans:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+    --rule:#2B353B; --rule2:#3B474E;
+    --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+    --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+    --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+  --rule:#2B353B; --rule2:#3B474E;
+  --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+  --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+  --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.62;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 72px;display:flex;flex-direction:column;gap:60px}
+h1,h2,h3,h4{font-family:var(--sans);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2rem,5.4vw,3.1rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.55rem;font-weight:600;letter-spacing:-.01em}
+h3{font-size:1.08rem;font-weight:600}
+h4{font-size:.95rem;font-weight:600}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:1.2em;max-width:68ch}
+li+li{margin-top:.3em}
+a{color:var(--br)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.eyebrow{font-family:var(--sans);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lede{font-size:1.2rem;color:var(--ink2)}
+.note{font-family:var(--sans);font-size:.84rem;color:var(--ink3);max-width:72ch}
+.mono{font-family:var(--mono);font-size:.86em}
+section{display:flex;flex-direction:column;gap:18px}
+.sechead{display:flex;flex-direction:column;gap:6px}
+.sechead p{color:var(--ink2)}
+
+/* nav */
+nav.set{display:flex;flex-wrap:wrap;gap:6px 8px;font-family:var(--sans);font-size:.82rem;align-items:center}
+nav.set a,nav.set span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule2);color:var(--ink2);text-decoration:none}
+nav.set a:hover{border-color:var(--ink2);color:var(--ink)}
+nav.set .here{background:var(--br);border-color:var(--br);color:var(--paper);font-weight:600}
+nav.set .lab{border:none;padding-left:0;color:var(--ink3)}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:18px}
+.tag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--br);color:var(--paper);font-family:var(--sans);font-weight:700;font-size:1.05rem}
+.hero .top{display:flex;align-items:center;gap:12px}
+.breath{background:var(--brt);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;max-width:760px}
+.breath p{font-size:1.08rem}
+.subtitle{font-family:var(--sans);font-size:clamp(1.15rem,2.8vw,1.55rem);font-weight:500;line-height:1.3;color:var(--ink2);margin:-6px 0 0;max-width:760px;text-wrap:balance}
+.term{border-left:4px solid var(--br);background:var(--panel);border-radius:0 6px 6px 0;padding:16px 20px;display:flex;flex-direction:column;gap:10px;max-width:820px}
+.term h2{font-size:1.45rem;color:var(--br)}
+.term p{margin:0}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);margin:4px 0 0;border-top:1px solid var(--rule);font-size:.92rem}
+.swap dt,.swap dd{margin:0;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);min-width:0}
+.swap dt{color:var(--ink3);font-style:italic}
+.swap dt::after{content:" →";font-style:normal}
+.swap dd{font-weight:600;color:var(--ink)}
+.swap .hd{font-family:var(--sans);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;font-style:normal;color:var(--ink3)}
+.swap dt.hd::after{content:""}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.facts div{background:var(--panel);padding:12px 14px;font-family:var(--sans);font-size:.85rem;color:var(--ink2);min-width:0}
+.facts b{display:block;font-size:1.05rem;color:var(--ink);font-weight:600}
+
+/* prose blocks */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.two>*{min-width:0;display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.formula{font-family:var(--mono);font-size:.92rem;background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.callout{border-left:3px solid var(--br);padding:2px 0 2px 16px;display:flex;flex-direction:column;gap:6px}
+
+/* molecule cards */
+.mols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.mol{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mol svg{width:100%;height:auto;max-height:190px}
+.mol .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-family:var(--sans);font-size:.82rem}
+.mol .kv dt{color:var(--ink3)} .mol .kv dd{margin:0;color:var(--ink)}
+.mol p{font-size:.95rem}
+.chip{display:inline-block;font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor}
+.chip.ran{color:var(--good)} .chip.plan{color:var(--ink3)} .chip.part{color:var(--warn)}
+
+/* hypotheses */
+.hyps{display:flex;flex-direction:column;gap:14px}
+.hyp{display:grid;grid-template-columns:52px 1fr;gap:4px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.hyp .n{font-family:var(--mono);font-size:1.1rem;color:var(--br);font-weight:500}
+.hyp>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.hyp .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;font-size:.93rem}
+.hyp .grid h4{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:2px}
+.status{font-family:var(--sans);font-size:.85rem;padding:8px 12px;border-radius:4px;background:var(--brt)}
+.status b{font-weight:600}
+
+/* timeline */
+.tl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;max-width:none}
+.tl li{display:grid;grid-template-columns:72px 18px 1fr;gap:0 12px;margin:0}
+.tl .y{font-family:var(--mono);font-size:.86rem;color:var(--ink2);text-align:right;padding-top:2px}
+.tl .dot{position:relative}
+.tl .dot::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--rule2)}
+.tl .dot::after{content:"";position:absolute;left:3px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--ink3)}
+.tl li.key .dot::after{background:var(--br);border-color:var(--br)}
+.tl li.era .dot::after{border-radius:2px;background:var(--ink3)}
+.tl .t{padding-bottom:18px;min-width:0}
+.tl .t b{font-family:var(--sans);font-weight:600;font-size:.98rem}
+.tl .t p{font-size:.94rem;color:var(--ink2)}
+.tl .t .lvl{font-family:var(--mono);font-size:.74rem;color:var(--br);margin-left:6px}
+
+/* ladder explorer */
+.lx{background:var(--panel);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.lx .bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-bottom:1px solid var(--rule);align-items:center}
+.lx .bar button{font-family:var(--sans);font-size:.88rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:7px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}
+.lx .bar button small{font-size:.72rem;color:var(--ink3)}
+.lx .bar button[aria-selected="true"]{background:var(--br);border-color:var(--br);color:var(--paper)}
+.lx .bar button[aria-selected="true"] small{color:var(--paper);opacity:.85}
+.lx .bar .play{margin-left:auto;flex-direction:row;gap:6px;align-items:center}
+.lx .stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0}
+@media (max-width:800px){.lx .stage{grid-template-columns:1fr}}
+.lx .dg{padding:14px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (max-width:800px){.lx .dg{border-right:none;border-bottom:1px solid var(--rule)}}
+.lx .dg svg{width:100%;height:auto;display:block}
+.lx .dg .cap{font-family:var(--sans);font-size:.8rem;color:var(--ink3)}
+.lx .panels{padding:18px 20px;min-width:0}
+.lx .panel{display:none;flex-direction:column;gap:12px}
+.lx .panel.on{display:flex}
+.lx .panel h3{font-size:1.15rem}
+.lx .panel .sub{font-family:var(--sans);font-size:.82rem;color:var(--ink3)}
+.lx .panel dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.lx .panel dt{font-family:var(--sans);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lx .panel dd{margin:0;font-size:.95rem}
+/* diagram layers: visible only at their levels */
+.lx [data-on]{transition:opacity .6s ease, transform .6s ease}
+.lx .off{opacity:0 !important;pointer-events:none}
+svg text{font-family:var(--sans)}
+.svgink{fill:var(--ink)} .svgink2{fill:var(--ink2)} .svgink3{fill:var(--ink3)}
+
+/* physics matrix */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.mx{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--sans);font-size:.86rem}
+.mx th,.mx td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:center;vertical-align:middle}
+.mx th:first-child,.mx td:first-child{text-align:left;color:var(--ink)}
+.mx thead th{font-weight:600;color:var(--ink2);font-size:.8rem}
+.mx td{color:var(--ink3)}
+.mx .y{color:var(--good);font-weight:700}
+.mx .p{color:var(--warn);font-weight:700}
+.mx .cur{background:var(--brt)}
+
+/* analogies */
+.ana{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.ana div{border-top:2px solid var(--br);padding-top:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ana b{font-family:var(--sans);font-weight:600}
+.ana p{font-size:.95rem}
+.script{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.script p{font-size:1.05rem;font-style:italic}
+.copy{align-self:flex-start;font-family:var(--sans);font-size:.82rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:6px 12px;cursor:pointer}
+
+/* results */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.res>div{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.res .big{font-family:var(--mono);font-size:1.35rem;color:var(--ink)}
+.res p{font-size:.92rem;color:var(--ink2)}
+
+/* glossary */
+dl.gl{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 24px;margin:0}
+dl.gl dt{font-family:var(--sans);font-weight:600;font-size:.95rem}
+dl.gl dd{margin:0;font-size:.95rem;color:var(--ink2);min-width:0}
+@media (max-width:560px){dl.gl{grid-template-columns:1fr;gap:2px} dl.gl dd{margin-bottom:10px}}
+
+/* small interactive widgets */
+.widget{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.widget label{font-family:var(--sans);font-size:.88rem;color:var(--ink2);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.widget input[type=range]{flex:1;min-width:160px;accent-color:var(--br)}
+.widget .out{font-family:var(--mono);font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.widget svg{width:100%;height:auto;display:block}
+
+footer{font-family:var(--sans);font-size:.82rem;color:var(--ink3);border-top:1px solid var(--rule);padding-top:18px;display:flex;flex-direction:column;gap:8px}
+
+@keyframes jig{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.6px,-1.2px) rotate(2deg)}50%{transform:translate(-1.2px,1.4px) rotate(-2deg)}75%{transform:translate(1px,1px) rotate(1deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes breathe{0%,100%{transform:rotate(0)}50%{transform:rotate(var(--amp,6deg))}}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
+
+:root{--br:var(--D);--brt:var(--Dtint)}
+</style>
+<script>window.onLevel={}</script>
+<div class="wrap">
+
+<nav class="set" aria-label="Primer pages">
+  <span class="lab">mdbench primers</span>
+  <a href="https://claude.ai/artifact/DYuVuZnw85HhG8Nqit8kRp">A · Binding</a>
+  <a href="https://claude.ai/artifact/XNDd4zyRj3H5yvGzaAENW8">B · Motion</a>
+  <a href="https://claude.ai/artifact/ADhKFkw4SkafLsPqee92CU">C · Distributions</a>
+  <span class="here">D · Enzymes</span>
+  <a href="https://claude.ai/artifact/U1e6wFWzYmd9GYasn36moq">Overview</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">D</span><span class="eyebrow">Branch D · enzymatic properties · a primer for newcomers · planning stage</span></div>
+  <h1>Enzyme Catalysis</h1>
+  <p class="subtitle">What makes one enzyme faster than another?</p>
+  <p class="lede">Enzymes speed up chemical reactions by factors of millions or more, and a single mutation far from the active site can change that speed. Predicting it from structure is not solved, and this branch will not solve it. What it can do is reproduce two measured relationships and find out exactly which part of the problem a computer can reach.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath, for someone outside the field</span>
+    <p>“Enzymes are nature's catalysts. One reason they work is that they hold a strong electric field right where the chemistry happens. For one enzyme, experimenters have measured that field and the enzyme's speed across many mutants, and the two line up. I test whether computer models reproduce that link, and how far up the ladder of methods I have to go before they do.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Enzyme catalysis and the catalytic rate</h2>
+    <p>Speeding up a reaction is <strong>catalysis</strong>, and an enzyme's speed is its <strong>catalytic rate</strong>. It is usually reported as the <strong>turnover number k<sub>cat</sub></strong>: how many reactions one enzyme molecule completes per second when substrate is plentiful. How much faster the enzyme is than the same reaction in water is the <strong>rate enhancement</strong>, k<sub>cat</sub>/k<sub>uncat</sub>. Both are set by the <strong>activation free energy ΔG‡</strong>, the height of the barrier the reaction must cross.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>an enzyme's speed</dt><dd>catalytic rate, k<sub>cat</sub> (turnover number)</dd><dt>speeds up by millions</dt><dd>rate enhancement, k<sub>cat</sub>/k<sub>uncat</sub></dd><dt>the hard step in the middle</dt><dd>transition state, barrier height ΔG‡</dd><dt>the spot where chemistry happens</dt><dd>active site</dd><dt>a mutation far from the active site</dt><dd>distal mutation</dd><dt>the electric field there</dt><dd>active-site electric field, measured by vibrational Stark spectroscopy</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>2 enzymes</b>ketosteroid isomerase (KSI), chorismate mutase (CM)</div>
+    <div><b>Not started</b>configs, structures and references still to verify</div>
+    <div><b>L4 ceiling</b>one GFN2-xTB QM/MM free-energy profile</div>
+    <div><b>Scope</b>reproduce published relationships; no kcat prediction for unknown enzymes</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The physics you need</span><h2>Rate is set by the height of a free-energy barrier</h2></div>
+  <div class="two">
+    <div>
+      <p>A reaction must pass through a <strong>transition state</strong>, a fleeting, high-energy arrangement halfway between reactant and product. Transition-state theory (Eyring, 1935) links the rate to the free-energy height of that barrier, ΔG‡:</p>
+      <div class="formula">k = (k<sub>B</sub>T / h) · e<sup>−ΔG‡/kT</sup>&nbsp;&nbsp;&nbsp;&nbsp;1.4 kcal/mol in ΔG‡ ≈ 10× in rate</div>
+      <p>An enzyme does not change where the reaction starts or ends. It lowers the barrier. Pauling's 1946 idea was that enzymes bind the transition state more tightly than the reactant. Warshel later argued that the main tool is <strong>electrostatic preorganisation</strong>: the active site's charges and dipoles are already arranged to stabilise the charge distribution of the transition state, so the enzyme does not pay to reorganise its surroundings the way water must.</p>
+      <p>That makes the problem computable in principle and brutal in practice. The barrier differences between mutants are often 1–2 kcal/mol, the same size as the errors of good methods.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 420 240" role="img" aria-label="Energy profile: uncatalysed reaction in water and the lower enzyme-catalysed barrier">
+        <line x1="40" y1="210" x2="400" y2="210" stroke="var(--rule2)"/><line x1="40" y1="20" x2="40" y2="210" stroke="var(--rule2)"/>
+        <text x="220" y="230" text-anchor="middle" font-size="11" class="svgink3">reaction coordinate</text>
+        <text x="16" y="115" text-anchor="middle" font-size="11" class="svgink3" transform="rotate(-90 16 115)">free energy</text>
+        <path d="M50 160 C110 160 150 40 220 40 C290 40 330 185 395 185" fill="none" stroke="var(--ink3)" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <path d="M50 160 C110 160 160 105 220 105 C280 105 330 185 395 185" fill="none" stroke="var(--D)" stroke-width="3"/>
+        <line x1="220" y1="40" x2="220" y2="160" stroke="var(--ink3)" stroke-dasharray="2 3"/><line x1="70" y1="160" x2="240" y2="160" stroke="var(--rule2)" stroke-dasharray="2 3"/>
+        <text x="228" y="34" font-size="11" class="svgink2">in water</text>
+        <text x="228" y="100" font-size="11" fill="var(--D)">in the enzyme</text>
+        <text x="226" y="140" font-size="11" class="svgink">ΔG‡</text>
+        <text x="58" y="152" font-size="10" class="svgink3">reactant</text><text x="352" y="178" font-size="10" class="svgink3">product</text>
+        <text x="220" y="18" text-anchor="middle" font-size="10" class="svgink3">transition state</text>
+      </svg>
+      <div class="callout"><h3>The contested part</h3><p>Some argue that protein <em>motions</em> push reactions over the barrier. Warshel and others have argued at length that these dynamical effects are overclaimed and that electrostatics does the work. This branch writes results in terms of populations and electrostatics. It does not claim a dynamical explanation the data does not force.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The molecules and why these ones</span><h2>Two enzymes where the question has a measured answer</h2></div>
+  <div class="mols">
+    <article class="mol">
+      <svg viewBox="0 0 280 170" role="img" aria-label="KSI active site: a carbonyl in a strong electric field from Tyr16 and Asp103">
+        <path d="M30 140 C20 80 70 30 140 30 C210 30 260 80 250 140 Z" fill="var(--Dtint)" stroke="var(--D)" stroke-width="2"/>
+        <g transform="translate(140 100)">
+          <line x1="-22" y1="0" x2="18" y2="0" stroke="var(--ink)" stroke-width="3"/><line x1="-22" y1="5" x2="18" y2="5" stroke="var(--ink)" stroke-width="3"/>
+          <circle cx="-26" cy="2.5" r="8" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><text x="-26" y="6" text-anchor="middle" font-size="9" class="svgink">C</text>
+          <circle cx="24" cy="2.5" r="8" fill="var(--bad)"/><text x="24" y="6" text-anchor="middle" font-size="9" fill="var(--paper)">O</text>
+          <g stroke="var(--D)" stroke-width="2"><line x1="-90" y1="-26" x2="-46" y2="-26"/><line x1="-90" y1="30" x2="-46" y2="30"/></g>
+          <polygon points="-44,-30 -36,-26 -44,-22" fill="var(--D)"/><polygon points="-44,26 -36,30 -44,34" fill="var(--D)"/>
+          <text x="-100" y="-40" font-size="10" fill="var(--D)">electric field</text>
+          <text x="46" y="-18" font-size="10" class="svgink2">Tyr16</text><text x="46" y="28" font-size="10" class="svgink2">Asp103</text>
+          <line x1="32" y1="0" x2="44" y2="-14" stroke="var(--ink3)" stroke-dasharray="2 2"/><line x1="32" y1="5" x2="44" y2="22" stroke="var(--ink3)" stroke-dasharray="2 2"/>
+        </g>
+        <text x="140" y="160" text-anchor="middle" font-size="10" class="svgink2">the C=O bond of a bound steroid acts as the field sensor</text>
+      </svg>
+      <h3>Ketosteroid isomerase (KSI) <span class="chip plan">planned</span></h3>
+      <p>A small bacterial enzyme that moves a double bond within a steroid. It is one of the most proficient enzymes known: its rate enhancement is roughly 10<sup>11</sup>-fold. During the reaction a C=O group becomes strongly negative (an enolate), and two hydrogen-bond donors, Tyr16 and Asp103, stabilise it.</p>
+      <dl class="kv"><dt>Measurement</dt><dd>Vibrational Stark spectroscopy: the C=O stretch frequency shifts in proportion to the local electric field</dd><dt>Finding</dt><dd>Field (reported ~140 MV/cm in wild type) vs log kcat is linear across mutants (Fried, Bagchi &amp; Boxer, 2014)</dd><dt>Organism</dt><dd><i>P. putida</i> KSI. Exact construct and PDB ID still to verify</dd></dl>
+      <p><strong>Why it is here:</strong> it turns “electrostatic preorganisation” into a single number per mutant that can be measured and computed. It is the most tractable honest result available, and a direct test of a fixed-charge force field.</p>
+    </article>
+    <article class="mol">
+      <svg viewBox="0 0 280 170" role="img" aria-label="Chorismate to prephenate Claisen rearrangement through a chair-like transition state">
+        <g transform="translate(20 40)" stroke="var(--ink)" stroke-width="2" fill="none">
+          <polygon points="20,10 44,0 64,14 64,40 40,52 20,38"/>
+          <path d="M64 14 l20 -10 l18 10" /><circle cx="64" cy="14" r="3" fill="var(--bad)" stroke="none"/>
+        </g>
+        <text x="64" y="118" text-anchor="middle" font-size="10" class="svgink2">chorismate</text>
+        <path d="M118 70 L150 70" stroke="var(--D)" stroke-width="2.5"/><polygon points="150,64 160,70 150,76" fill="var(--D)"/>
+        <text x="139" y="58" text-anchor="middle" font-size="10" fill="var(--D)">[3,3]</text>
+        <g transform="translate(170 36)" stroke="var(--ink)" stroke-width="2" fill="none">
+          <polygon points="20,14 44,4 64,18 64,44 40,56 20,42"/>
+          <path d="M44 4 l6 -18 l18 6" /><path d="M40 56 l0 14" stroke-dasharray="3 2"/>
+        </g>
+        <text x="214" y="118" text-anchor="middle" font-size="10" class="svgink2">prephenate</text>
+        <text x="140" y="150" text-anchor="middle" font-size="10" class="svgink3">one C–O bond breaks as one C–C bond forms (schematic)</text>
+      </svg>
+      <h3>Chorismate mutase (CM) <span class="chip plan">planned</span></h3>
+      <p>Bacteria, fungi and plants (not animals) use it to make the amino acids phenylalanine and tyrosine. It catalyses a Claisen rearrangement, chorismate → prephenate, in a single concerted step: no covalent bond to the enzyme, no proton transfer. The enzyme's rate enhancement is roughly a million-fold. A positively charged arginine sits next to the negatively charged oxygen of the transition state.</p>
+      <dl class="kv"><dt>Organism</dt><dd><i>B. subtilis</i>, trimer; 2CHT likely, to verify</dd><dt>Barriers</dt><dd>enzyme ~15 vs water ~24 kcal/mol, as commonly quoted; references to verify</dd><dt>Extra data</dt><dd>distal mutations that change the rate without touching the active site</dd></dl>
+      <p><strong>Why it is here:</strong> it is the textbook QM/MM test. It is unimolecular, so there is no second substrate to model, and the chemistry is clean. It is also the centre of a long argument: does the enzyme stabilise the transition state, or does it mostly hold the substrate in a reactive shape (“near-attack conformers”)?</p>
+    </article>
+  </div>
+  <div class="callout"><h3>Out of scope, on purpose</h3><p>Predicting kcat for enzymes that have not been measured is not achievable, and claiming it would be the most dishonest thing this repo could do. TEM-1 β-lactamase chemistry is limited to reproducing published variant effects. Reactive ML potentials and DFT-level QM/MM free energies are out of v1.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · Hypotheses</span><h2>What the branch expects, and what would prove it wrong</h2>
+  <p>Nothing has run yet, so every status is a prediction recorded before the data. That is the point of writing it down now.</p></div>
+  <div class="hyps">
+    <div class="hyp"><span class="n">H1</span><div>
+      <h3>A fixed-charge force field ranks the KSI fields correctly but gets their size wrong</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Classical charges cannot polarise. The real active site concentrates field by polarising, so absolute fields should come out too small, while trends across mutants may survive.</div><div><h4>Would be wrong if</h4>Computed vs measured fields show no rank correlation, or the absolute values match without polarisation.</div></div>
+      <p class="status"><b>Not tested.</b> It needs KSI structures, the field calculation at L2, and the Boxer values with DOIs.</p>
+    </div></div>
+    <div class="hyp"><span class="n">H2</span><div>
+      <h3>QM/MM (L4) gets the chorismate mutase barrier closer than any classical level</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Bond breaking and forming need electrons. A classical force field can only reach the reactive geometry, not cross the barrier.</div><div><h4>Would be wrong if</h4>A classical L3 profile is as close to the measured ΔG‡, or xTB's own error (semi-empirical QM) cancels the gain.</div></div>
+      <p class="status"><b>Not tested.</b> The intent asks for the gap to be explained, not excused.</p>
+    </div></div>
+    <div class="hyp"><span class="n">H3</span><div>
+      <h3>Neither L3 nor L4 ranks the distal mutations</h3>
+      <div class="grid"><div><h4>Reasoning</h4>Ranking needs ΔΔG‡ to about 1 kcal/mol, at or past the state of the art. Distal effects also act through the ensemble (populations), which single-path profiles miss.</div><div><h4>Would be wrong if</h4>Computed ΔΔG‡ ranks the distal mutants with a confidence interval clear of zero.</div></div>
+      <p class="status"><b>Expected failure, to be reported as a result.</b> When it fails, the write-up names which mechanism could account for the effect and which the method cannot see.</p>
+    </div></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · How the methods evolved</span><h2>From rate laws to electrons in a protein</h2></div>
+  <ol class="tl">
+    <li class="era"><span class="y">1913</span><span class="dot"></span><div class="t"><b>Michaelis–Menten kinetics</b><p>Michaelis and Menten define k<sub>cat</sub> and K<sub>M</sub>, the numbers enzymologists still measure.</p></div></li>
+    <li class="key"><span class="y">1935</span><span class="dot"></span><div class="t"><b>Transition-state theory</b> <span class="lvl">→ L3, L4</span><p>Eyring, and Evans and Polanyi: rate follows from the free energy of the transition state. Every barrier computed here is read through this formula.</p></div></li>
+    <li><span class="y">1946</span><span class="dot"></span><div class="t"><b>Transition-state stabilisation</b><p>Pauling: enzymes are complementary to the transition state, not to the substrate.</p></div></li>
+    <li class="key"><span class="y">1976</span><span class="dot"></span><div class="t"><b>QM/MM</b> <span class="lvl">→ L4</span><p>Warshel and Levitt treat the reacting atoms with quantum mechanics and the rest of lysozyme classically. This work shares the 2013 Nobel Prize in Chemistry with Karplus.</p></div></li>
+    <li><span class="y">1978</span><span class="dot"></span><div class="t"><b>Electrostatic preorganisation</b> <span class="lvl">→ L2</span><p>Warshel argues that the main source of catalysis is the enzyme's pre-arranged electrostatic environment. This is the idea KSI tests directly.</p></div></li>
+    <li><span class="y">1980</span><span class="dot"></span><div class="t"><b>Empirical valence bond</b> <span class="lvl">→ L3 option</span><p>Warshel and Weiss mix classical valence-bond states so that a force-field-like model can break bonds. It is a candidate for a classical reaction profile.</p></div></li>
+    <li><span class="y">1990s</span><span class="dot"></span><div class="t"><b>Near-attack conformers</b> <span class="lvl">→ L2</span><p>Bruice and co-workers argue that enzymes work by raising the population of reactive ground-state geometries. Counting those conformers became an L2 observable, and chorismate mutase became the battleground.</p></div></li>
+    <li><span class="y">1993</span><span class="dot"></span><div class="t"><b>CM structure</b><p>Chook, Ke and Lipscomb solve <i>B. subtilis</i> chorismate mutase with a transition-state analogue bound.</p></div></li>
+    <li><span class="y">2000s</span><span class="dot"></span><div class="t"><b>The dynamics debate</b><p>Proposals that protein motions drive catalysis meet sustained pushback, from Warshel and Kamerlin among others. The live wire this branch is told not to touch without evidence.</p></div></li>
+    <li class="key"><span class="y">2014</span><span class="dot"></span><div class="t"><b>Measured active-site fields</b> <span class="lvl">→ L2</span><p>Fried, Bagchi and Boxer use vibrational Stark spectroscopy in KSI and find a linear relationship between electric field and activation free energy across mutants.</p></div></li>
+    <li class="key"><span class="y">2019</span><span class="dot"></span><div class="t"><b>GFN2-xTB</b> <span class="lvl">→ L4</span><p>Bannwarth, Ehlert and Grimme release a fast semi-empirical tight-binding method. It is cheap enough for QM/MM sampling on a laptop and is this branch's ceiling.</p></div></li>
+  </ol>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · The ladder, level by level</span><h2>What each method would do to the enzyme</h2>
+  <p>All five levels are planned. The diagram shows what each one looks at.</p></div>
+  <div class="lx" id="lxD">
+    <div class="bar" role="tablist" aria-label="Ladder level">
+      <button data-l="0" role="tab">L0<small>nearest homolog</small></button>
+      <button data-l="1" role="tab">L1<small>active-site geometry</small></button>
+      <button data-l="2" role="tab">L2<small>fields, NAC counts</small></button>
+      <button data-l="3" role="tab">L3<small>classical PMF</small></button>
+      <button data-l="4" role="tab">L4<small>xTB QM/MM</small></button>
+      <button class="play">▶ Step through</button>
+    </div>
+    <div class="stage">
+      <div class="dg">
+        <svg viewBox="0 0 440 300" role="img" aria-label="Diagram of the selected level for enzyme catalysis">
+          <defs><radialGradient id="qm"><stop offset="0" stop-color="var(--D)" stop-opacity=".55"/><stop offset="1" stop-color="var(--D)" stop-opacity="0"/></radialGradient></defs>
+          <!-- L0 -->
+          <g data-on="0">
+            <g transform="translate(110 150)"><path d="M-60 40 C-70 -20 -20 -60 20 -50 C60 -40 70 10 50 40 Z" fill="var(--Dtint)" stroke="var(--D)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" class="svgink">mutant X</text><text y="70" text-anchor="middle" font-size="12" class="svgink" font-family="var(--mono)">k<tspan font-size="9" dy="3">cat</tspan><tspan dy="-3"> = ?</tspan></text></g>
+            <g transform="translate(320 150)"><path d="M-60 40 C-70 -20 -20 -60 20 -50 C60 -40 70 10 50 40 Z" fill="var(--panel)" stroke="var(--D)" stroke-width="2"/><text y="4" text-anchor="middle" font-size="11" class="svgink">closest measured</text><text y="70" text-anchor="middle" font-size="12" class="svgink" font-family="var(--mono)">k<tspan font-size="9" dy="3">cat</tspan><tspan dy="-3"> known</tspan></text></g>
+            <path d="M270 120 C230 80 190 80 160 120" fill="none" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="5 4"/><polygon points="160,112 156,124 168,120" fill="var(--ink2)"/>
+            <text x="215" y="76" text-anchor="middle" font-size="11" class="svgink2">copy it</text>
+            <text x="220" y="40" text-anchor="middle" font-size="11" class="svgink">most similar sequence wins; no physics</text>
+          </g>
+          <!-- active site common to L1-L4 -->
+          <g data-on="1 2 4">
+            <path d="M40 260 C20 150 90 60 220 56 C350 60 420 150 400 260 Z" fill="var(--Dtint)" stroke="var(--D)" stroke-width="2"/>
+            <g transform="translate(220 160)">
+              <line x1="-34" y1="-3" x2="20" y2="-3" stroke="var(--ink)" stroke-width="3.5"/><line x1="-34" y1="4" x2="20" y2="4" stroke="var(--ink)" stroke-width="3.5"/>
+              <circle cx="-40" cy="0" r="12" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/><text x="-40" y="4" text-anchor="middle" font-size="11" class="svgink">C</text>
+              <circle cx="28" cy="0" r="12" fill="var(--bad)"/><text x="28" y="4" text-anchor="middle" font-size="11" fill="var(--paper)">O</text>
+              <g font-size="11" class="svgink2"><text x="80" y="-52">Tyr16 –OH</text><text x="80" y="62">Asp103 –OH</text><text x="-150" y="-60">Asp40 (base)</text></g>
+            </g>
+          </g>
+          <g data-on="1" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="3 3">
+            <line x1="250" y1="152" x2="300" y2="112"/><line x1="250" y1="168" x2="300" y2="214"/><line x1="180" y1="150" x2="110" y2="106"/>
+          </g>
+          <g data-on="1" font-size="11" font-family="var(--mono)" class="svgink"><text x="276" y="128">2.6 Å</text><text x="276" y="204">2.7 Å</text><text x="120" y="140">3.1 Å</text></g>
+          <g data-on="1" font-size="11"><text x="220" y="290" text-anchor="middle" class="svgink3">distances and angles in one structure (example values)</text></g>
+          <g data-on="2" id="fieldD"></g>
+          <g data-on="2" transform="translate(30 30)">
+            <text x="0" y="0" font-size="11" class="svgink">field along the C=O bond, every MD frame</text>
+            <g id="histD"></g>
+          </g>
+          <!-- L3 PMF -->
+          <g data-on="3">
+            <line x1="50" y1="250" x2="410" y2="250" stroke="var(--rule2)"/><line x1="50" y1="40" x2="50" y2="250" stroke="var(--rule2)"/>
+            <text x="230" y="276" text-anchor="middle" font-size="11" class="svgink3">reaction coordinate (e.g. forming C–C distance)</text>
+            <text x="28" y="145" text-anchor="middle" font-size="11" class="svgink3" transform="rotate(-90 28 145)">PMF, kcal/mol</text>
+            <path id="pmfD" d="" fill="none" stroke="var(--D)" stroke-width="3"/>
+            <g id="winD"></g>
+            <text x="230" y="30" text-anchor="middle" font-size="11" class="svgink">umbrella windows along the path, combined into one profile</text>
+          </g>
+          <!-- L4 QM -->
+          <g data-on="4"><circle cx="214" cy="160" r="78" fill="url(#qm)" class="qmD"/><text x="220" y="290" text-anchor="middle" font-size="11" class="svgink">substrate + catalytic side chains: GFN2-xTB (electrons)</text><text x="220" y="40" text-anchor="middle" font-size="11" class="svgink3">everything else: classical force field</text></g>
+        </svg>
+        <span class="cap" id="capD"></span>
+      </div>
+      <div class="panels">
+        <div class="panel" data-l="0"><h3>L0 · kcat of the nearest characterised homolog</h3><span class="sub">Seconds · planned</span>
+          <dl><dt>What it computes</dt><dd>For each mutant, look up the most similar enzyme with a measured rate and copy its kcat.</dd>
+          <dt>Mechanism</dt><dd>Evolution conserves function, so similar sequences often have similar rates. That is surprisingly hard to beat for big differences and useless for single mutations.</dd>
+          <dt>Why here</dt><dd>It is the null that every physics-based level must beat. For a point-mutant series it predicts the same rate for every mutant, which is exactly what makes it a fair test.</dd></dl></div>
+        <div class="panel" data-l="1"><h3>L1 · Active-site geometry</h3><span class="sub">Minutes · planned</span>
+          <dl><dt>What it computes</dt><dd>Hydrogen-bond distances, angles and pocket shape in one crystal or model structure per mutant.</dd>
+          <dt>Mechanism</dt><dd>Shorter hydrogen bonds to the oxygen mean more stabilisation of the negative charge. It is a structural proxy for electrostatics.</dd>
+          <dt>Ignores</dt><dd>Motion, water and the strength of the field, as opposed to its geometry. One structure is one frame of an ensemble (branch C's argument).</dd></dl></div>
+        <div class="panel" data-l="2"><h3>L2 · Electric field at the bond, near-attack conformer counts</h3><span class="sub">Hours of MD per mutant · planned</span>
+          <dl><dt>What it computes</dt><dd>MD of each KSI mutant with a bound probe ligand. In every frame, the electric field from all force-field charges is projected onto the C=O bond and averaged. That average is compared with the Stark-measured field. For CM, the fraction of frames in a reactive geometry (near-attack conformers) is counted.</dd>
+          <dt>Mechanism</dt><dd>Preorganisation as a measurable average over the ensemble. If the field scales with log kcat in simulation as in experiment, the force field captures the catalytic electrostatics.</dd>
+          <dt>Weakness</dt><dd>Fixed charges do not polarise, and the field at a bond is exactly where polarisation matters most.</dd></dl></div>
+        <div class="panel" data-l="3"><h3>L3 · Potential of mean force along the reaction coordinate</h3><span class="sub">Days · planned</span>
+          <dl><dt>What it computes</dt><dd>Umbrella sampling along a chosen reaction coordinate, combined into a free-energy profile whose peak estimates ΔG‡.</dd>
+          <dt>Catch</dt><dd>A classical force field has fixed bonds. It can measure the cost of reaching a reactive geometry but cannot make or break the bond. The intent leaves the classical model open. A near-attack-coordinate PMF or an empirical valence bond model are the usual choices, and which one is used must be stated.</dd>
+          <dt>Why it matters</dt><dd>It separates how hard it is to get into position from how hard the chemistry is. That separation is the substance of the chorismate mutase debate.</dd></dl></div>
+        <div class="panel" data-l="4"><h3>L4 · QM/MM free-energy profile with GFN2-xTB</h3><span class="sub">The hardware ceiling · planned · needs <span class="mono">mdbench-ml</span></span>
+          <dl><dt>What it computes</dt><dd>The substrate and key side chains are treated with semi-empirical quantum mechanics (xTB), so bonds really break and form and the electrons polarise. The rest stays classical. Umbrella sampling along the reaction coordinate gives the barrier.</dd>
+          <dt>Mechanism</dt><dd>Electrons respond to the enzyme's field. This is the first level that contains both the chemistry and the polarisation.</dd>
+          <dt>Limits</dt><dd>xTB has its own errors of several kcal/mol on barriers. DFT single-point corrections are allowed, DFT free energies are not. Expect it to improve absolute barriers more than mutant rankings.</dd></dl></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll"><table class="mx" data-for="lxD">
+    <thead><tr><th>Physics included</th><th data-col="0">L0</th><th data-col="1">L1</th><th data-col="2">L2</th><th data-col="3">L3</th><th data-col="4">L4</th></tr></thead>
+    <tbody>
+      <tr><td>Evolutionary similarity</td><td data-col="0" class="y">●</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3">–</td><td data-col="4">–</td></tr>
+      <tr><td>Active-site structure</td><td data-col="0">–</td><td data-col="1" class="y">●</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Thermal ensemble (motion, water)</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Electrostatics (fixed charges)</td><td data-col="0">–</td><td data-col="1" class="p">◐</td><td data-col="2" class="y">●</td><td data-col="3" class="y">●</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Free-energy barrier</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3" class="p">◐</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Bonds break and form</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3" class="p">◐</td><td data-col="4" class="y">●</td></tr>
+      <tr><td>Electronic polarisation</td><td data-col="0">–</td><td data-col="1">–</td><td data-col="2">–</td><td data-col="3">–</td><td data-col="4" class="y">●</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">● included · ◐ partly (L1: geometry stands in for electrostatics; L3: classical bonds cannot break unless an empirical valence bond model is used) · – absent.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">6 · Where it stands</span><h2>Before anything runs</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">Structures</span><span class="big">to verify</span><p>KSI construct and PDB ID; CM 2CHT likely. Both are marked VERIFY in docs/SYSTEMS.md.</p></div>
+    <div><span class="eyebrow">References</span><span class="big">0 adopted</span><p>The Boxer field series and CM barriers need entries with DOI, table and units before any scoring.</p></div>
+    <div><span class="eyebrow">Environment</span><span class="big">mdbench-ml</span><p>xTB for L4 lives in the ML environment, which is deferred until L4 work starts.</p></div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">7 · Explaining it to a non-biologist</span><h2>Analogies that hold up</h2></div>
+  <div class="ana">
+    <div><b>The barrier · a mountain pass</b><p>A reaction is a trip over a pass. Enzymes don't move the start or the destination. They dig a lower pass, and every bit lower makes the trip much more common.</p></div>
+    <div><b>KSI · a magnet on a bond</b><p>The enzyme holds a strong electric field right on the bond that changes, like a magnet that pulls the electrons the way the reaction needs them to go. Mutants with weaker magnets are slower.</p></div>
+    <div><b>L0 · Ask its cousin</b><p>Guess a mutant's k<sub>cat</sub> from its closest measured relative. Fine for families, useless for single changes.</p></div>
+    <div><b>L4 · Zoom into the electrons</b><p>Use quantum physics only where the bonds change and classical physics everywhere else. It is expensive, but it is the only level where chemistry can happen.</p></div>
+  </div>
+  <div class="script"><span class="eyebrow">A 30-second version you can say out loud</span>
+    <p id="scriptD">Enzymes speed up chemistry by enormous factors, which is called catalysis. Nobody can yet predict reliably how fast a new one will be. For one enzyme, experiments show that its catalytic rate tracks the strength of an electric field at the exact spot where the reaction happens. I test whether computer models reproduce that link, from simple geometry up to quantum chemistry on the reacting atoms. I expect the cheaper models to get the trend and miss the size. I also expect every method to struggle with mutations far from the active site, and I will report that as a result rather than hide it.</p>
+    <button class="copy" data-copy="scriptD">Copy text</button></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">8 · Glossary</span><h2>Terms used on this page</h2></div>
+  <dl class="gl">
+    <dt>k<sub>cat</sub></dt><dd>Turnover number: reactions per second per enzyme at saturating substrate.</dd>
+    <dt>Transition state</dt><dd>The highest-free-energy point along the reaction path, lasting femtoseconds.</dd>
+    <dt>ΔG‡</dt><dd>Activation free energy, the height of the barrier. 1.4 kcal/mol is a factor of 10 in rate at room temperature.</dd>
+    <dt>Electrostatic preorganisation</dt><dd>An active site whose charges are already arranged to stabilise the transition state.</dd>
+    <dt>Vibrational Stark effect</dt><dd>A bond's vibrational frequency shifts linearly with the electric field along it, which makes the bond a field meter.</dd>
+    <dt>MV/cm</dt><dd>Megavolts per centimetre, the unit of the active-site fields. Enzyme fields are of order 100 MV/cm.</dd>
+    <dt>Near-attack conformer (NAC)</dt><dd>A ground-state geometry close enough to the transition state to react. Counting them is an L2 observable.</dd>
+    <dt>PMF</dt><dd>Potential of mean force: the free-energy profile along a chosen coordinate.</dd>
+    <dt>QM/MM</dt><dd>Quantum mechanics for a small region, molecular mechanics for the rest.</dd>
+    <dt>GFN2-xTB</dt><dd>A semi-empirical tight-binding quantum method. Much faster than DFT and less accurate.</dd>
+    <dt>EVB</dt><dd>Empirical valence bond: a force-field-like model that mixes reactant and product bonding patterns.</dd>
+    <dt>Distal mutation</dt><dd>A mutation far from the active site that still changes the rate, often through populations and the ensemble.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Built from <span class="mono">intent/D-enzymatic-properties.md</span>, <span class="mono">docs/LADDER.md</span>, <span class="mono">docs/SYSTEMS.md</span> and <span class="mono">docs/GROUND_TRUTH.md</span> in the mdbench repo, 28 November 2026. Branch D has not started. Literature values on this page (KSI rate enhancement and field, CM barriers) are given as commonly quoted, for orientation. None is an adopted reference until it has a verified DOI entry in <span class="mono">data/experimental/</span>. Distances in the L1 diagram are illustrative.</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // L2 field arrows and histogram
+  let f = '';
+  for (let i = 0; i < 5; i++){ const y = 110 + i*24; f += `<line x1="70" y1="${y}" x2="170" y2="${y}" stroke="var(--D)" stroke-width="2" class="fl" opacity=".8"/><polygon points="170,${y-5} 180,${y} 170,${y+5}" fill="var(--D)"/>`; }
+  document.getElementById('fieldD').innerHTML = f;
+  let h = '', seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const bins = Array(14).fill(0); for (let i = 0; i < 600; i++){ let s = 0; for (let k = 0; k < 6; k++) s += rnd(); const b = Math.floor(s/6*14); bins[Math.min(13, b)]++; }
+  const mx = Math.max(...bins);
+  bins.forEach((c, i) => h += `<rect x="${i*9}" y="${14 + 34 - c/mx*34}" width="8" height="${c/mx*34}" fill="var(--D)" opacity=".7"/>`);
+  h += `<line x1="${7*9}" y1="10" x2="${7*9}" y2="52" stroke="var(--ink)" stroke-width="1.5"/><text x="${7*9+4}" y="62" font-size="10" fill="var(--ink2)">⟨F⟩ → compare with Stark</text>`;
+  document.getElementById('histD').innerHTML = h;
+  // L3 PMF
+  let d = ''; for (let i = 0; i <= 100; i++){ const x = i/100; const y = 200 - 140*Math.exp(-((x-.5)**2)/.02) + 40*x; d += (i ? 'L' : 'M') + (60 + x*340).toFixed(1) + ' ' + (y).toFixed(1); }
+  document.getElementById('pmfD').setAttribute('d', d);
+  let w = ''; for (let i = 0; i < 12; i++){ const cx = 70 + i*29; w += `<path d="M${cx-14} 250 Q${cx} 196 ${cx+14} 250" fill="var(--D)" opacity=".14" class="win" data-i="${i}"/>`; }
+  document.getElementById('winD').innerHTML = w;
+  const caps = ['No physics: the closest relative with a measured rate.', 'One structure: distances from the hydrogen-bond donors to the oxygen.', 'MD frames: the field along C=O is averaged and compared with experiment.', 'A free-energy profile from overlapping windows; its peak is ΔG‡.', 'Quantum region (orange) where bonds change and electrons polarise.'];
+  let raf = null;
+  window.onLevel.lxD = n => {
+    document.getElementById('capD').textContent = caps[n];
+    cancelAnimationFrame(raf);
+    const wins = document.querySelectorAll('#winD .win');
+    wins.forEach(el => el.setAttribute('opacity', n == 3 && !reduce ? '0' : '.14'));
+    document.querySelector('.qmD').style.animation = reduce ? '' : 'pulse 2.4s ease-in-out infinite';
+    document.querySelectorAll('#fieldD .fl').forEach((el, i) => el.style.animation = n == 2 && !reduce ? `pulse ${1.6 + i*.2}s ease-in-out infinite` : '');
+    if (n == 3 && !reduce){ const t0 = performance.now(); const step = t => { const k = Math.floor((t - t0)/350); wins.forEach((el, i) => el.setAttribute('opacity', i <= k ? '.18' : '0')); if (k < 12) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }
+  };
+})();
+</script>
+
+<script>
+// Ladder explorer: buttons choose a level; diagram layers with data-on="0 2" show only at those levels;
+// matrix columns with data-col="n" are highlighted; window.onLevel[id](n) lets a page redraw.
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.onLevel = window.onLevel || {};
+  document.querySelectorAll('.lx').forEach(lx => {
+    const btns = [...lx.querySelectorAll('.bar button[data-l]')];
+    const play = lx.querySelector('.bar .play');
+    let timer = null;
+    function set(n){
+      btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.l === String(n))));
+      lx.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.dataset.l === String(n)));
+      lx.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(String(n))));
+      document.querySelectorAll(`table.mx[data-for="${lx.id}"] [data-col]`).forEach(c => c.classList.toggle('cur', c.dataset.col === String(n)));
+      if (window.onLevel[lx.id]) window.onLevel[lx.id](n);
+      lx.dataset.level = n;
+    }
+    function stop(){ if (timer){ clearInterval(timer); timer = null; play.textContent = '▶ Step through'; } }
+    btns.forEach(b => b.addEventListener('click', () => { stop(); set(b.dataset.l); }));
+    if (play) play.addEventListener('click', () => {
+      if (timer){ stop(); return; }
+      let n = 0; set(n); play.textContent = '■ Stop';
+      timer = setInterval(() => { n++; if (n >= btns.length){ stop(); return; } set(n); }, reduce ? 6000 : 4200);
+    });
+    set(lx.dataset.start || 0);
+  });
+  document.querySelectorAll('.copy[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.copy);
+    const txt = el.innerText.trim();
+    const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy text', 1600); };
+    try {
+      navigator.clipboard.writeText(txt).then(done, () => sel(el));
+    } catch (e) { sel(el); }
+    function sel(node){ const r = document.createRange(); r.selectNodeContents(node); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected, press Ctrl+C'; }
+  }));
+})();
+
+</script>
