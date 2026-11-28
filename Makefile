@@ -17,10 +17,11 @@ QUEUE       ?= queue/nightly.yml
 
 export PYTHONPATH := $(CURDIR)/src$(if $(PYTHONPATH),:$(PYTHONPATH))
 
-.PHONY: help env test lint run nightly score report clean-runs bench
+.PHONY: help env test lint run nightly queue watch score report clean-runs bench
 
 help:
-	@echo "targets: env test lint run CONFIG=... [MINUTES=n] nightly MINUTES=n score BRANCH=... report clean-runs [DAYS=n] bench [N_ATOMS=n]"
+	@echo "targets: env test lint run CONFIG=... [MINUTES=n] nightly MINUTES=n queue watch score BRANCH=... report clean-runs [DAYS=n] bench [N_ATOMS=n]"
+	@echo "scheduler: python -m mdbench {submit,queue,watch,stop,resume,cancel,acct,plan,sched,resources} (docs/SCHEDULER.md)"
 
 # Creates $(ENV_NAME) (default mdbench-md) from its explicit lock file when present, else
 # from the YAML solve. `make env ENV_NAME=mdbench-fe` builds the L3 alchemy environment.
@@ -52,6 +53,14 @@ nightly:
 	@test -n "$(MINUTES)" || { echo "usage: make nightly MINUTES=<n> [QUEUE=queue/nightly.yml]"; exit 2; }
 	$(PYTHON) -m mdbench nightly --minutes $(MINUTES) --queue $(QUEUE)
 
+# The scheduler (docs/SCHEDULER.md). Submitting takes resource flags, so use the CLI:
+#   python -m mdbench submit configs/<name>.yml --cpus 4c8t --gpu 100 --mem-leave 8G --start
+queue:
+	$(PYTHON) -m mdbench queue
+
+watch:
+	$(PYTHON) -m mdbench watch
+
 score:
 	@test -n "$(BRANCH)" || { echo "usage: make score BRANCH=<a|b|c|d>"; exit 2; }
 	$(PYTHON) -m mdbench score $(BRANCH)
@@ -63,6 +72,8 @@ report:
 # checkpoint files older than n days. results/ is never touched.
 clean-runs:
 	@mkdir -p runs
+	@if [ -f runs/sched/daemon.pid ] && kill -0 "$$(cat runs/sched/daemon.pid)" 2>/dev/null; then \
+		echo "the scheduler is running (runs/sched/daemon.pid): mdbench sched stop first"; exit 1; fi
 	@if [ "$(DAYS)" = "0" ]; then \
 		find runs -mindepth 1 -maxdepth 1 -exec rm -rf {} +; \
 		echo "runs/ emptied; results/ kept"; \

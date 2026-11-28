@@ -12,6 +12,7 @@ a finite, non-negative number: a prediction without an error bar is not a result
 
 from __future__ import annotations
 
+import fcntl
 import math
 import os
 import re
@@ -149,7 +150,9 @@ def append_rows(
     """Validate ``rows`` and append them to ``results/<branch>.parquet``.
 
     Existing rows are kept (append, never overwrite). The file is replaced atomically so
-    an interrupted write cannot truncate the product. Returns the parquet path.
+    an interrupted write cannot truncate the product, and the read-modify-write holds an
+    exclusive lock (``.<branch>.parquet.lock``) so two runs finishing at the same moment
+    cannot lose each other's rows. Returns the parquet path.
     """
     if not _BRANCH_RE.match(branch):
         raise SchemaError(f"invalid branch name {branch!r}")
@@ -158,6 +161,12 @@ def append_rows(
     path.parent.mkdir(parents=True, exist_ok=True)
     if new.num_rows == 0:
         return path
+    with path.with_name(f".{path.name}.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _append_locked(branch, new, path, directory)
+
+
+def _append_locked(branch: str, new: pa.Table, path: Path, directory: Path | None) -> Path:
     old = read_results(branch, directory)
     if old.num_rows:
         seen = set(zip(*(old.column(c).to_pylist() for c in _ROW_KEY), strict=True))

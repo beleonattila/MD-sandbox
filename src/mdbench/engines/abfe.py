@@ -46,7 +46,7 @@ from typing import Any
 
 import numpy as np
 
-from mdbench import budget
+from mdbench import budget, progress
 
 # pymbar's JAX backend has CUDA in mdbench-fe and preallocates 75% of the card the first
 # time MBAR runs, then holds it: after one leg's analysis only ~1.4 GB of the 6 GB is left
@@ -389,7 +389,12 @@ def _run_iterations(sampler: Any, n_iter: int, checkpoint_interval: int, step: i
     ci = max(1, int(checkpoint_interval))
     t_start = time.perf_counter()
     it_start = int(sampler.iteration)
-    while sampler.iteration < n_iter:
+    progress.phase("production")
+    while True:
+        it_now = int(sampler.iteration)
+        progress.update(it_now, n_iter, "iterations", checkpoint=it_now - it_now % ci)
+        if it_now >= n_iter:
+            break
         if budget.stop_requested():
             it = int(sampler.iteration)
             to_boundary = (-it) % ci
@@ -422,6 +427,7 @@ def run_leg(
 
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
+    progress.phase("setup")
     temperature = float(md["temperature_K"])
     system, pos, box = _read_inputs(Path(system_xml), Path(pdb))
     guest = [int(i) for i in indices["guest"]]
@@ -490,6 +496,7 @@ def run_leg(
         c.empty()  # free the GPU contexts before the next leg in this process
     del sampler
     sample_wall = prior_s + time.perf_counter() - t0
+    progress.phase("analysis")
 
     t1 = time.perf_counter()
     res = analyse(nc)

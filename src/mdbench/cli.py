@@ -1,4 +1,6 @@
-"""Command line: ``python -m mdbench {run,nightly,score,report,bench,export-motion,list}``.
+"""Command line: ``python -m mdbench {run,nightly,score,report,bench,export-motion,list}``
+(and the scheduler: submit, queue, watch, stop, resume, cancel, hold, release, acct, plan,
+sched, resources; see :mod:`mdbench.sched.cli`).
 
 ``run <config.yml>`` resolves the config, creates the run directory, writes
 ``config.resolved.yml`` there, dispatches on (branch, system, level, method) to the
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from collections.abc import Mapping, Sequence
@@ -17,7 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from mdbench import budget, get_code_version
+from mdbench import budget, get_code_version, progress
 from mdbench.config import config_hash, load_config, run_dir, write_resolved
 from mdbench.registry import get_runner, is_pausable, registered
 from mdbench.schema import SchemaError, append_rows
@@ -61,15 +64,44 @@ def read_status(rd: Path) -> dict[str, Any]:
         return {}
 
 
-def _write_status(rd: Path, state: str, sessions: int, elapsed_s: float, note: str = "") -> None:
+def _write_status(
+    rd: Path,
+    state: str,
+    sessions: int,
+    elapsed_s: float,
+    note: str = "",
+    session_s: float | None = None,
+) -> None:
+    """Write ``status.json``; keeps a per-session history with the resources each one had.
+
+    ``MDBENCH_ALLOC`` (JSON, set by the scheduler) describes this session's allocation:
+    CPU threads, GPU share, memory cap. A throttled session is slower, so this history is
+    what lets a row's cost be judged later. Runs started by hand record ``null``.
+    """
+    prior = read_status(rd)
+    history = list(prior.get("history") or [])
+    try:
+        alloc = json.loads(os.environ.get("MDBENCH_ALLOC") or "null")
+    except ValueError:
+        alloc = None
+    entry = {"session": sessions, "state": state, "alloc": alloc}
+    if session_s is not None:
+        entry["seconds"] = round(session_s, 1)
+    if history and history[-1].get("session") == sessions:
+        history[-1] = entry
+    else:
+        history.append(entry)
     doc = {
         "state": state,
         "sessions": sessions,
         "elapsed_s": round(elapsed_s, 1),
         "updated_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "note": note,
+        "history": history,
     }
-    (rd / STATUS_NAME).write_text(json.dumps(doc, indent=1))
+    tmp = rd / f".{STATUS_NAME}.tmp"
+    tmp.write_text(json.dumps(doc, indent=1))
+    os.replace(tmp, rd / STATUS_NAME)
 
 
 def cmd_run(
@@ -99,20 +131,23 @@ def cmd_run(
     if pausable:
         budget.start(minutes, grace_minutes)
         budget.install_signal_handlers()
-    _write_status(rd, "running", sessions, prior_s)
+    _write_status(rd, "running", sessions, prior_s, session_s=0.0)
+    progress.bind(rd, sessions)
     t0 = time.perf_counter()
     try:
         rows = list(fn(cfg, rd))
     except budget.RunPaused as paused:
         total = prior_s + time.perf_counter() - t0
-        _write_status(rd, "paused", sessions, total, str(paused))
+        _write_status(rd, "paused", sessions, total, str(paused), total - prior_s)
         print(f"[run] paused after {total / 60:.1f} min in {sessions} session(s): {paused}")
         print(f"[run] rerun the same config to continue (run dir {rd})")
         return None
     except BaseException as err:
-        _write_status(rd, "failed", sessions, prior_s + time.perf_counter() - t0, repr(err))
+        sess = time.perf_counter() - t0
+        _write_status(rd, "failed", sessions, prior_s + sess, repr(err), sess)
         raise
     finally:
+        progress.unbind()
         if pausable:
             budget.stop()
     elapsed = prior_s + time.perf_counter() - t0
@@ -124,9 +159,9 @@ def cmd_run(
         _write_status(rd, "done", sessions, prior_s, "rows already recorded; nothing appended")
         raise
     except BaseException as err:
-        _write_status(rd, "failed", sessions, elapsed, repr(err))
+        _write_status(rd, "failed", sessions, elapsed, repr(err), elapsed - prior_s)
         raise
-    _write_status(rd, "done", sessions, elapsed)
+    _write_status(rd, "done", sessions, elapsed, session_s=elapsed - prior_s)
     print(f"[run] {len(full)} row(s) -> {path}  (run dir {rd})")
     return full
 
@@ -173,10 +208,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     mo.add_argument("metad_rep", help="a wtmetad_reweight replicate dir")
     mo.add_argument("-o", "--out", default="runs/c/ala2/motion.json")
 
+    from mdbench.sched.cli import COMMANDS as SCHED_COMMANDS
+    from mdbench.sched.cli import add_parsers as add_sched_parsers
+
+    add_sched_parsers(sub)
+
     lst = sub.add_parser("list", help="list registered runners")
     lst.add_argument("branch", nargs="?", default=None)
 
     a = p.parse_args(argv)
+    if a.cmd in SCHED_COMMANDS:
+        return SCHED_COMMANDS[a.cmd](a)
     if a.cmd == "run":
         rows = cmd_run(a.config, a.minutes, a.grace_minutes)
         return EXIT_PAUSED if rows is None else 0

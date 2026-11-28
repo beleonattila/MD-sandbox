@@ -56,7 +56,7 @@ from typing import Any
 import numpy as np
 import yaml
 
-from mdbench import REPO_ROOT, get_code_version
+from mdbench import REPO_ROOT, get_code_version, progress
 from mdbench.engines import domain_angles as da
 from mdbench.registry import register
 
@@ -996,6 +996,7 @@ def adk_l3_umbrella(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     series = []
     for i, c in enumerate(centers):
         wd = run_dir / f"w{i:02d}"
+        progress.stage(f"window {i + 1} ({c:g} deg)", i, len(centers))
         script = umbrella_script(groups, c, p)
         wd.mkdir(parents=True, exist_ok=True)
         (wd / "plumed.dat").write_text(script)

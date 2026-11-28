@@ -90,3 +90,21 @@ def test_bad_batch_writes_nothing(isolated_results: Path):
     with pytest.raises(SchemaError):
         append_rows("c", [_row(replicate=1), _row(uncertainty=None)])
     assert read_results("c").num_rows == 1
+
+
+def _append_one(args):
+    directory, i = args
+    from mdbench.schema import append_rows
+
+    append_rows("c", [_row(replicate=i, config_hash=f"h{i}")], Path(directory))
+
+
+def test_concurrent_appends_lose_nothing(tmp_path: Path):
+    """Runs that finish at the same moment (concurrent scheduler jobs) keep every row."""
+    import multiprocessing as mp
+
+    ctx = mp.get_context("spawn")
+    with ctx.Pool(8) as pool:
+        pool.map(_append_one, [(str(tmp_path), i) for i in range(24)])
+    t = read_results("c", tmp_path)
+    assert sorted(t.column("replicate").to_pylist()) == list(range(24))

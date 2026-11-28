@@ -22,6 +22,8 @@ None of the open questions may be acted on until the user answers it.
 | 2026-11-13 | all | Long runs pause and resume: `mdbench run --minutes N`, `mdbench nightly`, `status.json` per run, cumulative `wall_clock_s`. | The user runs simulations overnight and uses the laptop by day. Only runners marked `pausable` take a time limit. |
 | 2026-11-13 | C | Run AdK L2 unbiased r0 only (`c_adk_l2_unbiased.yml`, 100 ns) as the first nightly job. It finished 2026-11-19 after 400 + 360 min: never entered the closed box (p_closed 0.00 ± 0.10). | The user approved this one run, not the rest of item 10. |
 | 2026-11-13 | A | ABFE resume was broken: `RestraintState` was a function-local class, so openmmtools could not unpickle a stored complex leg. It is now a module attribute (`engines/abfe.py`). | A paused complex leg could not be reloaded. No committed result is affected: those legs ran straight through. |
+| 2026-11-28 | all | A scheduler replaces the fixed nightly queue (`docs/SCHEDULER.md`): Slurm-like CLI, per-job CPU threads / GPU share (NVIDIA MPS) / memory cap, dependencies, a knapsack DP for session budgets, `progress.json` and `mdbench watch`. `nightly` stays until the scheduler has run real work. | The user wants to run simulations on part of the laptop while using it, and to stop and continue at any time. |
+| 2026-11-28 | all | `append_rows` now holds a file lock around its read-modify-write. Without it, two runs finishing at the same moment lost a row (reproduced: 24 concurrent appends kept 20). | Concurrent jobs make it likely. It could already happen with two `make run` at once; no row is missing: the committed counts (a 90, b 34, c 45) match `docs/RUNBOOK.md`. |
 
 Branch B and C decisions are recorded in their intent files and commit messages
 (24edc79, 4f52958, 756bbe0).
@@ -56,3 +58,14 @@ The same questions, with options and their consequences, are laid out in
 9. A DOI-verified ala2 reference is needed before branch C can be scored.
 10. AdK production runs: L2 r1–r4 about 2.1 days more (r0 done, 12.5 h), metad about
     2 days, umbrella about 2.2 days, MSM about 26 days.
+
+### Scheduler (2026-11-28)
+11. **`wall_clock_s` of a throttled run.** A session at a 50 % GPU share runs at ~55 % speed
+    (measured), so the raw sum overstates the method's cost on the ladder plots. Keep the raw
+    sum (today), report a full-machine equivalent (work ÷ full-speed throughput, flagged), or
+    run benchmarked rows only on the `full` preset? Each session's allocation is recorded in
+    `status.json` (`history`), so any choice can be applied later.
+12. **ABFE legs as separate tasks.** Running the complex and solvent legs (and umbrella
+    windows) as independent scheduler tasks would let them run side by side at partial GPU
+    shares. It changes `branch_a/ladder.py` and the umbrella runner; not started.
+
