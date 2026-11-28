@@ -30,3 +30,7 @@ for body in sorted(HERE.glob("branch-*.body.html")):
     out = OUT / body.name.replace(".body", "")
     out.write_text(page)
     print(out, len(page) // 1024, "KB")
+# Data files that pages fetch beside them (published as artifact supporting files)
+for data in sorted(HERE.glob("branch-*.structures.json")):
+    (OUT / data.name).write_bytes(data.read_bytes())
+    print(OUT / data.name, data.stat().st_size // 1024, "KB")

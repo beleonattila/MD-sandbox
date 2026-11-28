@@ -27,14 +27,322 @@
   </aside>
   <div class="facts">
     <div><b>2 targets</b>a synthetic ring (CB7) and an engineered protein pocket (T4 lysozyme L99A)</div>
-    <div><b>22 molecules</b>15 CB7 guests, 7 T4L ligands, all with measured ΔG</div>
+    <div><b>22 molecules</b>15 CB7 guests, 7 T4L ligands, all with measured ΔG · <a href="#cast">see them in 3D</a></div>
     <div><b>L0 → L3 run</b>L3 so far for one guest (amantadine)</div>
     <div><b>Score</b>ranking first (Spearman ρ, pairwise), error second (RMSE)</div>
   </div>
 </header>
 
+<style>
+/* 3D cast: viewer left, picker and card right; one column on phones */
+.cast{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:var(--panel);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+@media (max-width:820px){.cast{grid-template-columns:1fr}}
+.cast-stage{position:relative;border-right:1px solid var(--rule);min-width:0;display:flex;flex-direction:column}
+@media (max-width:820px){.cast-stage{border-right:none;border-bottom:1px solid var(--rule)}}
+.cast-view{position:relative;width:100%;flex:1;min-height:380px;max-height:600px}
+@media (max-width:820px){.cast-view{flex:none;min-height:0;aspect-ratio:4/3;max-height:420px}}
+.cast-gl{position:absolute;inset:0}
+.cast-msg[hidden]{display:none}
+.cast-msg{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font-family:var(--sans);font-size:.86rem;color:var(--ink3)}
+.cast-tools{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--rule);align-items:center}
+.cast-tools button,.cast-pick button{font-family:var(--sans);font-size:.82rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer;line-height:1.25}
+.cast-tools button[aria-pressed="true"],.cast-pick button[aria-pressed="true"]{background:var(--br);border-color:var(--br);color:var(--paper)}
+.cast-tools .hint{font-family:var(--sans);font-size:.76rem;color:var(--ink3);margin-left:auto}
+.cast-side{padding:16px 18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cast-pick{display:flex;flex-direction:column;gap:8px}
+.cast-pick .grp{display:flex;flex-wrap:wrap;gap:5px}
+.cast-pick h4{font-family:var(--sans);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600;width:100%;margin:2px 0 0}
+.cast-pick button.host{border-style:dashed}
+.cast-card{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:12px}
+.cast-card h3{font-size:1.2rem}
+.cast-card .meta{font-family:var(--sans);font-size:.8rem;color:var(--ink3);font-variant-numeric:tabular-nums}
+.cast-card p{font-size:.95rem}
+.cast-card b{font-family:var(--sans);font-weight:600}
+.cast-scale svg{width:100%;height:auto;display:block}
+.cast-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--sans);font-size:.76rem;color:var(--ink3)}
+.cast-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+:root{--castC:#3A4248;--castN:#2F5FC4}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--castC:#C9D2D7;--castN:#7FA2FF}}
+:root[data-theme="dark"]{--castC:#C9D2D7;--castN:#7FA2FF}
+</style>
+
+<section id="cast" aria-labelledby="castTitle">
+  <div class="sechead"><span class="eyebrow">1 · Meet the molecules</span><h2 id="castTitle">Every structure in branch A, in 3D</h2>
+  <p>Two hosts and the 22 small molecules that bind them, in the exact starting coordinates the simulations used. Pick one to see what it is and why it was chosen. Drag to turn it, scroll or pinch to zoom.</p></div>
+  <div class="cast">
+    <div class="cast-stage">
+      <div class="cast-view" id="castView" role="img" aria-label="Rotating 3D model of the selected molecule in its host">
+        <div class="cast-gl" id="castGL"></div>
+        <div class="cast-msg" id="castMsg">Loading the 3D viewer…</div>
+      </div>
+      <div class="cast-tools">
+        <button type="button" id="castSpin" aria-pressed="true">Spinning</button>
+        <button type="button" id="castAlone" aria-pressed="false">Molecule alone</button>
+        <span class="hint" id="castHint"></span>
+      </div>
+      <div class="cast-legend" style="padding:0 12px 10px"><span><i style="background:var(--castC)"></i>carbon</span><span><i style="background:var(--castN)"></i>nitrogen</span><span><i style="background:var(--bad)"></i>oxygen</span><span><i style="background:var(--ink3)"></i>hydrogen</span><span><i style="background:var(--A)"></i>host</span></div>
+    </div>
+    <div class="cast-side">
+      <div class="cast-pick" id="castPick">
+        <div class="grp"><h4>CB7 · the synthetic host</h4><button type="button" class="host" data-id="cb7">CB7 ring, empty</button></div>
+        <div class="grp"><h4>CB7 Set 1 · adamantane cages</h4>
+          <button type="button" data-id="cb7_s1_g23" aria-pressed="true">amantadine</button>
+          <button type="button" data-id="cb7_s1_g1">memantine</button>
+          <button type="button" data-id="cb7_s1_g3">bis(trimethylaminio)adamantane</button>
+          <button type="button" data-id="cb7_s1_g5">adamantyl­ethylenediamine</button>
+          <button type="button" data-id="cb7_s1_g17">adamantane­diamine</button>
+          <button type="button" data-id="cb7_s1_g18">adamantane­carboxylic acid</button>
+          <button type="button" data-id="cb7_s1_g22">adamantyl­trimethylammonium</button>
+          <button type="button" data-id="cb7_s1_g24">adamantyl­pyridinium</button></div>
+        <div class="grp"><h4>CB7 Set 2 · aromatic amines</h4>
+          <button type="button" data-id="cb7_s2_g2">dopamine</button>
+          <button type="button" data-id="cb7_s2_g4">o-phenylenediamine</button>
+          <button type="button" data-id="cb7_s2_g5">m-phenylenediamine</button>
+          <button type="button" data-id="cb7_s2_g8">p-phenylenediamine</button>
+          <button type="button" data-id="cb7_s2_g7">aminomethylpyridine</button>
+          <button type="button" data-id="cb7_s2_g9">p-toluidine</button>
+          <button type="button" data-id="cb7_s2_g20">p-xylylenediamine</button></div>
+        <div class="grp"><h4>T4 lysozyme L99A · the protein host</h4><button type="button" class="host" data-id="t4l">T4L L99A, empty pocket</button>
+          <button type="button" data-id="t4l_benzene">benzene</button>
+          <button type="button" data-id="t4l_toluene">toluene</button>
+          <button type="button" data-id="t4l_ethylbenzene">ethylbenzene</button>
+          <button type="button" data-id="t4l_propylbenzene">propylbenzene</button>
+          <button type="button" data-id="t4l_butylbenzene">butylbenzene</button>
+          <button type="button" data-id="t4l_p_xylene">p-xylene</button>
+          <button type="button" data-id="t4l_benzofuran">benzofuran</button></div>
+      </div>
+      <div class="cast-card" id="castCard" aria-live="polite">
+        <span class="eyebrow" id="castKind">CB7 Set 1 · guest 23</span>
+        <h3 id="castName">Amantadine</h3>
+        <span class="meta" id="castMeta">measured ΔG −17.19 kcal/mol · 11 heavy atoms</span>
+        <p id="castWhat"><b>What it is.</b> An old antiviral drug (influenza A) that is also used for Parkinson's disease: a rigid cage of ten carbons with one amine, which carries a positive charge in water.</p>
+        <p id="castWhy"><b>Why it is here.</b> It binds CB7 about as tightly as the strongest biological pairs, and it is the one guest already run at every level, including the expensive L3: −20.6 ± 0.6 computed against −17.2 measured.</p>
+        <div class="cast-scale"><svg id="castScale" viewBox="0 0 420 64" role="img" aria-label="Measured binding free energy of this molecule among the others in its set"></svg></div>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    // id -> [kind label, display name, measured dG (kcal/mol) or null, what it is, why it is here]
+    const S1 = 'Set 1 tests cage-shaped cations, the tightest binders known for CB7.';
+    const S2 = 'Set 2 tests small flat aromatics that bind 100 to a million times more weakly than Set 1.';
+    const INFO = {
+      cb7: ['CB7 · the host', 'Cucurbit[7]uril', null,
+        'A rigid ring of seven glycoluril units (126 atoms). Its cavity is greasy, and each rim carries seven carbonyl oxygens with a partial negative charge.',
+        'It does not fold or flex, so free-energy calculations converge in hours. A bug in the method shows up here first and cheaply. Sliding through the guests shows how each one fills the same cavity.'],
+      cb7_s1_g1: ['CB7 Set 1 · guest 1', 'Memantine', -5.99,
+        'An Alzheimer’s drug: the amantadine cage with two extra methyl groups.',
+        'It is amantadine plus two methyls, yet binds 11 kcal/mol more weakly, the weakest in Set 1. A method that only counts size predicts the opposite. ' + S1],
+      cb7_s1_g3: ['CB7 Set 1 · guest 3', '1,3-Bis(trimethylaminio)adamantane', -6.55,
+        'An adamantane cage carrying two permanently charged trimethylammonium groups, charge +2.',
+        'The doubly charged extreme of the set, and bulky: its starting pose sits towards one rim rather than centred in the cavity.'],
+      cb7_s1_g5: ['CB7 Set 1 · guest 5', 'N-(1-Adamantyl)ethylenediamine', -18.22,
+        'The adamantane cage with an ethylenediamine tail, so it carries two amines.',
+        'The tightest binder in the project (Cao et al. 2014). With the weakest guest it spans the full 12 kcal/mol range of Set 1.'],
+      cb7_s1_g17: ['CB7 Set 1 · guest 17', 'Adamantane-1,3-diamine', -11.33,
+        'The cage with an amine on two corners.',
+        'Same cage as amantadine with one more amine, and 6 kcal/mol weaker. A likely reason: only one amine can sit at a rim, so the second has to stay near the greasy cavity.'],
+      cb7_s1_g18: ['CB7 Set 1 · guest 18', '1-Adamantanecarboxylic acid', -11.59,
+        'The cage with a carboxylic acid instead of an amine. It is simulated neutral (COOH), as about half of it is at the measurement pH of 4.74.',
+        'The only Set 1 guest without a positive charge, so it separates what the cage alone contributes from what the cation–portal attraction adds. Its protonation state is a known assumption.'],
+      cb7_s1_g22: ['CB7 Set 1 · guest 22', '1-Adamantyltrimethylammonium', -16.66,
+        'The cage with a trimethylammonium group: a positive charge that never comes off, whatever the pH.',
+        'Compared with amantadine (−17.19) it swaps NH₃⁺ for N(CH₃)₃⁺ and binds almost as tightly. Telling apart a 0.5 kcal/mol difference is right at the noise floor.'],
+      cb7_s1_g23: ['CB7 Set 1 · guest 23', 'Amantadine', -17.19,
+        'An old antiviral drug (influenza A) that is also used for Parkinson’s disease: a rigid cage of ten carbons with one amine, which carries a positive charge in water.',
+        'It binds CB7 about as tightly as the strongest biological pairs, and it is the one guest already run at every level, including the expensive L3: −20.6 ± 0.6 computed against −17.2 measured.'],
+      cb7_s1_g24: ['CB7 Set 1 · guest 24', 'N-(1-Adamantyl)pyridinium', -16.75,
+        'The cage joined to a positively charged pyridinium ring.',
+        'Its charge is spread over a flat aromatic ring instead of sitting on one nitrogen, a harder case for fixed-charge force fields. ' + S1],
+      cb7_s2_g2: ['CB7 Set 2 · guest 2', 'Dopamine', -6.31,
+        'The brain’s reward and movement neurotransmitter: a catechol ring (two OH groups) with an ethylamine arm.',
+        'A familiar biological molecule among the benchmarks, and the weakest Set 2 binder. ' + S2],
+      cb7_s2_g4: ['CB7 Set 2 · guest 4', 'o-Phenylenediamine', -6.68,
+        'A benzene ring with two amines on neighbouring carbons (ortho).',
+        'One of three isomers with identical atoms (8 heavy atoms each). The null model L0 cannot tell them apart. Only shape-aware methods can.'],
+      cb7_s2_g5: ['CB7 Set 2 · guest 5', 'm-Phenylenediamine', -6.69,
+        'The same two amines, one carbon further apart (meta).',
+        'Binds exactly like the ortho isomer. Any method that separates o- and m- by more than the noise floor is fitting noise.'],
+      cb7_s2_g8: ['CB7 Set 2 · guest 8', 'p-Phenylenediamine', -8.60,
+        'The two amines on opposite corners of the ring (para), so one can face each rim of CB7.',
+        'The para isomer binds about 2 kcal/mol more tightly than the other two: a 25-fold difference from moving one atom. A sharp test of shape.'],
+      cb7_s2_g7: ['CB7 Set 2 · guest 7', '4-(Aminomethyl)pyridine', -7.56,
+        'A pyridine ring (one ring nitrogen) with an aminomethyl arm.',
+        'Swaps the benzene ring of the other Set 2 guests for pyridine, so the ring itself becomes polar. ' + S2],
+      cb7_s2_g9: ['CB7 Set 2 · guest 9', 'p-Toluidine', -9.43,
+        'A benzene ring with an amine on one end and a methyl on the other.',
+        'Replacing one amine of p-phenylenediamine with a methyl makes it bind 0.8 kcal/mol tighter: a greasy end is welcome in the cavity.'],
+      cb7_s2_g20: ['CB7 Set 2 · guest 20', 'p-Xylylenediamine', -12.62,
+        'A benzene ring with a CH₂NH₃⁺ arm on each end, long enough to reach both rims at once.',
+        'The tightest Set 2 binder, closing the gap to Set 1. It checks that methods reward a charge at each portal.'],
+      t4l: ['T4L L99A · the host', 'T4 lysozyme L99A', null,
+        'An enzyme from a bacteriophage, 164 amino acids. Replacing leucine 99 with alanine left an empty oily pocket the size of a benzene ring, deep inside the protein.',
+        'A real protein, but a simple one: no charges in the pocket and no protonation guesswork. Each ligand below is shown in the crystal structure it was solved in.'],
+      t4l_benzene: ['T4L L99A · PDB 181L', 'Benzene', -5.19,
+        'The simplest aromatic ring, six carbons.',
+        'The founding ligand of this pocket (Eriksson 1992, Morton 1995) and the field’s first test of absolute binding free energies.'],
+      t4l_toluene: ['T4L L99A · pose from 4W53', 'Toluene', -5.52,
+        'Benzene with one methyl group.',
+        'The first step of the size series. 4W53 is not on the protein background of the measurements, so its toluene pose was moved into the 181L receptor.'],
+      t4l_ethylbenzene: ['T4L L99A · PDB 1NHB', 'Ethylbenzene', -5.76,
+        'Benzene with an ethyl chain.',
+        'Middle of the series. Each added CH₂ adds 0.15 to 0.8 kcal/mol, small steps that test whether a method can rank within a 2 kcal/mol window.'],
+      t4l_propylbenzene: ['T4L L99A · pose from 4W55', 'Propylbenzene', -6.55,
+        'Benzene with a three-carbon chain.',
+        'Big enough that the pocket must open. Its pose from 4W55 was moved into 186L, the receptor solved with butylbenzene, where helix F has already moved.'],
+      t4l_butylbenzene: ['T4L L99A · PDB 186L', 'Butylbenzene', -6.70,
+        'Benzene with a four-carbon chain, the largest ligand here.',
+        'Helix F moves aside to fit it. Methods that keep the protein rigid (L1) cannot see that cost or that space.'],
+      t4l_p_xylene: ['T4L L99A · PDB 187L', 'p-Xylene', -4.67,
+        'Benzene with two methyls on opposite corners.',
+        'Same heavy-atom count as ethylbenzene, yet the weakest binder: valine 111 has to rotate to make room. A clear case where size alone predicts wrong.'],
+      t4l_benzofuran: ['T4L L99A · PDB 182L', 'Benzofuran', -5.46,
+        'A benzene ring fused to a furan ring, which contains one oxygen.',
+        'The only ligand with a heteroatom, a small polar spot in an otherwise greasy pocket.'],
+    };
+    const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.4.2/3Dmol-min.js';
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = id => document.getElementById(id);
+    const view = $('castView'), msg = $('castMsg');
+    let data = null, viewer = null, cur = 'cb7_s1_g23', alone = false, spin = !reduce;
+    const tok = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const heavy = atoms => atoms.filter(a => a[0] !== 'H').length;
+    const xyz = atoms => atoms.length + '\n\n' + atoms.map(a => `${a[0]} ${a[1]} ${a[2]} ${a[3]}`).join('\n');
+    function pdb(res){
+      const out = []; let n = 0;
+      for (const [rn, ri, ats] of res) for (const [nm, x, y, z] of ats){
+        n++;
+        const name = nm.length < 4 ? ' ' + nm.padEnd(3) : nm;
+        out.push('ATOM  ' + String(n).padStart(5) + ' ' + name + ' ' + rn.padStart(3) + ' A' + String(ri).padStart(4) + '    ' +
+          x.toFixed(3).padStart(8) + y.toFixed(3).padStart(8) + z.toFixed(3).padStart(8) + '  1.00  0.00          ' + nm[0].padStart(2));
+      }
+      return out.join('\n') + '\nEND\n';
+    }
+    function scheme(carbon){ return {prop: 'elem', map: {C: carbon, N: tok('--castN'), O: tok('--bad'), H: tok('--ink3'), S: tok('--warn')}}; }
+
+    function card(id){
+      const [kind, name, dg, what, why] = INFO[id];
+      $('castKind').textContent = kind; $('castName').textContent = name;
+      $('castWhat').innerHTML = '<b>What it is.</b> ' + what; $('castWhy').innerHTML = '<b>Why it is here.</b> ' + why;
+      let meta = '';
+      if (data){
+        const mol = id.startsWith('cb7_') ? data.cb7.guests[id] : id.startsWith('t4l_') ? data.t4l[id].ligand : null;
+        if (mol) meta = `${heavy(mol)} heavy atoms · ${mol.length} atoms with hydrogens`;
+        else if (id === 'cb7') meta = `${data.cb7.host.length} atoms · binds the 15 guests on the left`;
+        else meta = '164 residues · binds the 7 ligands on the left';
+      }
+      $('castMeta').textContent = (dg === null ? '' : `measured ΔG ${dg.toFixed(2).replace('-', '−')} kcal/mol · `) + meta;
+      scale(id);
+    }
+
+    function scale(id){
+      const fam = id.startsWith('t4l') ? 't4l' : 'cb7';
+      const lo = fam === 'cb7' ? -19 : -7.5, hi = fam === 'cb7' ? -5 : -4;
+      const X = v => 20 + (v - lo) / (hi - lo) * 380;
+      const ticks = fam === 'cb7' ? [-18, -15, -12, -9, -6] : [-7, -6, -5, -4];
+      let s = `<line x1="20" y1="30" x2="400" y2="30" stroke="var(--rule2)"/>`;
+      s += ticks.map(t => `<line x1="${X(t)}" y1="27" x2="${X(t)}" y2="33" stroke="var(--ink3)"/><text x="${X(t)}" y="48" text-anchor="middle" font-size="10" fill="var(--ink3)">${String(t).replace('-', '−')}</text>`).join('');
+      s += `<text x="20" y="62" font-size="10" fill="var(--ink3)">tighter binding</text><text x="400" y="62" text-anchor="end" font-size="10" fill="var(--ink3)">weaker · ΔG kcal/mol</text>`;
+      const pts = Object.entries(INFO).filter(([k, v]) => k.startsWith(fam + '_') && v[2] !== null);
+      for (const [k, v] of pts){
+        if (k === id) continue;
+        s += `<circle cx="${X(v[2]).toFixed(1)}" cy="30" r="4" fill="var(--ink3)" opacity=".55"/>`;
+      }
+      const me = INFO[id];
+      if (me[2] !== null){
+        const x = X(me[2]);
+        s += `<circle cx="${x.toFixed(1)}" cy="30" r="6.5" fill="var(--br)" stroke="var(--panel)" stroke-width="2"/>`;
+        s += `<text x="${Math.min(380, Math.max(40, x)).toFixed(1)}" y="16" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">${me[1]}</text>`;
+      } else {
+        s += `<text x="210" y="16" text-anchor="middle" font-size="11" fill="var(--ink2)">${pts.length} measured binders, by ΔG</text>`;
+      }
+      $('castScale').innerHTML = s;
+    }
+
+    function draw(){
+      if (!viewer || !data) return;
+      viewer.removeAllModels(); viewer.removeAllShapes();
+      viewer.setBackgroundColor(tok('--panel'), 1);
+      const hostC = tok('--A'), ligC = tok('--castC');
+      const ballStick = {stick: {radius: 0.2, colorscheme: scheme(ligC)}, sphere: {scale: 0.33, colorscheme: scheme(ligC)}};
+      let focus = null;
+      if (cur === 'cb7' || cur.startsWith('cb7_')){
+        if (!alone || cur === 'cb7'){
+          const h = viewer.addModel(xyz(data.cb7.host), 'xyz');
+          h.setStyle({}, {stick: {radius: 0.09, colorscheme: scheme(hostC), opacity: 0.85}});
+          h.setStyle({elem: 'H'}, {});  // host hydrogens hidden so the guest stands out
+          h.setStyle({elem: 'O'}, {stick: {radius: 0.09, colorscheme: scheme(hostC)}, sphere: {scale: 0.22, color: tok('--bad')}});
+          if (cur === 'cb7') focus = h;
+        }
+        if (cur !== 'cb7'){
+          const g = viewer.addModel(xyz(data.cb7.guests[cur]), 'xyz');
+          g.setStyle({}, ballStick); if (alone) focus = g;
+        }
+      } else {
+        const key = cur === 't4l' ? 't4l_benzene' : cur;
+        const t = data.t4l[key];
+        if (!alone || cur === 't4l'){
+          const p = viewer.addModel(pdb(t.protein), 'pdb');
+          p.setStyle({}, {cartoon: {color: hostC, opacity: 0.9, thickness: 0.35}});
+          p.setStyle({atom: ['N', 'C', 'O', 'CA'], invert: true}, {cartoon: {color: hostC, opacity: 0.9, thickness: 0.35}, stick: {radius: 0.1, colorscheme: scheme(tok('--ink3'))}});
+          focus = p;
+        }
+        if (cur !== 't4l'){
+          const g = viewer.addModel(xyz(t.ligand), 'xyz');
+          g.setStyle({}, {sphere: {scale: 0.85, colorscheme: scheme(ligC)}});  // space-filling, so the pocket's occupant is obvious
+          if (alone) focus = g;
+        }
+      }
+      viewer.zoomTo(focus ? {model: focus} : {});
+      // leave room for the spin: a turning molecule sweeps wider than its bounding box
+      viewer.zoom(alone ? 0.7 : cur.startsWith('t4l') ? 1.1 : 0.8);
+      viewer.spin(spin ? 'y' : false, 0.5);
+      viewer.render();
+      $('castHint').textContent = cur === 't4l' || cur === 'cb7' ? '' : alone ? 'host hidden' : 'host and molecule';
+    }
+
+    function select(id){
+      cur = id;
+      document.querySelectorAll('#castPick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+      $('castAlone').disabled = id === 'cb7' || id === 't4l';
+      card(id); draw();
+    }
+    document.querySelectorAll('#castPick button').forEach(b => b.addEventListener('click', () => select(b.dataset.id)));
+    $('castSpin').addEventListener('click', e => {
+      spin = !spin; e.currentTarget.setAttribute('aria-pressed', String(spin));
+      e.currentTarget.textContent = spin ? 'Spinning' : 'Spin paused';
+      if (viewer){ viewer.spin(spin ? 'y' : false, 0.5); viewer.render(); }
+    });
+    $('castAlone').addEventListener('click', e => {
+      alone = !alone; e.currentTarget.setAttribute('aria-pressed', String(alone)); draw();
+    });
+    $('castSpin').setAttribute('aria-pressed', String(spin));
+    $('castSpin').textContent = spin ? 'Spinning' : 'Spin paused';
+    // redraw in the new colours when the theme changes
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+    new MutationObserver(draw).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+
+    function fail(text){ msg.hidden = false; msg.textContent = text; }
+    function start(){
+      if (!window.$3Dmol){ fail('The 3D viewer could not load. The descriptions on the right still apply.'); return; }
+      fetch('branch-a.structures.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+        data = d; msg.hidden = true;
+        viewer = $3Dmol.createViewer($('castGL'), {backgroundColor: tok('--panel'), antialias: true});
+        select(cur);
+        new ResizeObserver(() => { viewer.resize(); viewer.render(); }).observe(view);
+      }).catch(() => fail('The structure file (branch-a.structures.json) did not load. Open the published page to see the 3D models.'));
+    }
+    card(cur);
+    const s = document.createElement('script');
+    s.src = LIB; s.onload = start; s.onerror = () => fail('The 3D viewer could not load. The descriptions on the right still apply.');
+    document.head.appendChild(s);
+  })();
+  </script>
+  <p class="note">Coordinates: <span class="mono">systems/{cb7,t4l}/prepared/*/complex.pdb.gz</span>, water and ions removed. CB7 complexes are superimposed on one host (fit RMSD ≤ 0.9 Å), so every guest sits in the same ring. T4L shows each ligand's own receptor: backbone as a ribbon, side chains within 8 Å of the ligand as sticks. Measured ΔG from <span class="mono">data/experimental/</span>. Drawn with 3Dmol.js.</p>
+</section>
+
 <section>
-  <div class="sechead"><span class="eyebrow">1 · The physics you need</span><h2>Binding affinity is a free energy</h2></div>
+  <div class="sechead"><span class="eyebrow">2 · The physics you need</span><h2>Binding affinity is a free energy</h2></div>
   <div class="two">
     <div>
       <p>A molecule (the <em>ligand</em>, or <em>guest</em>) and its partner (the <em>receptor</em>, or <em>host</em>) keep colliding, binding and unbinding. At equilibrium some fraction is bound. The measured quantity is the dissociation constant <span class="mono">K<sub>d</sub></span>, the concentration at which half the receptors are occupied. A smaller K<sub>d</sub> means a tighter binder.</p>
@@ -57,7 +365,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">2 · The molecules and why these ones</span><h2>A toy system to debug on, then the classic benchmark</h2>
+  <div class="sechead"><span class="eyebrow">3 · The molecules and why these ones</span><h2>A toy system to debug on, then the classic benchmark</h2>
   <p>Both targets were picked because the measured values are trusted, the systems are small enough for a 6 GB laptop GPU, and twenty years of published work give a baseline to compare against.</p></div>
   <div class="mols">
     <article class="mol">
@@ -106,7 +414,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">3 · Hypotheses</span><h2>What the branch expects, and what would prove it wrong</h2>
+  <div class="sechead"><span class="eyebrow">4 · Hypotheses</span><h2>What the branch expects, and what would prove it wrong</h2>
   <p>Each hypothesis comes from an open question in the branch's intent file. The status line gives the evidence so far. With 7 to 15 molecules, every confidence interval is wide.</p></div>
   <div class="hyps">
     <div class="hyp"><span class="n">H1</span><div>
@@ -133,7 +441,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">4 · How the methods evolved</span><h2>From lock and key to alchemy on a GPU</h2>
+  <div class="sechead"><span class="eyebrow">5 · How the methods evolved</span><h2>From lock and key to alchemy on a GPU</h2>
   <p>The ladder is roughly the history of the field, run backwards in cost. The statistical mechanics behind L3 is older than docking. It only became practical when computers caught up.</p></div>
   <ol class="tl">
     <li class="era"><span class="y">1894</span><span class="dot"></span><div class="t"><b>Lock and key</b><p>Emil Fischer proposes that an enzyme and its substrate fit like a key in a lock: shape decides binding. Docking still runs on this idea.</p></div></li>
@@ -157,7 +465,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">5 · The ladder, level by level</span><h2>What each method actually does to the molecules</h2>
+  <div class="sechead"><span class="eyebrow">6 · The ladder, level by level</span><h2>What each method actually does to the molecules</h2>
   <p>Pick a level to see the mechanism, what it keeps and what it throws away. The table below the explorer shows which pieces of physics each level includes. “Step through” goes up the ladder in order.</p></div>
   <div class="lx" id="lxA">
     <div class="bar" role="tablist" aria-label="Ladder level">
@@ -288,7 +596,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">6 · Where it stands</span><h2>Results so far, and the pages that explain them</h2></div>
+  <div class="sechead"><span class="eyebrow">7 · Where it stands</span><h2>Results so far, and the pages that explain them</h2></div>
   <div class="res">
     <div><span class="eyebrow">CB7, ranking</span><span class="big">L1 ρ 0.53</span><p>Docking ranks best, at 13 s per guest. MM/GBSA falls to 0.28 at about 100× the cost.</p></div>
     <div><span class="eyebrow">T4L, ranking</span><span class="big">L2 ρ 0.75</span><p>Still rising at L2. The range is only 2 kcal/mol, so the intervals are very wide.</p></div>
@@ -298,7 +606,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">7 · Explaining it to a non-biologist</span><h2>Analogies that hold up</h2></div>
+  <div class="sechead"><span class="eyebrow">8 · Explaining it to a non-biologist</span><h2>Analogies that hold up</h2></div>
   <div class="ana">
     <div><b>L0 · Judge the key by its weight</b><p>Heavier keys often fit bigger locks. That works more often than you would hope, and says nothing about why.</p></div>
     <div><b>L1 · One photograph</b><p>Push the key into a photo of the lock and score how well the outlines match. Fast, and blind to the lock's moving parts.</p></div>
@@ -312,7 +620,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">8 · Glossary</span><h2>Terms used on this page</h2></div>
+  <div class="sechead"><span class="eyebrow">9 · Glossary</span><h2>Terms used on this page</h2></div>
   <dl class="gl">
     <dt>Ligand, guest</dt><dd>The small molecule that binds. “Guest” is used for synthetic hosts such as CB7.</dd>
     <dt>Receptor, host</dt><dd>The bigger partner with the pocket.</dd>
