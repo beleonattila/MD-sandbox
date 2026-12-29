@@ -57,10 +57,17 @@ Spearman rho with bootstrap 95 % CI; RMSE in kcal/mol; cost is median wall clock
 | cost per ligand | ~0 s | 13–19 s | 23–25 min |
 
 - **Flattening point (provisional, L0–L2 only):** on CB7, ranking rises from L0 to L1 and
-  falls at L2, so the curve flattens at L1; on T4L L99A it keeps rising to L2. No level
-  beats the null outside its 95 % CI on any series — with 7–15 ligands the intervals are
-  too wide to separate methods. This is the measured answer to the first open question
+  falls at L2, so the curve flattens at L1; on T4L L99A it keeps rising to L2. The paired
+  difference from the null (same resampled ligands, 95 % CI) includes zero for every method:
+  on CB7, Δρ = +0.44 [−0.43, 1.23] for Vina, +0.20 [−0.50, 0.80] for MM/GBSA and +0.42
+  [−0.27, 1.00] with the entropy term; on T4L, +0.14 [−0.59, 0.89] for Vina and +0.39
+  [−0.26, 1.29] for MM/GBSA. This is the measured answer to the first open question
   for these sets, not a general one.
+- **What these sets can show (2026-12-29, `scripts/ranking_power.py`).** Simulating a method
+  as truth plus Gaussian error: on CB7 (n = 15, range 12.2 kcal/mol) one with 2 kcal/mol
+  error beats the null on ρ in 99 % of trials, one with 3 kcal/mol in 81 %. On T4L (n = 7,
+  range 2.0 kcal/mol) even a perfect ranking never does. T4L L3 can test absolute accuracy,
+  not whether rigour improves ranking.
 - **MM/GBSA absolute values are meaningless here** (no entropy term): CB7 overbinds by
   ~30 kcal/mol, T4L by ~18. Only its ranking is compared. Worst CB7 case: g17
   (adamantane-1,3-diamine), −82.6 vs −11.3.
@@ -109,10 +116,8 @@ Spearman rho with bootstrap 95 % CI; RMSE in kcal/mol; cost is median wall clock
   now runs on the CPU (`engines/abfe.py`). Scorer bootstraps are seeded per set of
   systems, so a CI no longer moves when unrelated rows are added, and methods on the same
   ligands are resampled identically; the CB7 and T4L CIs above are from that scorer.
-- **Open before the L3 campaign is scored:** `cb7_s1_g23` has two L3 rows (the 24-state
-  pilot and the converged 30-state run) with the same level and method, and the scorer
-  averages rows per system. Whether to exclude the pilot by config hash, give it its own
-  method name, or keep the average is a decision about superseded rows, so it is left open.
+- **Two L3 rows for `cb7_s1_g23` (settled 2026-12-29).** The 24-state pilot is now method
+  `abfe_hrex_mbar_pilot`; only the converged 30-state run counts as `abfe_hrex_mbar`.
 
 ## Open questions
 

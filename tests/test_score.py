@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from mdbench.score import score_frame
+from mdbench.score import paired_vs_null, score_frame
 
 
 def _rows(method: str, preds, refs, systems):
@@ -38,3 +38,23 @@ def test_methods_on_the_same_systems_are_resampled_identically():
     ref = [-4.0, -5.0, -6.0, -7.0, -8.0, -9.0]
     df = pd.DataFrame(_rows("m_a", ref, ref, systems) + _rows("m_b", ref, ref, systems))
     assert _ci(df, "m_a") == _ci(df, "m_b")
+
+
+def test_paired_difference_from_null():
+    systems = [f"s{i}" for i in range(12)]
+    ref = np.linspace(-12.0, -4.0, 12)
+    worst = pd.DataFrame(_rows("null", -ref, ref, systems) + _rows("good", ref, ref, systems))
+    d = paired_vs_null(worst, "good", "null", n_boot=200)
+    assert d["d_spearman"] == 2.0 and d["d_spearman_lo"] > 1.9
+    assert d["d_pairwise"] == 1.0
+    same = pd.DataFrame(_rows("null", ref, ref, systems) + _rows("twin", ref, ref, systems))
+    d = paired_vs_null(same, "twin", "null", n_boot=200)
+    assert d["d_spearman_lo"] == d["d_spearman_hi"] == 0.0
+
+
+def test_paired_difference_uses_shared_systems_only():
+    systems = [f"s{i}" for i in range(6)]
+    ref = np.arange(6.0)
+    df = pd.DataFrame(_rows("null", ref, ref, systems) + _rows("m", [5.0], [0.0], ["s0"]))
+    assert np.isnan(paired_vs_null(df, "m", "null", n_boot=20)["d_spearman"])
+    assert np.isnan(paired_vs_null(df, "absent", "null", n_boot=20)["d_spearman_lo"])

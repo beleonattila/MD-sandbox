@@ -88,7 +88,7 @@ def score_a(df: Any, n_boot: int = 1000, seed: int = 0) -> Any:
     """Per (series, level, method): ranking and error metrics with CIs, null alongside."""
     import pandas as pd
 
-    from mdbench.score import score_frame
+    from mdbench.score import paired_vs_null, score_frame
 
     d = df[df["reference"].notna()].copy()
     if d.empty:
@@ -108,6 +108,13 @@ def score_a(df: Any, n_boot: int = 1000, seed: int = 0) -> Any:
         null = sc[sc["method"] == NULL_METHOD]
         for k in ("spearman", "pairwise", "rmse"):
             sc[f"null_{k}"] = float(null[k].iloc[0]) if len(null) else float("nan")
+        paired = [
+            {} if m == NULL_METHOD else paired_vs_null(sub, m, NULL_METHOD, n_boot, seed)
+            for m in sc["method"]
+        ]
+        for k in ("d_spearman", "d_pairwise"):
+            for col in (k, f"{k}_lo", f"{k}_hi"):
+                sc[col] = [p.get(col, float("nan")) for p in paired]
         out.append(sc)
     return pd.concat(out, ignore_index=True)
 

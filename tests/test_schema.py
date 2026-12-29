@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
@@ -12,6 +13,8 @@ from mdbench.schema import COLUMNS, SCHEMA, SchemaError, append_rows, read_resul
 def _row(**kw):
     row = {
         "system": "ala2",
+        "observable": "population",
+        "units": "dimensionless",
         "branch": "c",
         "level": "L0",
         "method": "null",
@@ -31,8 +34,9 @@ def _row(**kw):
 
 def test_columns_exact():
     assert COLUMNS == (
-        "system", "branch", "level", "method", "replicate", "prediction", "uncertainty",
-        "reference", "reference_source", "wall_clock_s", "gpu", "code_version", "config_hash",
+        "system", "observable", "units", "branch", "level", "method", "replicate",
+        "prediction", "uncertainty", "reference", "reference_source", "wall_clock_s",
+        "gpu", "code_version", "config_hash",
     )  # fmt: skip
 
 
@@ -108,3 +112,30 @@ def test_concurrent_appends_lose_nothing(tmp_path: Path):
         pool.map(_append_one, [(str(tmp_path), i) for i in range(24)])
     t = read_results("c", tmp_path)
     assert sorted(t.column("replicate").to_pylist()) == list(range(24))
+
+
+def test_file_from_before_observable_and_units_is_upgraded(isolated_results: Path):
+    """Old files read with the two new columns, every old value intact, and take new rows."""
+    old = [_row(system="ala2.dG.alphaR"), _row(system="adk_apo_dG_closed_open")]
+    legacy = SCHEMA.empty_table().drop_columns(["observable", "units"]).schema
+    table = pa.Table.from_pylist(old, schema=legacy)
+    isolated_results.mkdir(parents=True, exist_ok=True)
+    pq.write_table(table, isolated_results / "c.parquet")
+    new = read_results("c")
+    assert new.select(legacy.names).equals(table)
+    assert new.column("observable").to_pylist() == [
+        "free_energy_difference",
+        "minimised_energy_difference",
+    ]
+    assert new.column("units").to_pylist() == ["kcal/mol", "kJ/mol"]
+    append_rows("c", [_row(replicate=1)])
+    assert pq.read_table(isolated_results / "c.parquet").schema.names == list(COLUMNS)
+
+
+def test_unknown_observable_is_refused(isolated_results: Path):
+    legacy = SCHEMA.empty_table().drop_columns(["observable", "units"]).schema
+    isolated_results.mkdir(parents=True, exist_ok=True)
+    table = pa.Table.from_pylist([_row(system="mystery")], schema=legacy)
+    pq.write_table(table, isolated_results / "c.parquet")
+    with pytest.raises(SchemaError, match="no observable known"):
+        read_results("c")

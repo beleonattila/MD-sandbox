@@ -22,6 +22,7 @@ from typing import Any
 
 from mdbench import budget, get_code_version, progress
 from mdbench.config import config_hash, load_config, run_dir, write_resolved
+from mdbench.observables import lookup
 from mdbench.registry import get_runner, is_pausable, registered
 from mdbench.schema import SchemaError, append_rows
 
@@ -53,6 +54,9 @@ def complete_row(
     out.setdefault("wall_clock_s", elapsed_s)
     out.setdefault("reference", None)
     out.setdefault("reference_source", None)
+    if known := lookup(out["branch"], out["level"], out["system"]):
+        out.setdefault("observable", known[0])
+        out.setdefault("units", known[1])
     return out
 
 

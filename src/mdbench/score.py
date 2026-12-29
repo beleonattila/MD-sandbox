@@ -54,6 +54,38 @@ def _metrics(pred: np.ndarray, ref: np.ndarray) -> dict[str, float]:
     return out
 
 
+def paired_vs_null(
+    df: pd.DataFrame, method: str, null: str, n_boot: int = 1000, seed: int = 0
+) -> dict[str, float]:
+    """Ranking of ``method`` minus ranking of ``null``, with a paired-bootstrap 95% CI.
+
+    Both are scored on the same resampled systems (only systems that have both), so the CI
+    is that of the difference. Two separate CIs that overlap do not answer this question.
+    """
+    out: dict[str, float] = {}
+    ref = df.groupby("system")["reference"].first()
+    pred = df.pivot_table(index="system", columns="method", values="prediction", aggfunc="mean")
+    both = method in pred and null in pred
+    pred = pred[[method, null]].dropna() if both else pred.iloc[:0]
+    y = ref.reindex(pred.index).to_numpy(float)
+    n = len(pred)
+    key = zlib.crc32(("paired|" + "|".join(map(str, pred.index))).encode())
+    rng = np.random.default_rng([seed, key])
+    draws = [np.arange(n)] + [rng.integers(0, n, n) for _ in range(n_boot if n >= 3 else 0)]
+    diffs: dict[str, list[float]] = {"spearman": [], "pairwise": []}
+    for idx in draws:
+        m, z = (_metrics(pred[c].to_numpy(float)[idx], y[idx]) if n else {} for c in (method, null))
+        for k, v in diffs.items():
+            v.append(m.get(k, np.nan) - z.get(k, np.nan))
+    for k, v in diffs.items():
+        boot = np.asarray(v[1:], float)
+        boot = boot[np.isfinite(boot)]
+        out[f"d_{k}"] = v[0]
+        for tag, q in (("lo", 2.5), ("hi", 97.5)):
+            out[f"d_{k}_{tag}"] = float(np.percentile(boot, q)) if boot.size else float("nan")
+    return out
+
+
 def score_frame(df: pd.DataFrame, n_boot: int = 1000, seed: int = 0) -> pd.DataFrame:
     """Score a results DataFrame; one output row per group with point values and 95% CIs."""
     df = df[df["reference"].notna()]
@@ -112,4 +144,4 @@ def score_branch(
     return scores, path
 
 
-__all__ = ["pairwise_accuracy", "score_branch", "score_frame"]
+__all__ = ["paired_vs_null", "pairwise_accuracy", "score_branch", "score_frame"]

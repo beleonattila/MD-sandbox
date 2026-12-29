@@ -412,6 +412,7 @@ def l2_mmgbsa_ie(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
 
 
 @register(branch="a", system="cb7", level="L3", method="abfe_hrex_mbar", pausable=True)
+@register(branch="a", system="cb7", level="L3", method="abfe_hrex_mbar_pilot", pausable=True)
 @register(branch="a", system="t4l", level="L3", method="abfe_hrex_mbar", pausable=True)
 def l3_abfe(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """Absolute binding free energy per guest (complex and solvent legs, MBAR)."""

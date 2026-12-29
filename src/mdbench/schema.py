@@ -2,8 +2,11 @@
 
 One tidy row per calculation. Columns, in order::
 
-    system, branch, level, method, replicate, prediction, uncertainty, reference,
-    reference_source, wall_clock_s, gpu, code_version, config_hash
+    system, observable, units, branch, level, method, replicate, prediction, uncertainty,
+    reference, reference_source, wall_clock_s, gpu, code_version, config_hash
+
+``observable`` and ``units`` were added 2026-12-29 (``mdbench.observables``). Files written
+before that are upgraded in memory when read, and on disk at the next append.
 
 ``reference`` and ``reference_source`` may be null (unverified ground truth must stay
 null rather than be guessed). Every other column is required, and ``uncertainty`` must be
@@ -24,10 +27,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from mdbench import REPO_ROOT
+from mdbench.observables import lookup
 
 SCHEMA: pa.Schema = pa.schema(
     [
         pa.field("system", pa.string(), nullable=False),
+        pa.field("observable", pa.string(), nullable=False),
+        pa.field("units", pa.string(), nullable=False),
         pa.field("branch", pa.string(), nullable=False),
         pa.field("level", pa.string(), nullable=False),
         pa.field("method", pa.string(), nullable=False),
@@ -44,6 +50,8 @@ SCHEMA: pa.Schema = pa.schema(
 )
 
 COLUMNS: tuple[str, ...] = tuple(SCHEMA.names)
+_ADDED: tuple[str, ...] = ("observable", "units")
+_LEGACY_COLUMNS: tuple[str, ...] = tuple(c for c in COLUMNS if c not in _ADDED)
 NULLABLE: frozenset[str] = frozenset(f.name for f in SCHEMA if f.nullable)
 
 _LEVEL_RE = re.compile(r"^L[0-4]$")
@@ -121,7 +129,8 @@ def validate_row(row: Mapping[str, Any], branch: str) -> dict[str, Any]:
     if isinstance(out["replicate"], bool) or int(out["replicate"]) != out["replicate"]:
         raise SchemaError(f"replicate must be an integer, got {out['replicate']!r}")
     out["replicate"] = int(out["replicate"])
-    for col in ("system", "branch", "level", "method", "gpu", "code_version", "config_hash"):
+    text = set(COLUMNS) - {"replicate", "prediction", "uncertainty", "wall_clock_s", *NULLABLE}
+    for col in sorted(text):
         if not isinstance(out[col], str) or not out[col]:
             raise SchemaError(f"column {col!r} must be a non-empty string, got {out[col]!r}")
     return out
@@ -133,12 +142,28 @@ def rows_to_table(rows: Iterable[Mapping[str, Any]], branch: str) -> pa.Table:
     return pa.Table.from_pylist(clean, schema=SCHEMA)
 
 
+def _upgrade(table: pa.Table, path: Path) -> pa.Table:
+    """Add ``observable`` and ``units`` to a table written before those columns existed."""
+    keys = zip(*(table.column(c).to_pylist() for c in ("branch", "level", "system")), strict=True)
+    found = []
+    for key in keys:
+        hit = lookup(*key)
+        if hit is None:
+            raise SchemaError(f"{path}: no observable known for {key} (mdbench.observables)")
+        found.append(hit)
+    for i, name in enumerate(_ADDED):
+        table = table.append_column(name, pa.array([f[i] for f in found], pa.string()))
+    return table.select(list(COLUMNS))
+
+
 def read_results(branch: str, directory: Path | None = None) -> pa.Table:
     """Read ``results/<branch>.parquet``; an empty table if it does not exist."""
     path = results_path(branch, directory)
     if not path.exists():
         return SCHEMA.empty_table()
     table = pq.read_table(path)
+    if table.schema.names == list(_LEGACY_COLUMNS):
+        table = _upgrade(table, path)
     if table.schema.names != list(COLUMNS):
         raise SchemaError(f"{path} has columns {table.schema.names}, expected {list(COLUMNS)}")
     return table.cast(SCHEMA)

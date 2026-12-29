@@ -88,7 +88,8 @@ closed.
 
 Branch A is in progress: CB7 host–guest (15 guests) and T4 lysozyme L99A (7
 ligands) have run through L0–L2 (heavy-atom null, Vina, MM/GBSA) and are scored
-against experiment; none of these levels beats the null outside its 95 % CI. At L3 only
+against experiment; for none of these levels does the paired 95 % CI of
+the ranking gain over the null exclude zero. At L3 only
 one CB7 guest, amantadine, has run: the ABFE pilot did not converge, and a rerun with a
 denser electrostatics schedule did, giving −20.6 ± 0.6 kcal/mol against −17.19 measured.
 The remaining L3 campaigns are configured but not started.
