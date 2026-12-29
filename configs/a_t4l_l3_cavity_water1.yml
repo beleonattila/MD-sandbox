@@ -1,0 +1,33 @@
+# Question 3 (cavity water), L3: free energy of adding water 1 to the empty L99A cavity. The
+# N-th water is decoupled in the cavity (the other N-1 stay) and in bulk; a flat-bottom sphere
+# defines "in the cavity" and is on in every state (src/mdbench/engines/cavity_water.py).
+#   RUN ~/.local/bin/micromamba run -r ~/micromamba -n mdbench-fe make run CONFIG=configs/a_t4l_l3_cavity_water<N>.yml
+# Cost (extrapolated, not measured): the T4L ABFE smoke test took ~24 s per iteration with 30
+# states, so ~13 s with 16; 1100 iterations ~ 4 h, plus ~0.5 h for the bulk leg = ~4.5 h.
+# VRAM ~0.6 GB (measured for the 30-state T4L complex leg).
+extends: a_t4l_base.yml
+level: L3
+method: cavity_water_abfe
+
+cavity:
+  source_ligand: t4l_benzene
+  n_waters: 1
+  radius_nm: 0.5
+  wall_kj_mol_nm2: 5000.0            # soft edge sqrt(kT/k) = 0.022 nm
+
+abfe:
+  coalchemical_ions: false           # water is neutral
+  softcore_alpha: 0.5
+  seed: 4301
+  pre_equilibration_steps: 50000
+  steps_per_iteration: 500
+  reassign_velocities: true
+  minimize_max_iterations: 1000
+  equilibration_iterations: 100
+  checkpoint_interval: 50            # coordinates kept every 50 iterations: water counts, density
+  n_iterations: {cavity: 1000, solvent: 1000}
+  schedule:
+    cavity: &path
+      lambda_electrostatics: [1.0, 0.8, 0.6, 0.4, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+      lambda_sterics:        [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.0]
+    solvent: *path

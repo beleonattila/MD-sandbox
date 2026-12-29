@@ -1,0 +1,26 @@
+# Question 3 (cavity water), L2: does the EMPTY L99A cavity stay dry, and does it empty if it
+# starts wet? Benzene is deleted from the prepared 181L complex; starts with 0, 1 and 4 waters.
+#   RUN make run CONFIG=configs/a_t4l_l2_cavity_apo.yml          (mdbench-md, pausable)
+# Cost: 3 starts x 3 replicates x (0.1 ns eq + 3 ns) = 28 ns, ~3.5 h at the ~194 ns/day measured
+# for the T4L complexes (2026-10-18). VRAM ~0.5 GB (estimate). Storage: protein + water oxygens.
+# Reading it: entries, exits and agreement between starts. If the starts disagree, the MD is
+# too short to give an equilibrium answer and only the L3 water runs can.
+extends: a_t4l_base.yml
+level: L2
+method: cavity_occupancy_md
+
+cavity:
+  source_ligand: t4l_benzene
+  keep_ligand: false
+  radius_nm: 0.5                     # sphere on the pocket C-alpha centroid; the 7 ligands reach 0.39-0.49
+  starts: [0, 1, 4]                  # 4: the filling reported under pressure (Collins 2005, abstract)
+  seeds: [3301, 3302, 3303]
+  discard_ps: 500.0
+  n_blocks: 5
+
+md:
+  equilibration_steps: 50000
+  n_steps: 1500000                   # 3 ns
+  traj_interval_steps: 5000          # 10 ps/frame
+  log_interval_steps: 50000
+  checkpoint_interval_steps: 250000

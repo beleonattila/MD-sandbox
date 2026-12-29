@@ -1,0 +1,16 @@
+# Question 3 (cavity water), L3: combine waters 1-4 into the dry probability of the empty cavity
+# and the shift -kT ln(p_dry) it adds to every ligand's binding free energy. No MD, seconds, CPU.
+#   RUN make run CONFIG=configs/a_t4l_l3_cavity_shift.yml        (after water1..water4)
+extends: a_t4l_base.yml
+level: L3
+method: cavity_water_shift
+
+pool:
+  source_configs:
+    - configs/a_t4l_l3_cavity_water1.yml
+    - configs/a_t4l_l3_cavity_water2.yml
+    - configs/a_t4l_l3_cavity_water3.yml
+    - configs/a_t4l_l3_cavity_water4.yml
+  n_draws: 20000
+  seed: 4400
+  max_last_p: 0.05                   # above this, N = 4 is not the end of the series: add water 5
