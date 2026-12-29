@@ -24,6 +24,8 @@ None of the open questions may be acted on until the user answers it.
 | 2026-11-13 | A | ABFE resume was broken: `RestraintState` was a function-local class, so openmmtools could not unpickle a stored complex leg. It is now a module attribute (`engines/abfe.py`). | A paused complex leg could not be reloaded. No committed result is affected: those legs ran straight through. |
 | 2026-11-28 | all | A scheduler replaces the fixed nightly queue (`docs/SCHEDULER.md`): Slurm-like CLI, per-job CPU threads / GPU share (NVIDIA MPS) / memory cap, dependencies, a knapsack DP for session budgets, `progress.json` and `mdbench watch`. `nightly` stays until the scheduler has run real work. | The user wants to run simulations on part of the laptop while using it, and to stop and continue at any time. |
 | 2026-11-28 | all | `append_rows` now holds a file lock around its read-modify-write. Without it, two runs finishing at the same moment lost a row (reproduced: 24 concurrent appends kept 20). | Concurrent jobs make it likely. It could already happen with two `make run` at once; no row is missing: the committed counts (a 90, b 34, c 45) match `docs/RUNBOOK.md`. |
+| 2026-12-29 | all | ABFE legs and umbrella windows can run as separate scheduler jobs with a combine step: `mdbench submit --split`, `mdbench run --part / --combine` (`docs/SCHEDULER.md`). Was open item 12. The one-job path is unchanged: re-analysing the stored amantadine ABFE and ala2 umbrella runs reproduces their rows. | Lets parts share the GPU. AdK windows are chained by default, so they gain nothing until `chain_starts` is off, which is a different calculation. |
+| 2026-12-29 | C | Fixed the AdK umbrella runner before its first use: it crashed when reading the first window's COLVAR, and the equilibration rows PLUMED prints before the clock reset would have been analysed. | No result is affected; the run has never been started. |
 
 Branch B and C decisions are recorded in their intent files and commit messages
 (24edc79, 4f52958, 756bbe0).
@@ -65,7 +67,3 @@ The same questions, with options and their consequences, are laid out in
     sum (today), report a full-machine equivalent (work ÷ full-speed throughput, flagged), or
     run benchmarked rows only on the `full` preset? Each session's allocation is recorded in
     `status.json` (`history`), so any choice can be applied later.
-12. **ABFE legs as separate tasks.** Running the complex and solvent legs (and umbrella
-    windows) as independent scheduler tasks would let them run side by side at partial GPU
-    shares. It changes `branch_a/ladder.py` and the umbrella runner; not started.
-

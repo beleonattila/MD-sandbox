@@ -6,6 +6,9 @@ chain through them, and checkpoints the chain every ``checkpoint_every`` steps. 
 resumed any number of times must give exactly the same number as one uninterrupted run.
 That is the resume-correctness check.
 
+Method ``split_steps`` is ``selftest.n_parts`` such chains, which can also run as separate
+parts (:mod:`mdbench.parts`); its number must not depend on how it was run either.
+
 It also records what it saw (CPU affinity, thread variables, GPU visibility, MPS limits)
 in ``seen.json``, can allocate memory to test the cap (``alloc_mb``), and can fail on
 purpose (``fail_at_step``). It refuses to run unless ``MDBENCH_RESULTS_DIR`` points away
@@ -18,11 +21,12 @@ import hashlib
 import json
 import os
 import time
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from mdbench import REPO_ROOT, budget, progress
-from mdbench.registry import register
+from mdbench.registry import PartSpec, register, register_parts
 
 
 def _guard() -> None:
@@ -98,3 +102,51 @@ def selftest(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
             "gpu": "none",
         }
     ]
+
+
+def _chain_part(cfg: dict[str, Any], run_dir: Path, part: str) -> float:
+    """One chain in ``<part>/``; read back if it is finished."""
+    d = run_dir / part
+    done = d / "result.json"
+    if done.exists():
+        return float(json.loads(done.read_text())["prediction"])
+    d.mkdir(parents=True, exist_ok=True)
+    row = selftest(dict(cfg, replicate=f"{cfg.get('replicate', 0)}.{part}"), d)[0]
+    done.write_text(json.dumps({"prediction": row["prediction"]}))
+    return float(row["prediction"])
+
+
+def _part_names(cfg: Mapping[str, Any]) -> list[str]:
+    return [f"p{i}" for i in range(int(cfg["selftest"]["n_parts"]))]
+
+
+@register(branch="z", system="selftest", level="L0", method="split_steps", pausable=True)
+def selftest_split(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
+    _guard()
+    names = _part_names(cfg)
+    total = 0.0
+    for i, name in enumerate(names):
+        progress.stage(name, i, len(names))
+        total += _chain_part(cfg, run_dir, name)
+    return [{"prediction": total, "uncertainty": 0.0, "gpu": "none"}]
+
+
+def _run_part(cfg: dict[str, Any], run_dir: Path, part: str) -> None:
+    _guard()
+    _chain_part(cfg, run_dir, part)
+
+
+def _part_needs(cfg: Mapping[str, Any], part: str) -> list[str]:
+    i = int(part[1:])
+    return [f"p{i - 1}"] if i and cfg["selftest"].get("chain", False) else []
+
+
+register_parts(
+    "z", "selftest", "L0", "split_steps",
+    PartSpec(
+        names=_part_names,
+        run=_run_part,
+        done=lambda cfg, rd, part: (rd / part / "result.json").exists(),
+        needs=_part_needs,
+    ),
+)  # fmt: skip

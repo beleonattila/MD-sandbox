@@ -5,6 +5,7 @@ Typical use::
 
     mdbench submit configs/x.yml --cpus 4c8t --gpu 100 --mem-leave 8G --start
     mdbench submit configs/y.yml --preset full --time 415m --start
+    mdbench submit configs/z.yml --split --cpus 4t --gpu 50 --start   # legs/windows as jobs
     mdbench queue                 # one line per job
     mdbench watch                 # live progress of running jobs (Ctrl-C leaves, job keeps going)
     mdbench stop 3                # pause job 3 at its next restart point
@@ -22,11 +23,13 @@ import sqlite3
 import subprocess
 import sys
 import time
+from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from mdbench import REPO_ROOT, progress
+from mdbench import REPO_ROOT, parts, progress
 from mdbench.sched import db
 from mdbench.sched.daemon import daemon_pid, is_done, pid_alive, read_status
 from mdbench.sched.planner import Item, estimate, plan
@@ -43,6 +46,7 @@ from mdbench.sched.resources import (
 )
 
 ASK_FIRST_MIN = 6 * 60  # CLAUDE.md rule 6
+COMBINE_EST_MIN = 10.0  # MBAR and bootstraps on the CPU; the planner needs some number
 
 
 # ------------------------------------------------------------------------- parsing
@@ -206,31 +210,57 @@ def cmd_submit(a: argparse.Namespace) -> int:
         db.job(con, d)  # raises if unknown
     rel = os.path.relpath(cfg_path, REPO_ROOT)
     name = a.name or cfg_path.stem
-    with db.tx(con):
+
+    def insert(request: Request, **cols: Any) -> int:
+        row = {
+            "name": name,
+            "config": rel,
+            "env": env,
+            "branch": cfg["branch"],
+            "key": "/".join(key),
+            "chash": chash,
+            "rundir": str(run_dir(cfg)),
+            "pausable": int(pausable),
+            "request": request.to_json(),
+            "priority": int(a.priority),
+            "after": after,
+            "est_min": a.est,
+            "state": "held" if a.hold else "pending",
+            "reason": "held at submit" if a.hold else "",
+            "submitted_utc": db.now_utc(),
+            "updated_utc": db.now_utc(),
+            **cols,
+        }
         cur = con.execute(
-            "INSERT INTO jobs (name, config, env, branch, key, chash, rundir, pausable, request, "
-            "priority, after, est_min, state, reason, submitted_utc, updated_utc) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (
-                name,
-                rel,
-                env,
-                cfg["branch"],
-                "/".join(key),
-                chash,
-                str(run_dir(cfg)),
-                int(pausable),
-                req.to_json(),
-                int(a.priority),
-                after,
-                a.est,
-                "held" if a.hold else "pending",
-                "held at submit" if a.hold else "",
-                db.now_utc(),
-                db.now_utc(),
-            ),
+            f"INSERT INTO jobs ({', '.join(row)}) VALUES ({','.join('?' * len(row))})",
+            tuple(row.values()),
         )
-    jid = int(cur.lastrowid)
+        return int(cur.lastrowid)
+
+    if a.split:
+        try:
+            with db.tx(con):
+                ids = _insert_split(cfg, run_dir(cfg), req, insert, name, after, a.est)
+        except parts.PartsError as err:
+            print(f"refused: {err}", file=sys.stderr)
+            return 2
+        print(f"{name}: {len(ids) - 1} part job(s) and a combine job  [{'/'.join(key)}, env {env}]")
+        for jid, label in ids:
+            print(f"  job {jid}: {label}")
+        print(f"  resources  each part: {req.describe()}")
+        print("  rows       appended by the combine job, once every part is done")
+        if len(ids) > 2 and req.mem_gb is None:
+            print(
+                "  note       --mem-leave gives one job all the memory that is left, so parts "
+                "run one at a time; use --mem to run them side by side"
+            )
+        if a.start:
+            _ensure_daemon(quiet=False)
+        elif daemon_pid() is None:
+            print("  scheduler  not running: `mdbench sched start` (or submit with --start)")
+        return 0
+    with db.tx(con):
+        jid = insert(req)
     j = db.job(con, jid)
     e = estimate(con, j)
     print(f"job {jid}: {name}  [{'/'.join(key)}, env {env}]")
@@ -259,6 +289,43 @@ def cmd_submit(a: argparse.Namespace) -> int:
     elif daemon_pid() is None:
         print("  scheduler  not running: `mdbench sched start` (or submit with --start)")
     return 0
+
+
+def _insert_split(
+    cfg: dict[str, Any],
+    rundir: Path,
+    req: Request,
+    insert: Callable[..., int],
+    name: str,
+    after: str,
+    est_min: float | None,
+) -> list[tuple[int, str]]:
+    """Queue one job per unfinished part, then the combine job that waits for all of them."""
+    needs = parts.spec_for(cfg).needs
+    todo = parts.missing(cfg, rundir)
+    ids: dict[str, int] = {}
+    out = []
+    for p in todo:
+        waits = [str(ids[n]) for n in needs(cfg, p) if n in ids]
+        ids[p] = insert(
+            req,
+            name=f"{p}:{name}",
+            part=p,
+            rundir=str(parts.part_dir(rundir, p)),
+            after=",".join([x for x in (after, *waits) if x]),
+            est_min=est_min / len(todo) if est_min else None,
+        )
+        out.append((ids[p], p + (f"  (after job {', '.join(waits)})" if waits else "")))
+    cpu_only = replace(req, gpu=0, vram_gb=None, time_limit_min=None, grace_min=0.0)
+    jid = insert(
+        cpu_only,
+        name=f"combine:{name}",
+        part=parts.COMBINE,
+        pausable=0,
+        after=",".join([x for x in (after, *map(str, ids.values())) if x]),
+        est_min=COMBINE_EST_MIN,
+    )
+    return [*out, (jid, "combine  (after all parts, no GPU)")]
 
 
 def _ensure_daemon(quiet: bool = True, extra: list[str] | None = None) -> int | None:
@@ -797,6 +864,12 @@ def add_parsers(sub: argparse._SubParsersAction) -> None:  # type: ignore[type-a
     s.add_argument("--name")
     s.add_argument("--hold", action="store_true", help="queue it held")
     s.add_argument("--start", action="store_true", help="start the scheduler if it is not running")
+    s.add_argument(
+        "--split",
+        action="store_true",
+        help="one job per part (ABFE leg, umbrella window) plus a combine job; resources are "
+        "per part, --est is the whole run (`mdbench parts CONFIG` lists the parts)",
+    )
 
     q = sub.add_parser("queue", help="list jobs")
     q.add_argument("--all", action="store_true")

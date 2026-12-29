@@ -33,7 +33,7 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
-from mdbench import progress
+from mdbench import parts, progress
 from mdbench.sched.resources import Request
 
 
@@ -54,6 +54,8 @@ def _status(rundir: Path) -> dict:
 
 def estimate(con: sqlite3.Connection, job: sqlite3.Row) -> Estimate:
     """Best available estimate of the minutes this job still needs at its requested share."""
+    if job["part"] == parts.COMBINE:  # minutes of analysis; its run dir's progress is the parts'
+        return Estimate(job["est_min"], job["est_min"], 0.0, "user")
     rundir = Path(job["rundir"])
     req = Request.from_json(job["request"])
     prog = progress.read(rundir)
@@ -78,8 +80,8 @@ def estimate(con: sqlite3.Connection, job: sqlite3.Row) -> Estimate:
         return Estimate(total * (1 - frac) * scale, total, frac, "measured")
     row = con.execute(
         "SELECT SUM(s.seconds) AS secs FROM sessions s JOIN jobs j ON s.job_id=j.id "
-        "WHERE j.chash=? AND j.state='done' AND j.id<>?",
-        (job["chash"], job["id"]),
+        "WHERE j.chash=? AND j.part=? AND j.state='done' AND j.id<>?",
+        (job["chash"], job["part"], job["id"]),
     ).fetchone()
     if row and row["secs"]:
         tot = float(row["secs"]) / 60.0

@@ -5,7 +5,8 @@ sched, resources; see :mod:`mdbench.sched.cli`).
 ``run <config.yml>`` resolves the config, creates the run directory, writes
 ``config.resolved.yml`` there, dispatches on (branch, system, level, method) to the
 registered runner, fills provenance columns and appends the rows to
-``results/<branch>.parquet``.
+``results/<branch>.parquet``. ``--part NAME`` does one part of a splittable run and ``--combine``
+turns the finished parts into rows (:mod:`mdbench.parts`); ``parts <config.yml>`` lists them.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from mdbench import budget, get_code_version, progress
+from mdbench import budget, get_code_version, parts, progress
 from mdbench.config import config_hash, load_config, run_dir, write_resolved
 from mdbench.registry import get_runner, is_pausable, registered
 from mdbench.schema import SchemaError, append_rows
@@ -99,29 +100,58 @@ def _write_status(
         "note": note,
         "history": history,
     }
+    done_apart = parts.summary(rd)  # only runs that were split have any
+    if done_apart:
+        doc["parts"] = done_apart
+        doc["parts_elapsed_s"] = parts.total_seconds(done_apart)  # included in elapsed_s
     tmp = rd / f".{STATUS_NAME}.tmp"
     tmp.write_text(json.dumps(doc, indent=1))
     os.replace(tmp, rd / STATUS_NAME)
 
 
 def cmd_run(
-    config_path: str, minutes: float | None = None, grace_minutes: float = 0.0
+    config_path: str,
+    minutes: float | None = None,
+    grace_minutes: float = 0.0,
+    combine: bool = False,
 ) -> list[dict[str, Any]] | None:
     """Run one config end to end; returns the rows appended.
 
     With ``minutes`` (and for pausable runners, also on SIGTERM/Ctrl-C) the run stops at its
     next restart point once the time is up and returns ``None``; running the same config
     again continues it. Elapsed time is summed over sessions in ``status.json`` and used as
-    the default ``wall_clock_s`` of the rows.
+    the default ``wall_clock_s`` of the rows. ``combine=True`` insists that every part of a
+    split run is finished (:mod:`mdbench.parts`); the parts' time counts as elapsed.
     """
     cfg = load_config(config_path)
+    rd = run_dir(cfg)
+    if combine:
+        todo = parts.missing(cfg, rd)
+        if todo:
+            raise parts.PartsError(f"cannot combine, parts not finished: {', '.join(todo)}")
+    with parts.run_lock(rd):
+        return _run_locked(cfg, rd, minutes, grace_minutes)
+
+
+def _run_locked(
+    cfg: dict[str, Any], rd: Path, minutes: float | None, grace_minutes: float
+) -> list[dict[str, Any]] | None:
     fn = get_runner(cfg["branch"], cfg["system"], cfg["level"], cfg["method"])
     pausable = is_pausable(cfg["branch"], cfg["system"], cfg["level"], cfg["method"])
-    rd = run_dir(cfg)
     write_resolved(cfg, rd)
     prior = read_status(rd)
     sessions = int(prior.get("sessions", 0)) + 1
     prior_s = float(prior.get("elapsed_s", 0.0))
+    done_apart = parts.summary(rd)
+    if done_apart:  # add the parts' time, less what an earlier session here already added
+        prior_s += parts.total_seconds(done_apart) - float(prior.get("parts_elapsed_s", 0.0))
+        others = {p["code_version"] for p in done_apart.values()} - {get_code_version()}
+        if others:
+            print(
+                f"[run] warning: parts ran with code {sorted(map(str, others))}, the rows will "
+                f"say {get_code_version()}",
+                file=sys.stderr,
+            )
     if minutes is not None and not pausable:
         print(
             f"[run] {cfg['branch']}/{cfg['system']}/{cfg['level']}/{cfg['method']} cannot be "
@@ -166,6 +196,72 @@ def cmd_run(
     return full
 
 
+def cmd_run_part(
+    config_path: str, part: str, minutes: float | None = None, grace_minutes: float = 0.0
+) -> bool:
+    """Do one part of a splittable run (:mod:`mdbench.parts`); appends no rows.
+
+    Returns ``False`` if it paused (same rules as :func:`cmd_run`), ``True`` once finished.
+    """
+    cfg = load_config(config_path)
+    spec = parts.spec_for(cfg)
+    parts.check_name(cfg, part)
+    rd = run_dir(cfg)
+    waiting = [n for n in spec.needs(cfg, part) if not spec.done(cfg, rd, n)]
+    if waiting:
+        raise parts.PartsError(f"{part} needs these parts first: {', '.join(waiting)}")
+    pd = parts.part_dir(rd, part)
+    pausable = is_pausable(cfg["branch"], cfg["system"], cfg["level"], cfg["method"])
+    if minutes is not None and not pausable:
+        print(f"[run] {part} cannot be paused; ignoring --minutes", file=sys.stderr)
+    with parts.run_lock(rd, part):
+        prior = read_status(pd)
+        prior_s = float(prior.get("elapsed_s", 0.0))
+        if spec.done(cfg, rd, part) and prior.get("state") == "done":
+            print(f"[run] part {part}: already finished")
+            return True
+        sessions = int(prior.get("sessions", 0)) + 1
+        write_resolved(cfg, pd)
+        if pausable:
+            budget.start(minutes, grace_minutes)
+            budget.install_signal_handlers()
+        _write_status(pd, "running", sessions, prior_s, session_s=0.0)
+        progress.bind(pd, sessions)
+        t0 = time.perf_counter()
+        try:
+            spec.run(cfg, rd, part)
+            if not spec.done(cfg, rd, part):
+                raise RuntimeError(f"part {part} returned without its finished output")
+        except budget.RunPaused as paused:
+            sess = time.perf_counter() - t0
+            _write_status(pd, "paused", sessions, prior_s + sess, str(paused), sess)
+            print(f"[run] part {part} paused after {(prior_s + sess) / 60:.1f} min: {paused}")
+            return False
+        except BaseException as err:
+            sess = time.perf_counter() - t0
+            _write_status(pd, "failed", sessions, prior_s + sess, repr(err), sess)
+            raise
+        finally:
+            progress.unbind()
+            if pausable:
+                budget.stop()
+        sess = time.perf_counter() - t0
+        _write_status(pd, "done", sessions, prior_s + sess, session_s=sess)
+    print(f"[run] part {part} finished; {len(parts.missing(cfg, rd))} part(s) left (run dir {rd})")
+    return True
+
+
+def cmd_parts(config_path: str) -> int:
+    """List a config's parts and which are finished."""
+    cfg = load_config(config_path)
+    spec, rd = parts.spec_for(cfg), run_dir(cfg)
+    for n in parts.part_names(cfg):
+        state = "done" if spec.done(cfg, rd, n) else "to do"
+        needs = ", ".join(spec.needs(cfg, n))
+        print(f"{n:32} {state:6}{'  after ' + needs if needs else ''}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point."""
     p = argparse.ArgumentParser(prog="mdbench", description=__doc__.splitlines()[0])
@@ -183,6 +279,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="may overrun --minutes by up to this long to reach a cheaper restart point "
         "(ABFE checkpoint boundary)",
     )  # fmt: skip
+    split = r.add_mutually_exclusive_group()
+    split.add_argument("--part", help="do only this part (see `mdbench parts`); no rows yet")
+    split.add_argument("--combine", action="store_true",
+                       help="all parts are finished: analyse them and append the rows")  # fmt: skip
+
+    pa = sub.add_parser("parts", help="list the parts a config can be split into")
+    pa.add_argument("config")
 
     n = sub.add_parser("nightly", help="run a queue of configs inside a time budget")
     n.add_argument("--minutes", type=float, required=True, help="total budget for this session")
@@ -220,8 +323,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     if a.cmd in SCHED_COMMANDS:
         return SCHED_COMMANDS[a.cmd](a)
     if a.cmd == "run":
-        rows = cmd_run(a.config, a.minutes, a.grace_minutes)
+        try:
+            if a.part:
+                done = cmd_run_part(a.config, a.part, a.minutes, a.grace_minutes)
+                return 0 if done else EXIT_PAUSED
+            rows = cmd_run(a.config, a.minutes, a.grace_minutes, a.combine)
+        except (parts.PartsError, parts.RunBusy) as err:
+            print(f"refused: {err}", file=sys.stderr)
+            return 2
         return EXIT_PAUSED if rows is None else 0
+    elif a.cmd == "parts":
+        try:
+            return cmd_parts(a.config)
+        except parts.PartsError as err:
+            print(f"refused: {err}", file=sys.stderr)
+            return 2
     elif a.cmd == "nightly":
         from mdbench.nightly import run_nightly
 

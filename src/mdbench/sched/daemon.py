@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mdbench import REPO_ROOT, progress
+from mdbench import REPO_ROOT, parts, progress
 from mdbench.sched import db
 from mdbench.sched.planner import Item, estimate, plan
 from mdbench.sched.resources import (
@@ -534,6 +534,8 @@ class Daemon:
         alloc.scope = self.use_scope
         cmd = launch_prefix(alloc, unit, self.use_scope)
         cmd += [f"{py}/bin/python", "-m", "mdbench", "run", j["config"]]
+        if j["part"]:
+            cmd += ["--combine"] if j["part"] == parts.COMBINE else ["--part", j["part"]]
         if limit is not None:
             cmd += ["--minutes", f"{limit:.2f}"]
         if req.grace_min:

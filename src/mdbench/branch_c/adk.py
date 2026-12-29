@@ -58,7 +58,7 @@ import yaml
 
 from mdbench import REPO_ROOT, get_code_version, progress
 from mdbench.engines import domain_angles as da
-from mdbench.registry import register
+from mdbench.registry import PartSpec, register, register_parts
 
 log = logging.getLogger(__name__)
 
@@ -621,8 +621,14 @@ def cv_groups_for(path: str | Path) -> dict[str, dict[str, np.ndarray]]:
     return da.group_indices(prepared_universe(path))
 
 
-def read_colvar(path: str | Path) -> dict[str, np.ndarray]:
-    """Read a PLUMED COLVAR file into ``{field: array}``."""
+def read_colvar(path: str | Path, dedupe_time: bool = False) -> dict[str, np.ndarray]:
+    """Read a PLUMED COLVAR file into ``{field: array}``.
+
+    ``dedupe_time`` drops every row that a later one supersedes, i.e. whenever ``time`` does
+    not increase, the earlier rows from that time on: the equilibration (``run_md`` resets the
+    clock to 0 after it, with PLUMED already printing), the step PLUMED repeats when a paused
+    run resumes, and rows past the checkpoint a crashed run went back to.
+    """
     lines = Path(path).read_text().splitlines()
     fields: list[str] = []
     data = []
@@ -632,6 +638,11 @@ def read_colvar(path: str | Path) -> dict[str, np.ndarray]:
         elif ln and not ln.startswith("#"):
             data.append([float(x) for x in ln.split()])
     arr = np.asarray(data, float).reshape(-1, len(fields))
+    if dedupe_time and len(arr) > 1:
+        t = arr[:, fields.index("time")]
+        # keep a row only if every later row has a later time
+        later_min = np.minimum.accumulate(t[::-1])[::-1]
+        arr = arr[np.r_[t[:-1] < later_min[1:], True]]
     return {f: arr[:, i] for i, f in enumerate(fields)}
 
 
@@ -971,6 +982,58 @@ def mbar_unbiased_weights(
     return w / w.sum(), mbar
 
 
+WINDOW_DONE = "window.json"  # written by a window that ran as its own part
+
+
+def _save_window(wd: Path, gpu: str, pos: Any, box: Any) -> None:
+    """Record a finished window: its GPU and its last frame, where the next one may start."""
+    from openmm import unit
+
+    nm = unit.nanometer
+    np.savez(
+        wd / "last_state.npz",
+        positions_nm=np.asarray(pos.value_in_unit(nm), float),
+        box_nm=np.array([list(v.value_in_unit(nm)) for v in box], float),
+    )
+    tmp = wd / f".{WINDOW_DONE}.tmp"
+    tmp.write_text(json.dumps({"gpu": gpu}))
+    tmp.replace(wd / WINDOW_DONE)  # last, so its presence means the window is complete
+
+
+def _load_window(wd: Path) -> tuple[str, Any, Any] | None:
+    """(gpu, positions, box) of a window :func:`_save_window` recorded, else ``None``."""
+    from openmm import Vec3, unit
+
+    if not (wd / WINDOW_DONE).exists():
+        return None
+    with np.load(wd / "last_state.npz") as z:
+        pos = z["positions_nm"] * unit.nanometer
+        box = [Vec3(*map(float, v)) for v in z["box_nm"]] * unit.nanometer
+    return str(json.loads((wd / WINDOW_DONE).read_text())["gpu"]), pos, box
+
+
+def _umbrella_window(
+    cfg: Mapping[str, Any], wd: Path, center: float, groups: Mapping[str, Any],
+    top: Any, system: Any, pos: Any, box: Any,
+) -> tuple[str, Any, Any]:  # fmt: skip
+    """Run (or resume) one window from ``pos``/``box``; returns its GPU and last frame."""
+    from mdbench.engines.md import run_md
+
+    md = _md_cfg(cfg)
+    script = umbrella_script(groups, center, cfg["umbrella"])
+    wd.mkdir(parents=True, exist_ok=True)
+    (wd / "plumed.dat").write_text(script)
+    last = LastState(int(md["n_steps"]))
+    res = run_md(top, copy.deepcopy(system), pos, md, wd, plumed_script=script,
+                 box_vectors=box, extra_reporters=[last])  # fmt: skip
+    gc.collect()  # finalise the PLUMED object so COLVAR is complete
+    # `last` stays empty when this window was already complete (resumed with no steps left),
+    # so fall back to the final state run_md read from the checkpoint.
+    if last.positions is not None:
+        return res.gpu, last.positions, last.box
+    return res.gpu, res.final_positions, res.final_box
+
+
 @register(branch="c", system="adk", level="L3", method="umbrella_theta_lid", pausable=True)
 def adk_l3_umbrella(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """Umbrella sampling along theta_LID (theta_NMP free), MBAR reweighting.
@@ -979,11 +1042,11 @@ def adk_l3_umbrella(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     previous one (``umbrella.chain_starts``) after ``md.equilibration_steps``. Each
     window's series is subsampled by its statistical inefficiency (pymbar). Uncertainty:
     bootstrap over the decorrelated samples within windows (``umbrella.n_boot``).
-    Diagnostic: MBAR overlap matrix (minimum neighbour overlap) in analysis.json.
+    Diagnostic: MBAR overlap matrix (minimum neighbour overlap) in analysis.json. Windows can
+    run as separate parts (:mod:`mdbench.parts`); with ``chain_starts`` each needs the one
+    before it, so they only run side by side without chaining.
     """
     from pymbar import timeseries
-
-    from mdbench.engines.md import run_md
 
     top, system0, pos, box = build_explicit_system(cfg)
     groups = cv_groups_for(cfg["adk"]["solvated_pdb"])
@@ -997,22 +1060,12 @@ def adk_l3_umbrella(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     for i, c in enumerate(centers):
         wd = run_dir / f"w{i:02d}"
         progress.stage(f"window {i + 1} ({c:g} deg)", i, len(centers))
-        script = umbrella_script(groups, c, p)
-        wd.mkdir(parents=True, exist_ok=True)
-        (wd / "plumed.dat").write_text(script)
-        last = LastState(int(md["n_steps"]))
-        res = run_md(top, copy.deepcopy(system0), pos, md, wd, plumed_script=script,
-                     box_vectors=box, extra_reporters=[last])  # fmt: skip
-        gpu = res.gpu
-        gc.collect()  # finalise the PLUMED object so COLVAR is complete
-        if p.get("chain_starts", True):
-            # `last` stays empty when this window was already complete (resumed with no
-            # steps left), so fall back to the final state run_md read from the checkpoint.
-            if last.positions is not None:
-                pos, box = last.positions, last.box
-            elif res.final_positions is not None:
-                pos, box = res.final_positions, res.final_box
-        col = read_colvar(wd / "COLVAR", dedupe_time=True)  # a paused window repeats one row
+        gpu, end_pos, end_box = _load_window(wd) or _umbrella_window(
+            cfg, wd, c, groups, top, system0, pos, box
+        )
+        if p.get("chain_starts", True) and end_pos is not None:
+            pos, box = end_pos, end_box
+        col = read_colvar(wd / "COLVAR", dedupe_time=True)
         keep = col["time"] >= float(an.get("discard_ps", 0.0))
         lid, nmp = col["theta_lid"][keep], col["theta_nmp"][keep]
         g = timeseries.statistical_inefficiency(lid) if len(lid) > 2 else 1.0
@@ -1066,6 +1119,40 @@ def adk_l3_umbrella(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         {"system": "adk_apo_theta_lid_mean", "prediction": point["theta_lid"],
          "uncertainty": sd["theta_lid"], "gpu": gpu},
     ]  # fmt: skip
+
+
+def _umbrella_part_names(cfg: Mapping[str, Any]) -> list[str]:
+    return [f"w{i:02d}" for i in range(len(cfg["umbrella"]["centers_deg"]))]
+
+
+def _umbrella_part_needs(cfg: Mapping[str, Any], part: str) -> list[str]:
+    i = int(part[1:])
+    return [f"w{i - 1:02d}"] if i and cfg["umbrella"].get("chain_starts", True) else []
+
+
+def _umbrella_run_part(cfg: dict[str, Any], run_dir: Path, part: str) -> None:
+    """One window as its own process, from the same start as in the one-process run."""
+    if _load_window(run_dir / part) is not None:
+        return
+    top, system, pos, box = build_explicit_system(cfg)
+    for prev in _umbrella_part_needs(cfg, part):
+        _, pos, box = _load_window(run_dir / prev)  # type: ignore[misc]  # checked by the caller
+    center = float(cfg["umbrella"]["centers_deg"][int(part[1:])])
+    progress.stage(f"window {part} ({center:g} deg)", 0, 1)
+    groups = cv_groups_for(cfg["adk"]["solvated_pdb"])
+    end = _umbrella_window(cfg, run_dir / part, center, groups, top, system, pos, box)
+    _save_window(run_dir / part, *end)
+
+
+register_parts(
+    "c", "adk", "L3", "umbrella_theta_lid",
+    PartSpec(
+        names=_umbrella_part_names,
+        run=_umbrella_run_part,
+        done=lambda cfg, rd, part: (rd / part / WINDOW_DONE).exists(),
+        needs=_umbrella_part_needs,
+    ),
+)  # fmt: skip
 
 
 # --------------------------------------------------------------------------- L3 MSM

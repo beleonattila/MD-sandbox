@@ -31,6 +31,7 @@ import logging
 import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -38,11 +39,12 @@ import numpy as np
 from mdbench import REPO_ROOT
 from mdbench.engines import fes
 from mdbench.engines import plumed_cv as cv
-from mdbench.registry import register
+from mdbench.registry import PartSpec, register, register_parts
 
 log = logging.getLogger(__name__)
 
 SYSTEM = "ala2"
+WINDOW_DONE = "window.json"  # an umbrella window that ran as its own part is complete
 
 
 # =========================================================================== helpers
@@ -826,37 +828,48 @@ def umbrella_centers_deg(n_windows: int) -> np.ndarray:
     return -180.0 + (np.arange(n_windows) + 0.5) * 360.0 / n_windows
 
 
+def _umbrella_window(cfg: Mapping[str, Any], run_dir: Path, w: int, built: tuple) -> Any:
+    """MD of window ``w`` in ``win_<w>/``; every window starts from the same structure."""
+    import openmm
+
+    top, system, pos, box = built
+    u = cfg["umbrella"]
+    c = umbrella_centers_deg(int(u["n_windows"]))[w]
+    s = copy.deepcopy(system)
+    f = openmm.CustomTorsionForce("0.5*k_us*dd^2; dd=atan2(sin(theta-theta0), cos(theta-theta0))")
+    f.addGlobalParameter("k_us", float(u["k_kj_rad2"]))
+    f.addPerTorsionParameter("theta0")
+    f.addTorsion(*_quads(top)["phi"], [float(np.radians(c))])
+    s.addForce(f)
+    md = _md_cfg(cfg, seed=int(cfg["md"]["seed"]) + w)
+    return run_md(top, s, pos, md, run_dir / f"win_{w:03d}", box_vectors=box)
+
+
 @register(branch="c", system=SYSTEM, level="L3", method="umbrella_mbar_phi")
 def run_l3_umbrella(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """L3b: umbrella sampling along phi (OpenMM CustomTorsionForce), MBAR reweighting.
 
     Basin populations in (phi, psi) come from MBAR with psi sampled freely in every window.
     The reported uncertainty combines MBAR's analytic error (decorrelated samples) with
-    half the first-half/second-half discrepancy in quadrature.
+    half the first-half/second-half discrepancy in quadrature. Windows can run as separate
+    parts (:mod:`mdbench.parts`).
     """
-    import openmm
-
     t0 = time.perf_counter()
     basins, names, ref = _basins(cfg)
     kT = _kT(cfg)
     u = cfg["umbrella"]
-    top, system, pos, box = build_solvated(cfg["system_prep"])
-    quads = _quads(top)
+    built = build_solvated(cfg["system_prep"])
     centers = umbrella_centers_deg(int(u["n_windows"]))
     k = float(u["k_kj_rad2"])
     results, phis, psis, labs = [], [], [], []
-    for w, c in enumerate(centers):
-        s = copy.deepcopy(system)
-        f = openmm.CustomTorsionForce(
-            "0.5*k_us*dd^2; dd=atan2(sin(theta-theta0), cos(theta-theta0))"
-        )
-        f.addGlobalParameter("k_us", k)
-        f.addPerTorsionParameter("theta0")
-        f.addTorsion(*quads["phi"], [float(np.radians(c))])
-        s.addForce(f)
+    parts_wall = 0.0  # MD done by separate processes, not covered by this one's clock
+    for w in range(len(centers)):
         d = run_dir / f"win_{w:03d}"
-        md = _md_cfg(cfg, seed=int(cfg["md"]["seed"]) + w)
-        results.append(run_md(top, s, pos, md, d, box_vectors=box))
+        if (d / WINDOW_DONE).exists():
+            results.append(SimpleNamespace(**json.loads((d / WINDOW_DONE).read_text())))
+            parts_wall += results[-1].wall_clock_s
+        else:
+            results.append(_umbrella_window(cfg, run_dir, w, built))
         cvs = trajectory_cvs(d)
         phis.append(cvs["phi"])
         psis.append(cvs["psi"])
@@ -906,10 +919,31 @@ def run_l3_umbrella(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     rows = observable_rows(
         names, ref, full.pops, pop_err, kT, full.dg_kj, dg_err, gpu=results[0].gpu
     )
-    wall = time.perf_counter() - t0
+    wall = time.perf_counter() - t0 + parts_wall
     for r in rows:
         r["wall_clock_s"] = wall
     return rows
+
+
+def _umbrella_run_part(cfg: dict[str, Any], run_dir: Path, part: str) -> None:
+    """One window as its own process; same start, seed and output as in the one-process run."""
+    d = run_dir / part
+    if (d / WINDOW_DONE).exists():
+        return
+    res = _umbrella_window(cfg, run_dir, int(part[4:]), build_solvated(cfg["system_prep"]))
+    tmp = d / f".{WINDOW_DONE}.tmp"
+    tmp.write_text(json.dumps({"gpu": res.gpu, "wall_clock_s": res.wall_clock_s}))
+    tmp.replace(d / WINDOW_DONE)
+
+
+register_parts(
+    "c", SYSTEM, "L3", "umbrella_mbar_phi",
+    PartSpec(
+        names=lambda cfg: [f"win_{w:03d}" for w in range(int(cfg["umbrella"]["n_windows"]))],
+        run=_umbrella_run_part,
+        done=lambda cfg, rd, part: (rd / part / WINDOW_DONE).exists(),
+    ),
+)  # fmt: skip
 
 
 def _umbrella_figure(cfg, phis, centers, full, halves, kT, psis, basins) -> None:

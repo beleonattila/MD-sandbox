@@ -25,7 +25,8 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -37,6 +38,24 @@ _RUNNERS: dict[Key, RunFn] = {}
 _SCORERS: dict[str, ScoreFn] = {}
 _PLOTTERS: dict[str, Callable[..., Any]] = {}
 _PAUSABLE: set[Key] = set()
+
+
+@dataclass(frozen=True)
+class PartSpec:
+    """How a runner splits into parts (:mod:`mdbench.parts`).
+
+    ``names(cfg)`` lists the parts; ``run(cfg, run_dir, part)`` does one and leaves its output
+    where the runner looks for it; ``done(cfg, run_dir, part)`` says whether that output is
+    complete; ``needs(cfg, part)`` names the parts that must be done first.
+    """
+
+    names: Callable[[Mapping[str, Any]], Sequence[str]]
+    run: Callable[[dict[str, Any], Path, str], None]
+    done: Callable[[Mapping[str, Any], Path, str], bool]
+    needs: Callable[[Mapping[str, Any], str], Sequence[str]] = lambda cfg, part: ()
+
+
+_PARTS: dict[Key, PartSpec] = {}
 
 
 def _key(branch: str, system: str, level: str, method: str) -> Key:
@@ -67,6 +86,20 @@ def register(
         return fn
 
     return deco
+
+
+def register_parts(branch: str, system: str, level: str, method: str, spec: PartSpec) -> None:
+    """Declare that the runner for this key can be split into parts (:mod:`mdbench.parts`).
+
+    The runner itself must use finished parts instead of redoing them.
+    """
+    _PARTS[_key(branch, system, level, method)] = spec
+
+
+def get_parts(branch: str, system: str, level: str, method: str) -> PartSpec | None:
+    """The runner's :class:`PartSpec`, or ``None`` if it cannot be split."""
+    load_branch(branch)
+    return _PARTS.get(_key(branch, system, level, method))
 
 
 def register_scorer(branch: str) -> Callable[[ScoreFn], ScoreFn]:
@@ -144,12 +177,15 @@ def registered() -> list[Key]:
 
 
 __all__ = [
+    "PartSpec",
+    "get_parts",
     "get_plotter",
     "get_runner",
     "get_scorer",
     "is_pausable",
     "load_branch",
     "register",
+    "register_parts",
     "register_plotter",
     "register_scorer",
     "registered",

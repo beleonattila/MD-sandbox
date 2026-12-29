@@ -12,6 +12,9 @@ Two tables:
   and how it ended. This is the accounting (``mdbench acct``) and the history the time
   estimates learn from.
 
+A run that was split (``mdbench submit --split``) is several jobs with one ``chash``: one per
+``part``, whose ``rundir`` is the part's bookkeeping directory, and the combine step.
+
 The truth about a run stays in its run directory (``status.json``, ``progress.json``) and
 in ``results/``; this database only adds the queue around it. Like everything under
 ``runs/`` it is disposable: delete it and the run directories still resume.
@@ -51,6 +54,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     control TEXT,                  -- stop | cancel, picked up by the daemon
     reason TEXT NOT NULL DEFAULT '',
     interrupts INTEGER NOT NULL DEFAULT 0,
+    part TEXT NOT NULL DEFAULT '', -- '' whole run, a part's name, or @combine (mdbench.parts)
     submitted_utc TEXT NOT NULL,
     updated_utc TEXT NOT NULL
 );
@@ -96,6 +100,12 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode=WAL")
     con.execute("PRAGMA busy_timeout=30000")
     con.executescript(_SCHEMA)
+    if "part" not in {r["name"] for r in con.execute("PRAGMA table_info(jobs)")}:
+        try:  # a database from before runs could be split
+            con.execute("ALTER TABLE jobs ADD COLUMN part TEXT NOT NULL DEFAULT ''")
+        except sqlite3.OperationalError as err:
+            if "duplicate column" not in str(err):  # another process just added it
+                raise
     return con
 
 
