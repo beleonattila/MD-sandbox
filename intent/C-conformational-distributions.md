@@ -83,37 +83,27 @@ solves a differently-connected problem. Within a window the molecule was not tra
 reading **and refuted it**: the weakest overlap link did not improve (0.0002), and the starts
 still differed by 0.305. Softer windows were the wrong fix.
 
-**The actual cause, measured (2026-12-29).** The restraint was never strong enough to hold a
-window where the grid says it should be. Per window, the fraction of time spent within one grid
-spacing (24°) of its own assigned centre:
+**The cause: a few windows stuck on either side of a φ barrier (2026-12-29).** Comparing the
+same window between the two starts, 219 of 225 agree at k = 50 (500 ps). The other 6 are centred
+on φ = 0° or 120°, and each start sampled a different region there: at (0°, 0°) one run sat at
+φ = +43° and the other at −46°. At k = 12.5 there are 25 such windows. The halves check cannot
+see this, because a stuck window agrees with itself.
 
-| k (kJ/mol/rad²) | median time at its centre | windows there under half the time | mean &#124;sampled − centre&#124; |
-|---|---|---|---|
-| 50 | 0.48 | 51% | 22.7° |
-| 12.5 | 0.04 | 93% | 47.2° |
+Re-solving the stored k = 50 data (every 5th frame) without those 6 windows:
 
-Balancing the restoring force against that displacement puts the free-energy slope at a median
-22 and a p90 of 40 kJ/mol/rad, against which k = 50 gives way. So the windows slide into whichever
-minimum is nearest, the barrier regions are never sampled at the positions MBAR is told they
-were, and the answer keeps a memory of the single structure each start was launched from — which
-the runner drags across the whole plane in 50 ps of equilibration. Softening k only freed the
-windows further. This also explains the pattern that misled me: more sampling per window settles
-each window more firmly into its own displaced basin, so the halves check improves while the
-start-to-start disagreement grows.
+| Windows used | αR from C7eq | αR from αR | Difference | Weakest link |
+|---|---|---|---|---|
+| all 225 | 0.164 | 0.494 | 0.330 | 0.0008 |
+| 219 (total variation between starts ≤ 0.5) | 0.355 | 0.330 | 0.025 | 0.0045 |
 
-**What a converged 2D grid would cost here.** Pinning a window within 8° against a 54 kJ/mol/rad
-slope needs k ≈ 390, whose thermal width is 4.6°; keeping neighbours overlapping then needs about
-61 windows per axis, 3721 per start, roughly **62 h of MD** at the 60 ns/h measured for this box,
-plus an MBAR solve over ~7400 states. Well-tempered metadynamics and the MSM each converge on the
-same observable in about **0.5 h**.
+Pooled αR is 0.343 either way. This was chosen after seeing the failure and still misses the
+overlap limit (0.015), so it explains the failure but is not a converged result and adds no row.
 
-**Stopped here, after three attempts.** The ladder's job is to find where extra rigour stops
-paying, and this is a clean instance: on a 2-D surface with barriers of this height, a grid
-umbrella costs roughly two orders of magnitude more GPU time than an adaptive method for the same
-number, and a grid cheap enough to run does not impose its own grid. All three runs keep their
-rows, marked `not_converged` with the check each failed. A correct implementation would also seed
-each window from its neighbour rather than from one structure per start; that is recorded here
-rather than attempted.
+An earlier version of this section blamed windows sitting away from their centres and put a
+converged grid at 62 h of MD, two orders of magnitude above metadynamics. Both were wrong: MBAR
+uses the angles actually sampled, so an offset is not an error. The cost of a converged umbrella
+is unknown. A likely fix is extra or stiffer windows near φ = 0° and 120°, each started from its
+neighbour. All three runs keep their rows, marked `not_converged`.
 
 ## Open questions
 
