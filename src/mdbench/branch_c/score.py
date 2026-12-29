@@ -30,8 +30,14 @@ NOT_CONVERGED = {
     "umbrella_mbar_phi_psi_long": (
         "500 ps per window: the two starts differ by 0.355 in basin population (limit 0.05) "
         "though each run's halves agree to 0.019; weakest overlap link 0.0003 (limit 0.015). "
-        "More sampling made the start spread worse, so the windows are too weakly coupled "
-        "for MBAR to connect; see umbrella_mbar_phi_psi_soft"
+        "k = 50 kJ/mol/rad2 is too weak to hold a window on this surface: the median window "
+        "spends 48% of its time within one grid spacing of its assigned centre"
+    ),
+    "umbrella_mbar_phi_psi_soft": (
+        "k = 12.5: starts differ by 0.305, weakest overlap link 0.0002. Softening the "
+        "restraint to widen the windows made it worse, not better - the median window is "
+        "within one spacing of its centre only 4% of the time. A converged grid needs "
+        "k ~ 390 and ~61 windows per axis, about 62 h of MD; see intent/C"
     ),
     "umbrella_mbar_phi_psi": (
         "100 ps per window: starts differ by 0.073 and halves by 0.074 (limit 0.05), "

@@ -79,15 +79,41 @@ that rules out the obvious explanation. Five times the sampling fixed the halves
 they are weakly coupled: k = 50 kJ/mol/rad² gives a window width of 12.8° against 24° spacing,
 and on a 2D grid that leaves MBAR almost nothing to connect windows through, so each start
 solves a differently-connected problem. Within a window the molecule was not trapped — 94 of
-225 windows changed basin label at least once. `umbrella_mbar_phi_psi_soft` (k = 12.5, width
-25.6°, same grid, same sampling, same cost) tests that reading. The acceptance limits have not
-been touched since they were written, and the two failed runs keep their rows.
+225 windows changed basin label at least once. `umbrella_mbar_phi_psi_soft` (k = 12.5) tested that
+reading **and refuted it**: the weakest overlap link did not improve (0.0002), and the starts
+still differed by 0.305. Softer windows were the wrong fix.
 
-Read with the rest of the ladder, the umbrella's trouble is itself a result: on this system
-well-tempered metadynamics and an MSM both converge in ~0.5 h of GPU time, while a 2D umbrella
-grid has spent 5.5 h without passing its own checks. That is a cost-per-answer difference of
-more than tenfold in favour of the adaptive methods, and it is the kind of thing the ladder
-exists to measure.
+**The actual cause, measured (2026-12-29).** The restraint was never strong enough to hold a
+window where the grid says it should be. Per window, the fraction of time spent within one grid
+spacing (24°) of its own assigned centre:
+
+| k (kJ/mol/rad²) | median time at its centre | windows there under half the time | mean &#124;sampled − centre&#124; |
+|---|---|---|---|
+| 50 | 0.48 | 51% | 22.7° |
+| 12.5 | 0.04 | 93% | 47.2° |
+
+Balancing the restoring force against that displacement puts the free-energy slope at a median
+22 and a p90 of 40 kJ/mol/rad, against which k = 50 gives way. So the windows slide into whichever
+minimum is nearest, the barrier regions are never sampled at the positions MBAR is told they
+were, and the answer keeps a memory of the single structure each start was launched from — which
+the runner drags across the whole plane in 50 ps of equilibration. Softening k only freed the
+windows further. This also explains the pattern that misled me: more sampling per window settles
+each window more firmly into its own displaced basin, so the halves check improves while the
+start-to-start disagreement grows.
+
+**What a converged 2D grid would cost here.** Pinning a window within 8° against a 54 kJ/mol/rad
+slope needs k ≈ 390, whose thermal width is 4.6°; keeping neighbours overlapping then needs about
+61 windows per axis, 3721 per start, roughly **62 h of MD** at the 60 ns/h measured for this box,
+plus an MBAR solve over ~7400 states. Well-tempered metadynamics and the MSM each converge on the
+same observable in about **0.5 h**.
+
+**Stopped here, after three attempts.** The ladder's job is to find where extra rigour stops
+paying, and this is a clean instance: on a 2-D surface with barriers of this height, a grid
+umbrella costs roughly two orders of magnitude more GPU time than an adaptive method for the same
+number, and a grid cheap enough to run does not impose its own grid. All three runs keep their
+rows, marked `not_converged` with the check each failed. A correct implementation would also seed
+each window from its neighbour rather than from one structure per start; that is recorded here
+rather than attempted.
 
 ## Open questions
 
