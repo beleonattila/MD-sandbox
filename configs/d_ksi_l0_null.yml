@@ -1,0 +1,14 @@
+# L0 null: every variant feels the field bulk water exerts on a C=O (~40 MV/cm).
+#   RUN make run CONFIG=configs/d_ksi_l0_null.yml        (seconds, CPU, no structures needed)
+# The null hypothesis is that the active site is no better organised than water. Nothing
+# is fitted. Required by CLAUDE.md rule 1 before any higher level on this branch.
+extends: d_ksi_base.yml
+level: L0
+method: null_bulk_water_field
+
+null_model:
+  # The source quotes "~40 MV/cm", so the null carries a wide error bar on purpose.
+  relative_uncertainty: 0.25
+
+md:
+  platform: CPU                      # not used: this runner does no MD
