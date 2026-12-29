@@ -1,0 +1,32 @@
+# Ketosteroid isomerase preparation, branch D.
+#   RUN python -m mdbench.branch_d.ksi_prep configs/d_ksi_prep.yml
+# Inputs only. Writes systems/ksi/prepared/<variant>/* and the record systems/ksi/prep.yml.
+# Not a `mdbench run` config. CPU only, a few minutes per variant (NAGL charges dominate).
+prep:
+  ground_truth: data/experimental/ksi_field_vs_barrier.yml
+  raw_pdb: systems/ksi/raw/5KP4.pdb       # pKSI + 19-nortestosterone, 1.71 A
+  pdb_id: 5KP4
+  out_dir: systems/ksi/prepared
+  record: systems/ksi/prep.yml
+  variants: [WT, Y16F]                    # only variants with a verified reference
+  # The ligand sits in chain B; prepare_protein keeps one chain, so the dimer partner is
+  # NOT included. See the module docstring: this biases the field by an unknown amount.
+  chains: [B]
+  ligand_chain: B
+  ligand_resname: 6VW
+  ligand_smiles: "C[C@]12CC[C@H]3[C@@H](CCC4=CC(=O)CC[C@H]34)[C@@H]1CC[C@@H]2O"  # 19-NT, RCSB 6VW
+  probe_bond:                             # the vibrational probe: the 19-NT A-ring enone C=O
+    # 6VW atom names in 5KP4: the ketone is O1-C1 (1.194 A); O27-C26 (1.403 A) is the 17-OH.
+    carbon: C1
+    oxygen: O1
+  altloc: first
+  crystal_waters: remove
+  remove_hetero: [HOH, 6VW, SO4, GOL, EDO, CL, NA]
+  ph: 7.2                                 # 5KP4 crystallisation pH (REMARK 200)
+  forcefield: [openff-2.3.0.offxml, ff14sb_off_impropers_0.0.4.offxml]
+  box_shape: rhombic_dodecahedron
+  padding_nm: 1.2
+  nacl_molar: 0.05
+  packmol_tolerance_nm: 0.2
+  target_density_g_ml: 0.9
+  restraint_ca_cutoff_nm: 0.8             # unused here (no alchemy); kept for build_guest
