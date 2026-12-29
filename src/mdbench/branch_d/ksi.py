@@ -78,11 +78,8 @@ def row(
         "reference": ref,
         "reference_source": src,
     }
-    from mdbench.schema import COLUMNS
-
-    if "observable" in COLUMNS:  # schema with explicit observable/units columns
-        out["observable"] = observable
-        out["units"] = FIELD_UNITS
+    out["observable"] = observable
+    out["units"] = FIELD_UNITS
     return out
 
 
