@@ -60,18 +60,18 @@ the signed value is kept as a diagnostic.
 
 | Variant | L0 null (bulk water) | L1 static crystal field | Measured |
 |---|---|---|---|
-| WT | 40 ± 10 | 66.9 ± 7.5 | 144 ± 6 |
-| Y16F | 40 ± 10 | 47.0 ± 5.9 | 60 ± 3 |
-| Tyr16 H-bond contribution | 0 | 19.9 | 84 ± 7 |
+| WT | 40 ± 10 | 70.6 ± 9.4 | 144 ± 6 |
+| Y16F | 40 ± 10 | 46.2 ± 9.6 | 60 ± 3 |
+| Tyr16 H-bond contribution | 0 | 24.4 | 84 ± 7 |
 | cost | seconds, no structure | seconds per variant | — |
 
 - **Fixed point charges underestimate the field by about half** on the wild type
-  (66.9 against 144), and underestimate the Tyr16 hydrogen-bond contribution by a factor
-  of four (19.9 against 84). This reproduces a negative result the source reports itself
+  (70.6 against 144), and underestimate the Tyr16 hydrogen-bond contribution by a factor
+  of about 3.5 (24.4 against 84). This reproduces a negative result the source reports itself
   (its text S4 and fig. S8: fields from classical MD of this complex do not agree with
   its measurements), so L1 and L2 here are a reproduction, not an open question.
-- **The null is beaten, but only just, and only on the wild type.** L1 moves 27 MV/cm
-  towards the measurement on WT and 7 MV/cm on Y16F, against a gap of 77 and 13.
+- **The null is beaten, but only just, and only on the wild type.** L1 moves 31 MV/cm
+  towards the measurement on WT and 6 MV/cm on Y16F, leaving a gap of 73 and 14.
 - **Uncertainties are truncation-only.** The L1 error bar is half the spread of the
   Coulomb sum across cutoffs of 12-16 A. It does not cover the much larger errors: one
   configuration with unequilibrated packmol water, fixed charges with no polarisation,
@@ -81,11 +81,14 @@ the signed value is kept as a diagnostic.
   the field to the protein beyond the two active-site hydrogen bonds; and the mutant is
   built by rebuilding a side chain on the wild-type backbone, not from its own structure.
   Both are in `systems/ksi/prep.yml` under `decisions`.
-- **A sign-convention and box trap, recorded because it nearly passed as a result.** The
-  prepared boxes are rhombic dodecahedra. Applying an orthorhombic minimum image to one
-  maps distant atoms to within a fraction of an Angstrom of the probe and gave 5331 MV/cm.
-  `engines/efield.orthorhombic_box_A` now refuses a triclinic box, and the configs keep
-  `field.minimum_image: false` with a cutoff below the probe-to-boundary distance (16 A).
+- **Two periodic-box errors, both fixed.** The prepared boxes are rhombic dodecahedra. Treating
+  one as orthorhombic gave 5331 MV/cm. Switching periodicity off instead looked fine but missed
+  54 charges stored in neighbouring cells, and gave 66.9 (WT) and 47.0 (Y16F). Every charge is
+  now taken at its nearest triclinic image, checked against a brute-force sum over neighbouring
+  cells. The old rows (`static_crystal_field`) stay in `results/` and are not scored; the
+  current ones are `static_crystal_field_pbc`.
+- **The sum has not converged with cutoff.** WT gives 58.6, 77.3, 60.0 and 70.6 MV/cm at 12, 14,
+  15 and 16 A, because a sharp cutoff splits charged groups. The error bar covers that spread.
 - **Only two variants have verified references.** The published correlation spans Y16S,
   D103N, D103L, Y57F and D40N, whose frequencies and barriers are in the source's table S2
   — supplementary material that was not retrieved. Until it is, the field-versus-barrier
