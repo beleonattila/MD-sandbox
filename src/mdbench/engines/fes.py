@@ -243,9 +243,13 @@ def effective_sample_size(weights: np.ndarray) -> float:
 
 
 def umbrella_bias_kj(x_rad: np.ndarray, center_rad: float, k_kj_rad2: float) -> np.ndarray:
-    """Harmonic periodic bias ``0.5 k d^2`` with minimum-image ``d``."""
+    """Harmonic periodic bias ``0.5 k d^2`` with minimum-image ``d``.
+
+    ``x_rad`` of shape ``(n, n_dim)`` with an ``n_dim``-long centre gives the summed bias.
+    """
     d = (np.asarray(x_rad, dtype=float) - center_rad + np.pi) % (2.0 * np.pi) - np.pi
-    return 0.5 * float(k_kj_rad2) * d**2
+    e = 0.5 * float(k_kj_rad2) * d**2
+    return e.sum(axis=1) if e.ndim == 2 else e
 
 
 @dataclass
@@ -260,7 +264,23 @@ class UmbrellaResult:
     profile_kj: np.ndarray
     n_used: list[int]
     g: list[float]
-    overlap_min: float
+    overlap_min: float  # smallest overlap between consecutive windows
+    overlap_link: float  # weakest link of the best chain that joins every window
+
+
+def weakest_link(overlap: np.ndarray) -> float:
+    """Smallest overlap on the best chain joining all windows (0 if some are cut off).
+
+    With windows on a 2D grid some neighbours sit on steep, irrelevant slopes, so the
+    minimum over all neighbours says little. This is the bottleneck of the maximum spanning
+    tree of the overlap matrix: how well the worst-connected window is tied to the rest.
+    """
+    from scipy.sparse.csgraph import minimum_spanning_tree
+
+    o = np.minimum(overlap, overlap.T)
+    tree = minimum_spanning_tree(np.where(o > 1e-12, 2.0 - o, 0.0)).toarray()
+    links = 2.0 - tree[tree > 0]
+    return float(links.min()) if len(links) == len(o) - 1 else 0.0
 
 
 def umbrella_mbar(
@@ -275,6 +295,9 @@ def umbrella_mbar(
     subsample: bool = True,
 ) -> UmbrellaResult:
     """MBAR (pymbar 4) over umbrella windows biased on a periodic coordinate ``x``.
+
+    For windows biased on several coordinates, ``x`` is ``(n, n_dim)`` per window and
+    ``centers_rad`` is ``(n_windows, n_dim)``; the 1D profile is then along the first one.
 
     The unbiased Hamiltonian is common to all windows, so reduced potentials are bias
     only. Basin populations come from extra zero-sample states that are the unbiased
@@ -294,7 +317,8 @@ def umbrella_mbar(
         lab = np.asarray(lab)
         g = 1.0
         if subsample and len(x) > 10:
-            series = [(x - c + np.pi) % (2 * np.pi) - np.pi]
+            dev = (x - c + np.pi) % (2 * np.pi) - np.pi
+            series = [dev] if dev.ndim == 1 else list(dev.T)
             series += [(lab == b).astype(float) for b in range(n_basins)]
             for s in series:
                 if np.ptp(s) > 0:
@@ -338,7 +362,8 @@ def umbrella_mbar(
         dg_err[b] = kT * ddf[col[ref], c]
     dg_err[ref] = 0.0
     w0 = mbar.weights()[:, i0]
-    prof, centres = histogram_fes_1d(np.degrees(x_all), kT, profile_bins, weights=w0)
+    x_1d = x_all if x_all.ndim == 1 else x_all[:, 0]
+    prof, centres = histogram_fes_1d(np.degrees(x_1d), kT, profile_bins, weights=w0)
     ov = mbar.compute_overlap()["matrix"][:n_win, :n_win]
     adj = [ov[k, (k + 1) % n_win] for k in range(n_win)]
     return UmbrellaResult(
@@ -351,6 +376,7 @@ def umbrella_mbar(
         n_used=n_used,
         g=gs,
         overlap_min=float(np.min(adj)),
+        overlap_link=weakest_link(ov),
     )
 
 

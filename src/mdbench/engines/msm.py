@@ -3,14 +3,17 @@
 Workflow: periodic features (cos/sin of each angle) -> k-means microstates -> reversible
 MLE MSM per lag -> implied timescales; a Chapman-Kolmogorov test on user-defined crisp
 macrostates (e.g. config-defined Ramachandran basins, rather than PCCA, so the test is
-on the same states the populations are reported for); Bayesian MSM for population
-uncertainty.
+on the same states the populations are reported for). Population errors come from a
+bootstrap over whole trajectories; a Bayesian MSM is kept for comparison.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import combinations_with_replacement
+from math import factorial, prod
 
 import numpy as np
 
@@ -157,6 +160,37 @@ def bayesian_macro_populations(
     return np.array([np.asarray(s.stationary_distribution) @ chi for s in post.samples])
 
 
+def trajectory_bootstrap_sd(
+    dtrajs: Sequence[np.ndarray],
+    statistic: Callable[[list[np.ndarray]], np.ndarray],
+    n_random: int = 500,
+    seed: int = 0,
+) -> np.ndarray:
+    """Standard error of ``statistic(dtrajs)`` from resampling whole trajectories.
+
+    A posterior over transition counts treats every count as independent, which slow
+    exchange inside a trajectory violates; independent replicates do not have that problem.
+    Up to six trajectories every resample is enumerated with its exact weight, so there is
+    no random noise; beyond that ``n_random`` are drawn. The result is scaled by
+    ``sqrt(n / (n - 1))``, without which a bootstrap of n = 5 is 11 % too small. The error
+    itself is only known to about ``1 / sqrt(2 (n - 1))``: 35 % at n = 5, 70 % at n = 2.
+    """
+    n = len(dtrajs)
+    if n < 2:
+        raise ValueError("a trajectory bootstrap needs at least 2 independent trajectories")
+    if n <= 6:
+        draws = list(combinations_with_replacement(range(n), n))
+        weights = [factorial(n) / prod(factorial(v) for v in Counter(t).values()) for t in draws]
+    else:
+        rng = np.random.default_rng(seed)
+        draws = [tuple(t) for t in rng.integers(0, n, (n_random, n))]
+        weights = [1.0] * n_random
+    values = np.array([statistic([dtrajs[i] for i in t]) for t in draws], dtype=float)
+    w = np.asarray(weights) / np.sum(weights)
+    mean = w @ values
+    return np.sqrt(w @ (values - mean) ** 2 * n / (n - 1))
+
+
 __all__ = [
     "CKResult",
     "bayesian_macro_populations",
@@ -167,4 +201,5 @@ __all__ = [
     "implied_timescales",
     "macro_populations",
     "periodic_features",
+    "trajectory_bootstrap_sd",
 ]

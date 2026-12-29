@@ -118,6 +118,48 @@ def test_umbrella_mbar_on_analytic_double_well() -> None:
     assert res.overlap_min > 0.01
 
 
+def test_umbrella_mbar_on_two_angles() -> None:
+    """A 2D grid of windows recovers basin populations split along the second angle."""
+    pytest.importorskip("pymbar")
+    rng = np.random.default_rng(7)
+    g = np.linspace(-np.pi, np.pi, 121)[:-1]
+    x, y = (v.ravel() for v in np.meshgrid(g, g, indexing="ij"))
+    f0 = KT * (2.0 * np.cos(x) + 5.0 * np.cos(2 * y) + 0.6 * np.sin(y))
+    lab_of = (y > 0).astype(int)
+    c1 = np.radians(np.arange(-180, 180, 30) + 15.0)
+    centers = np.array([(a, b) for a in c1 for b in c1])
+    xy = np.column_stack([x, y])
+    xs, labs = [], []
+    for c in centers:
+        w = f0 + fes.umbrella_bias_kj(xy, c, 35.0)
+        p = np.exp(-(w - w.min()) / KT)
+        i = rng.choice(len(x), size=150, p=p / p.sum())
+        xs.append(xy[i])
+        labs.append(lab_of[i])
+    res = fes.umbrella_mbar(xs, labs, centers, 35.0, KT, 2, 0, subsample=False)
+    p = np.exp(-f0 / KT)
+    assert res.pops[1] == pytest.approx(p[lab_of == 1].sum() / p.sum(), abs=4 * res.pop_err[1])
+    assert res.pop_err[1] < 0.05 and res.overlap_link > 0.01
+
+
+def test_weakest_link_finds_the_bottleneck_and_gaps() -> None:
+    o = np.array([[0.5, 0.4, 0.0], [0.4, 0.5, 0.1], [0.0, 0.1, 0.9]])
+    assert fes.weakest_link(o) == pytest.approx(0.1)
+    o[1, 2] = o[2, 1] = 0.0
+    assert fes.weakest_link(o) == 0.0
+
+
+def test_trajectory_bootstrap_matches_the_standard_error() -> None:
+    from mdbench.engines import msm
+
+    x = [np.array([v]) for v in (1.0, 2.0, 4.0, 7.0, 11.0)]
+    sem = np.std(np.concatenate(x), ddof=1) / np.sqrt(5)
+    mean = lambda ds: np.array([np.concatenate(ds).mean()])  # noqa: E731
+    assert msm.trajectory_bootstrap_sd(x, mean)[0] == pytest.approx(sem)
+    with pytest.raises(ValueError, match="at least 2"):
+        msm.trajectory_bootstrap_sd(x[:1], mean)
+
+
 def test_msm_on_three_state_chain() -> None:
     pytest.importorskip("deeptime")
     from mdbench.engines import msm
@@ -147,7 +189,8 @@ def test_msm_on_three_state_chain() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["l0", "l1", "l2", "l3_metad", "l3_umbrella", "l3_msm"]
+    "name", ["l0", "l1", "l2", "l3_metad", "l3_umbrella", "l3_umbrella_2d", "l3_msm",
+             "l3_msm_trajboot"]
 )  # fmt: skip
 def test_ala2_configs_resolve(name: str) -> None:
     from mdbench.config import load_config

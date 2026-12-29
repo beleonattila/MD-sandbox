@@ -17,7 +17,9 @@ Levels (method names are the registry keys):
 - L3 ``wtmetad_reweight``     well-tempered metadynamics on phi/psi (PLUMED; OPES is not
                               compiled into this PLUMED build), c(t) reweighting.
 - L3 ``umbrella_mbar_phi``    umbrella sampling along phi, MBAR (pymbar 4).
+- L3 ``umbrella_mbar_phi_psi`` umbrella sampling on a (phi, psi) grid from two starts.
 - L3 ``msm_deeptime``         MSM on the L2 trajectories: ITS, CK test, Bayesian errors.
+- L3 ``msm_deeptime_trajboot`` the same MSM with errors from resampling whole replicates.
 
 Every level writes a figure ``reports/c_ala2_<level>_<method>.png`` that shows the FES (or
 the closest thing the method has) and its convergence diagnostic in the same figure.
@@ -947,12 +949,195 @@ def _umbrella_figure(cfg, phis, centers, full, halves, kT, psis, basins) -> None
     plt.close(fig)
 
 
+def umbrella_grid_deg(n_per_axis: int) -> np.ndarray:
+    """Centres ``(n^2, 2)`` of an even phi/psi grid over the periodic plane."""
+    c = umbrella_centers_deg(n_per_axis)
+    return np.array([(a, b) for a in c for b in c])
+
+
+def _add_dihedral_bias(system: Any, quads: Mapping[str, cv.Quad], center_rad: Any, k: float):
+    """Harmonic periodic restraints on phi and psi."""
+    import openmm
+
+    f = openmm.CustomTorsionForce("0.5*k_us*dd^2; dd=atan2(sin(theta-theta0), cos(theta-theta0))")
+    f.addGlobalParameter("k_us", float(k))
+    f.addPerTorsionParameter("theta0")
+    for name, c in zip(("phi", "psi"), center_rad, strict=True):
+        f.addTorsion(*quads[name], [float(c)])
+    system.addForce(f)
+
+
+def _start_at(system: Any, quads: Any, pos: Any, box: Any, target_deg: Any, platform: str) -> Any:
+    """Solvated coordinates minimised with phi/psi held at ``target_deg``."""
+    import openmm
+    from openmm import unit
+
+    s = copy.deepcopy(system)
+    _add_dihedral_bias(s, quads, np.radians(target_deg), 5000.0)
+    integ = openmm.VerletIntegrator(0.001)
+    ctx = openmm.Context(s, integ, openmm.Platform.getPlatformByName(platform))
+    ctx.setPeriodicBoxVectors(*box)
+    ctx.setPositions(pos)
+    openmm.LocalEnergyMinimizer.minimize(ctx, 10.0, 2000)
+    out = ctx.getState(getPositions=True).getPositions(asNumpy=True)
+    x = out.value_in_unit(unit.nanometer)
+    got = np.degrees([cv.dihedral(x[list(quads[q])]) for q in ("phi", "psi")])
+    off = np.abs(fes.wrap180(got - np.asarray(target_deg, float))).max()
+    if off > 15.0:
+        raise RuntimeError(f"start structure at {got.round(1)} deg, wanted {target_deg}")
+    return out
+
+
+@register(branch="c", system=SYSTEM, level="L3", method="umbrella_mbar_phi_psi")
+def run_l3_umbrella_2d(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
+    """L3b': umbrella sampling on a (phi, psi) grid, every window run from two structures.
+
+    The phi-only windows left psi to cross its own barrier, and at 1 ns it did so too rarely.
+    Here both slow angles are biased. Each window is run once from each start in
+    ``umbrella.starts_deg`` (one per basin); if the starts disagree the windows have not
+    forgotten where they began. ``umbrella.accept`` holds the limits, fixed before the run.
+    Error = MBAR error, half the start difference and half the first/second-half
+    difference, in quadrature.
+    """
+    t0 = time.perf_counter()
+    basins, names, ref = _basins(cfg)
+    kT = _kT(cfg)
+    u = cfg["umbrella"]
+    k = float(u["k_kj_rad2"])
+    top, system, pos, box = build_solvated(cfg["system_prep"])
+    quads = _quads(top)
+    grid = umbrella_grid_deg(int(u["n_per_axis"]))
+    platform = str(cfg["md"]["platform"])
+    sets: dict[str, list[np.ndarray]] = {}
+    md_wall, gpu = 0.0, "none"
+    for i, (start, target) in enumerate(u["starts_deg"].items()):
+        x0 = _start_at(system, quads, pos, box, target, platform)
+        sets[start] = []
+        for w, c in enumerate(np.radians(grid)):
+            s = copy.deepcopy(system)
+            _add_dihedral_bias(s, quads, c, k)
+            d = run_dir / f"start_{start}" / f"win_{w:03d}"
+            md = _md_cfg(cfg, seed=int(cfg["md"]["seed"]) + i * len(grid) + w)
+            res = run_md(top, s, x0, md, d, box_vectors=box)
+            md_wall, gpu = md_wall + res.wall_clock_s, res.gpu
+            cvs = trajectory_cvs(d)
+            sets[start].append(np.column_stack([cvs["phi"], cvs["psi"]]))
+
+    def solve(xs: list[np.ndarray]) -> fes.UmbrellaResult:
+        labs = [fes.assign_basins(*np.degrees(x).T, basins) for x in xs]
+        return fes.umbrella_mbar(
+            xs, labs, np.radians(grid), k, kT, len(names), ref, int(u["profile_bins"])
+        )
+
+    by_start = {s: solve(xs) for s, xs in sets.items()}
+    pooled = [np.concatenate(parts) for parts in zip(*sets.values(), strict=True)]
+    full = solve(pooled)
+    halves = []
+    for h in (0, 1):
+        cut = [
+            [x[: len(x) // 2] if h == 0 else x[len(x) // 2 :] for x in xs] for xs in sets.values()
+        ]
+        halves.append(solve([np.concatenate(p) for p in zip(*cut, strict=True)]))
+
+    def spread(results: Sequence[fes.UmbrellaResult], field: str) -> np.ndarray:
+        return 0.5 * np.ptp([getattr(r, field) for r in results], axis=0)
+
+    starts = list(by_start.values())
+    pop_err = np.sqrt(full.pop_err**2 + spread(starts, "pops") ** 2 + spread(halves, "pops") ** 2)
+    dg_err = np.sqrt(
+        full.dg_err_kj**2 + spread(starts, "dg_kj") ** 2 + spread(halves, "dg_kj") ** 2
+    )
+    acc = u["accept"]
+    checks = {
+        "start_difference": float(2 * spread(starts, "pops").max()),
+        "half_difference": float(2 * spread(halves, "pops").max()),
+        "overlap_link": full.overlap_link,
+    }
+    passed = {
+        "start_difference": checks["start_difference"] <= float(acc["max_start_difference"]),
+        "half_difference": checks["half_difference"] <= float(acc["max_half_difference"]),
+        "overlap_link": checks["overlap_link"] >= float(acc["min_overlap_link"]),
+    }
+    if not all(passed.values()):
+        log.warning("umbrella acceptance checks failed: %s %s", checks, passed)
+    _write_json(
+        run_dir / "umbrella_summary.json",
+        {
+            "names": names,
+            "centers_deg": grid,
+            "pops": full.pops,
+            "pop_err_mbar": full.pop_err,
+            "pop_err": pop_err,
+            "dg_kj": full.dg_kj,
+            "dg_err_kj": dg_err,
+            "pops_by_start": {s: r.pops for s, r in by_start.items()},
+            "halves_pops": [r.pops for r in halves],
+            "checks": checks,
+            "accept": acc,
+            "converged": all(passed.values()),
+            "statistical_inefficiency": full.g,
+            "n_used": full.n_used,
+            "md_wall_clock_s": md_wall,
+        },
+    )
+    _umbrella_2d_figure(cfg, pooled, by_start, halves, full, pop_err, names, basins, checks)
+    rows = observable_rows(names, ref, full.pops, pop_err, kT, full.dg_kj, dg_err, gpu=gpu)
+    wall = time.perf_counter() - t0
+    for r in rows:
+        r["wall_clock_s"] = wall
+    return rows
+
+
+def _umbrella_2d_figure(
+    cfg: Any, pooled: Any, by_start: Any, halves: Any, full: Any, pop_err: Any, names: Any,
+    basins: Any, checks: Any,
+) -> None:  # fmt: skip
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(1, 3, figsize=(15, 4.4), constrained_layout=True)
+    ang = np.degrees(np.concatenate(pooled))
+    h2, xe, ye = np.histogram2d(*ang.T, bins=72, range=[[-180, 180], [-180, 180]])
+    ax[0].pcolormesh(xe, ye, np.ma.masked_equal(h2, 0).T, cmap="Blues", norm="log")
+    _draw_basins(ax[0], basins)
+    ax[0].set(xlabel="phi (deg)", ylabel="psi (deg)", xlim=(-180, 180), ylim=(-180, 180))
+    ax[0].set_title(f"Biased samples, all windows (weakest link {full.overlap_link:.2f})")
+    cases = {f"start {s}": r for s, r in by_start.items()}
+    cases |= {"first half": halves[0], "second half": halves[1], "all": full}
+    x = np.arange(len(names))
+    width = 0.8 / len(cases)
+    for i, ((lab, r), c) in enumerate(zip(cases.items(), _series_colors(5), strict=False)):
+        ax[1].bar(x + (i - 2) * width, r.pops, width, label=lab, color=c,
+                  yerr=pop_err if lab == "all" else r.pop_err, capsize=2)  # fmt: skip
+    ax[1].set_xticks(x, names)
+    ax[1].set(ylabel="population")
+    ax[1].set_title(
+        f"Starts differ by {checks['start_difference']:.3f}, halves by "
+        f"{checks['half_difference']:.3f}"
+    )
+    ax[1].legend(fontsize=7)
+    for (lab, r), c in zip(cases.items(), _series_colors(5), strict=False):
+        ax[2].plot(r.profile_x_deg, fes.as_kcal(r.profile_kj), label=lab, color=c, lw=1.3)
+    ax[2].set(xlabel="phi (deg)", ylabel="F(phi) (kcal/mol)", xlim=(-180, 180))
+    ax[2].set_title("MBAR F(phi)")
+    fig.suptitle("ala2 L3: umbrella sampling on a (phi, psi) grid + MBAR; statistical errors")
+    fig.savefig(_reports_dir(cfg) / "c_ala2_L3_umbrella_mbar_phi_psi.png", dpi=130)
+    plt.close(fig)
+
+
 # =========================================================================== L3 MSM
 
 
 @register(branch="c", system=SYSTEM, level="L3", method="msm_deeptime")
+@register(branch="c", system=SYSTEM, level="L3", method="msm_deeptime_trajboot")
 def run_l3_msm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
-    """L3c: MSM (deeptime) over the L2 trajectories: ITS, CK test, Bayesian populations.
+    """L3c: MSM (deeptime) over the L2 trajectories: ITS, CK test, populations.
+
+    ``msm.error: trajectory_bootstrap`` takes the error from resampling whole replicates
+    (or the Bayesian one if that is larger). The default, ``bayesian``, is what the first
+    ``msm_deeptime`` rows used; it came out about 2.6x smaller than the replicate scatter.
 
     ``wall_clock_s`` = MSM analysis time + the MD wall clock of the source trajectories
     (the method cannot exist without them).
@@ -997,6 +1182,18 @@ def run_l3_msm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     dg = fes.delta_g_kj(pops_mle, ref, kT)
     dg_err = np.where(np.all(np.isfinite(dg_s), axis=0), dg_s.std(axis=0, ddof=1), np.nan)
     dg_err[ref] = 0.0
+    boot: dict[str, Any] = {}
+    if m.get("error", "bayesian") == "trajectory_bootstrap":
+
+        def stat(ds: list[np.ndarray]) -> np.ndarray:
+            p = msm.macro_populations(msm.estimate_msm(ds, lag), macro, len(names))
+            with np.errstate(divide="ignore", invalid="ignore"):
+                return np.concatenate([p, fes.delta_g_kj(p, ref, kT)])
+
+        sd = msm.trajectory_bootstrap_sd(dtrajs, stat)
+        boot = {"pop_err_bayes": pop_err, "pop_err_trajboot": sd[: len(names)]}
+        pop_err = np.fmax(pop_err, sd[: len(names)])
+        dg_err = np.fmax(dg_err, sd[len(names) :])
     n_conn = int(model.n_states)
     _write_json(
         run_dir / "msm_summary.json",
@@ -1014,6 +1211,7 @@ def run_l3_msm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
             "pops_bayes_mean": samples.mean(axis=0),
             "pop_err": pop_err,
             "md_wall_clock_s": md_wall,
+            **boot,
         },
     )
     _msm_figure(cfg, angles, dtrajs, model, its, lags, lag, dt_ps, ck, names, basins, kT)
@@ -1068,7 +1266,7 @@ def _msm_figure(cfg, angles, dtrajs, model, its, lags, lag, dt_ps, ck, names, ba
         if i == 0:
             ax.legend(fontsize=6)
     fig.suptitle(f"ala2 L3: MSM (deeptime) on L2 trajectories; CK max |dev| = {ck.max_abs_dev:.3f}")
-    fig.savefig(_reports_dir(cfg) / "c_ala2_L3_msm_deeptime.png", dpi=130)
+    fig.savefig(_reports_dir(cfg) / f"c_ala2_L3_{cfg['method']}.png", dpi=130)
     plt.close(fig)
 
 
@@ -1083,6 +1281,8 @@ __all__ = [
     "run_l3_metad",
     "run_l3_msm",
     "run_l3_umbrella",
+    "run_l3_umbrella_2d",
     "trajectory_cvs",
     "umbrella_centers_deg",
+    "umbrella_grid_deg",
 ]
