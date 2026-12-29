@@ -194,3 +194,34 @@ footer{font-family:var(--sans);font-size:.82rem;color:var(--ink3);border-top:1px
 @media (prefers-reduced-motion: reduce){
   *{animation:none !important;transition:none !important}
 }
+
+/* teaching pages: level set, step recipes, comparison bars, verdicts */
+nav.set .lv{font-family:var(--mono);font-size:.78rem}
+.pending{color:var(--ink3);font-style:italic}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0;max-width:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:0 14px;padding:14px 0;border-bottom:1px solid var(--rule);margin:0}
+.steps li::before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:.95rem;color:var(--br);
+  border:1.5px solid var(--br);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:500}
+.steps li>div{min-width:0;display:flex;flex-direction:column;gap:5px}
+.steps b{font-family:var(--sans);font-weight:600;font-size:.98rem}
+.steps p{font-size:.94rem;color:var(--ink2)}
+.bars{display:flex;flex-direction:column;gap:10px;font-family:var(--sans);font-size:.88rem}
+.bars .row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(64px,auto);gap:12px;align-items:center}
+.bars .lab{color:var(--ink2);min-width:0}
+.bars .track{background:var(--rule);border-radius:3px;height:16px;overflow:hidden}
+.bars .fill{height:100%;background:var(--br);border-radius:3px;transform-origin:left center;animation:grow .9s cubic-bezier(.22,.8,.3,1) both}
+.bars .fill.null{background:var(--ink3)} .bars .fill.good{background:var(--good)} .bars .fill.bad{background:var(--bad)}
+.bars .val{font-family:var(--mono);font-size:.86rem;text-align:right;color:var(--ink)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.verdict{border:1px solid var(--rule);border-left:4px solid var(--br);border-radius:0 6px 6px 0;background:var(--panel);
+  padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.verdict h3{color:var(--br)}
+.verdict.win{border-left-color:var(--good)} .verdict.win h3{color:var(--good)}
+.verdict.lose{border-left-color:var(--bad)} .verdict.lose h3{color:var(--bad)}
+.verdict.open{border-left-color:var(--warn)} .verdict.open h3{color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.cards article{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:7px;min-width:0}
+.cards h3{font-size:1rem}
+.cards p{font-size:.92rem;color:var(--ink2)}
+.cards .n{font-family:var(--mono);font-size:1.25rem;color:var(--br)}

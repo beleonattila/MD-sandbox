@@ -1,0 +1,13 @@
+# L1: implicit solvent (OBC2 generalized Born + surface term) on one minimised conformer.
+#   RUN make run CONFIG=configs/e_hydration_l1_gbsa.yml      (a few minutes, CPU)
+# Same solvent model, same code, as branch A's L2 MM/GBSA rescoring.
+extends: e_hydration_base.yml
+level: L1
+method: gbsa_obc2_single_conformer
+
+hydration:
+  # One conformer is a modelling choice, not a measurement, so the error bar cannot come out
+  # of the calculation. OBC2 hydration free energies for neutral organics are quoted at
+  # roughly 1-2 kcal/mol; 1.5 is carried on every row and must not be read as a statistical
+  # uncertainty. L2 and L3 replace it with one the calculation actually earns.
+  model_uncertainty_kcal_mol: 1.5

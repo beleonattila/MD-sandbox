@@ -1,0 +1,476 @@
+<title>mdbench — What This Project Is</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column per branch primer; hero question, plain-language box, then molecules, hypotheses, method history, the ladder explorer, analogies, glossary. Palette and faces follow the mdbench overview page so the five pages read as one set. */
+:root{
+  --paper:#EDEFF0; --panel:#F7F8F8; --ink:#12171A; --ink2:#4C5760; --ink3:#6E7980;
+  --rule:#CDD4D7; --rule2:#B3BDC2;
+  --A:#2F6E8F; --B:#1A7359; --C:#5A3D8C; --D:#9A5B12;
+  --Atint:#DCE8EE; --Btint:#D8EBE4; --Ctint:#E4DDEF; --Dtint:#F1E4D2;
+  --good:#1F7A4D; --warn:#9A6A00; --bad:#A8322D;
+  --water:#7FA7BF;
+  --sans:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+    --rule:#2B353B; --rule2:#3B474E;
+    --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+    --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+    --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+  --rule:#2B353B; --rule2:#3B474E;
+  --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+  --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+  --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.62;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 72px;display:flex;flex-direction:column;gap:60px}
+h1,h2,h3,h4{font-family:var(--sans);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2rem,5.4vw,3.1rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.55rem;font-weight:600;letter-spacing:-.01em}
+h3{font-size:1.08rem;font-weight:600}
+h4{font-size:.95rem;font-weight:600}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:1.2em;max-width:68ch}
+li+li{margin-top:.3em}
+a{color:var(--br)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.eyebrow{font-family:var(--sans);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lede{font-size:1.2rem;color:var(--ink2)}
+.note{font-family:var(--sans);font-size:.84rem;color:var(--ink3);max-width:72ch}
+.mono{font-family:var(--mono);font-size:.86em}
+section{display:flex;flex-direction:column;gap:18px}
+.sechead{display:flex;flex-direction:column;gap:6px}
+.sechead p{color:var(--ink2)}
+
+/* nav */
+nav.set{display:flex;flex-wrap:wrap;gap:6px 8px;font-family:var(--sans);font-size:.82rem;align-items:center}
+nav.set a,nav.set span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule2);color:var(--ink2);text-decoration:none}
+nav.set a:hover{border-color:var(--ink2);color:var(--ink)}
+nav.set .here{background:var(--br);border-color:var(--br);color:var(--paper);font-weight:600}
+nav.set .lab{border:none;padding-left:0;color:var(--ink3)}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:18px}
+.tag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--br);color:var(--paper);font-family:var(--sans);font-weight:700;font-size:1.05rem}
+.hero .top{display:flex;align-items:center;gap:12px}
+.breath{background:var(--brt);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;max-width:760px}
+.breath p{font-size:1.08rem}
+.subtitle{font-family:var(--sans);font-size:clamp(1.15rem,2.8vw,1.55rem);font-weight:500;line-height:1.3;color:var(--ink2);margin:-6px 0 0;max-width:760px;text-wrap:balance}
+.term{border-left:4px solid var(--br);background:var(--panel);border-radius:0 6px 6px 0;padding:16px 20px;display:flex;flex-direction:column;gap:10px;max-width:820px}
+.term h2{font-size:1.45rem;color:var(--br)}
+.term p{margin:0}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);margin:4px 0 0;border-top:1px solid var(--rule);font-size:.92rem}
+.swap dt,.swap dd{margin:0;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);min-width:0}
+.swap dt{color:var(--ink3);font-style:italic}
+.swap dt::after{content:" →";font-style:normal}
+.swap dd{font-weight:600;color:var(--ink)}
+.swap .hd{font-family:var(--sans);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;font-style:normal;color:var(--ink3)}
+.swap dt.hd::after{content:""}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.facts div{background:var(--panel);padding:12px 14px;font-family:var(--sans);font-size:.85rem;color:var(--ink2);min-width:0}
+.facts b{display:block;font-size:1.05rem;color:var(--ink);font-weight:600}
+
+/* prose blocks */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.two>*{min-width:0;display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.formula{font-family:var(--mono);font-size:.92rem;background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.callout{border-left:3px solid var(--br);padding:2px 0 2px 16px;display:flex;flex-direction:column;gap:6px}
+
+/* molecule cards */
+.mols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.mol{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mol svg{width:100%;height:auto;max-height:190px}
+.mol .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-family:var(--sans);font-size:.82rem}
+.mol .kv dt{color:var(--ink3)} .mol .kv dd{margin:0;color:var(--ink)}
+.mol p{font-size:.95rem}
+.chip{display:inline-block;font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor}
+.chip.ran{color:var(--good)} .chip.plan{color:var(--ink3)} .chip.part{color:var(--warn)}
+
+/* hypotheses */
+.hyps{display:flex;flex-direction:column;gap:14px}
+.hyp{display:grid;grid-template-columns:52px 1fr;gap:4px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.hyp .n{font-family:var(--mono);font-size:1.1rem;color:var(--br);font-weight:500}
+.hyp>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.hyp .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;font-size:.93rem}
+.hyp .grid h4{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:2px}
+.status{font-family:var(--sans);font-size:.85rem;padding:8px 12px;border-radius:4px;background:var(--brt)}
+.status b{font-weight:600}
+
+/* timeline */
+.tl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;max-width:none}
+.tl li{display:grid;grid-template-columns:72px 18px 1fr;gap:0 12px;margin:0}
+.tl .y{font-family:var(--mono);font-size:.86rem;color:var(--ink2);text-align:right;padding-top:2px}
+.tl .dot{position:relative}
+.tl .dot::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--rule2)}
+.tl .dot::after{content:"";position:absolute;left:3px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--ink3)}
+.tl li.key .dot::after{background:var(--br);border-color:var(--br)}
+.tl li.era .dot::after{border-radius:2px;background:var(--ink3)}
+.tl .t{padding-bottom:18px;min-width:0}
+.tl .t b{font-family:var(--sans);font-weight:600;font-size:.98rem}
+.tl .t p{font-size:.94rem;color:var(--ink2)}
+.tl .t .lvl{font-family:var(--mono);font-size:.74rem;color:var(--br);margin-left:6px}
+
+/* ladder explorer */
+.lx{background:var(--panel);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.lx .bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-bottom:1px solid var(--rule);align-items:center}
+.lx .bar button{font-family:var(--sans);font-size:.88rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:7px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}
+.lx .bar button small{font-size:.72rem;color:var(--ink3)}
+.lx .bar button[aria-selected="true"]{background:var(--br);border-color:var(--br);color:var(--paper)}
+.lx .bar button[aria-selected="true"] small{color:var(--paper);opacity:.85}
+.lx .bar .play{margin-left:auto;flex-direction:row;gap:6px;align-items:center}
+.lx .stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0}
+@media (max-width:800px){.lx .stage{grid-template-columns:1fr}}
+.lx .dg{padding:14px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (max-width:800px){.lx .dg{border-right:none;border-bottom:1px solid var(--rule)}}
+.lx .dg svg{width:100%;height:auto;display:block}
+.lx .dg .cap{font-family:var(--sans);font-size:.8rem;color:var(--ink3)}
+.lx .panels{padding:18px 20px;min-width:0}
+.lx .panel{display:none;flex-direction:column;gap:12px}
+.lx .panel.on{display:flex}
+.lx .panel h3{font-size:1.15rem}
+.lx .panel .sub{font-family:var(--sans);font-size:.82rem;color:var(--ink3)}
+.lx .panel dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.lx .panel dt{font-family:var(--sans);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lx .panel dd{margin:0;font-size:.95rem}
+/* diagram layers: visible only at their levels */
+.lx [data-on]{transition:opacity .6s ease, transform .6s ease}
+.lx .off{opacity:0 !important;pointer-events:none}
+svg text{font-family:var(--sans)}
+.svgink{fill:var(--ink)} .svgink2{fill:var(--ink2)} .svgink3{fill:var(--ink3)}
+
+/* physics matrix */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.mx{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--sans);font-size:.86rem}
+.mx th,.mx td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:center;vertical-align:middle}
+.mx th:first-child,.mx td:first-child{text-align:left;color:var(--ink)}
+.mx thead th{font-weight:600;color:var(--ink2);font-size:.8rem}
+.mx td{color:var(--ink3)}
+.mx .y{color:var(--good);font-weight:700}
+.mx .p{color:var(--warn);font-weight:700}
+.mx .cur{background:var(--brt)}
+
+/* analogies */
+.ana{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.ana div{border-top:2px solid var(--br);padding-top:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ana b{font-family:var(--sans);font-weight:600}
+.ana p{font-size:.95rem}
+.script{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.script p{font-size:1.05rem;font-style:italic}
+.copy{align-self:flex-start;font-family:var(--sans);font-size:.82rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:6px 12px;cursor:pointer}
+
+/* results */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.res>div{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.res .big{font-family:var(--mono);font-size:1.35rem;color:var(--ink)}
+.res p{font-size:.92rem;color:var(--ink2)}
+
+/* glossary */
+dl.gl{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 24px;margin:0}
+dl.gl dt{font-family:var(--sans);font-weight:600;font-size:.95rem}
+dl.gl dd{margin:0;font-size:.95rem;color:var(--ink2);min-width:0}
+@media (max-width:560px){dl.gl{grid-template-columns:1fr;gap:2px} dl.gl dd{margin-bottom:10px}}
+
+/* small interactive widgets */
+.widget{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.widget label{font-family:var(--sans);font-size:.88rem;color:var(--ink2);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.widget input[type=range]{flex:1;min-width:160px;accent-color:var(--br)}
+.widget .out{font-family:var(--mono);font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.widget svg{width:100%;height:auto;display:block}
+
+footer{font-family:var(--sans);font-size:.82rem;color:var(--ink3);border-top:1px solid var(--rule);padding-top:18px;display:flex;flex-direction:column;gap:8px}
+
+@keyframes jig{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.6px,-1.2px) rotate(2deg)}50%{transform:translate(-1.2px,1.4px) rotate(-2deg)}75%{transform:translate(1px,1px) rotate(1deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes breathe{0%,100%{transform:rotate(0)}50%{transform:rotate(var(--amp,6deg))}}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
+
+/* teaching pages: level set, step recipes, comparison bars, verdicts */
+nav.set .lv{font-family:var(--mono);font-size:.78rem}
+.pending{color:var(--ink3);font-style:italic}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0;max-width:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:0 14px;padding:14px 0;border-bottom:1px solid var(--rule);margin:0}
+.steps li::before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:.95rem;color:var(--br);
+  border:1.5px solid var(--br);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:500}
+.steps li>div{min-width:0;display:flex;flex-direction:column;gap:5px}
+.steps b{font-family:var(--sans);font-weight:600;font-size:.98rem}
+.steps p{font-size:.94rem;color:var(--ink2)}
+.bars{display:flex;flex-direction:column;gap:10px;font-family:var(--sans);font-size:.88rem}
+.bars .row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(64px,auto);gap:12px;align-items:center}
+.bars .lab{color:var(--ink2);min-width:0}
+.bars .track{background:var(--rule);border-radius:3px;height:16px;overflow:hidden}
+.bars .fill{height:100%;background:var(--br);border-radius:3px;transform-origin:left center;animation:grow .9s cubic-bezier(.22,.8,.3,1) both}
+.bars .fill.null{background:var(--ink3)} .bars .fill.good{background:var(--good)} .bars .fill.bad{background:var(--bad)}
+.bars .val{font-family:var(--mono);font-size:.86rem;text-align:right;color:var(--ink)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.verdict{border:1px solid var(--rule);border-left:4px solid var(--br);border-radius:0 6px 6px 0;background:var(--panel);
+  padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.verdict h3{color:var(--br)}
+.verdict.win{border-left-color:var(--good)} .verdict.win h3{color:var(--good)}
+.verdict.lose{border-left-color:var(--bad)} .verdict.lose h3{color:var(--bad)}
+.verdict.open{border-left-color:var(--warn)} .verdict.open h3{color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.cards article{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:7px;min-width:0}
+.cards h3{font-size:1rem}
+.cards p{font-size:.92rem;color:var(--ink2)}
+.cards .n{font-family:var(--mono);font-size:1.25rem;color:var(--br)}
+
+:root{--br:var(--A);--brt:var(--Atint)}
+</style>
+<script>window.onLevel={};window.MDBENCH={"branches":{"a":{"has_results":true,"levels":{"L0":{"methods":{"null_heavy_atom_count":{"bias":-0.123,"median_uncertainty":4.446,"mue":2.805,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":4.141,"units":"kcal/mol","wall_clock_h":0.0}},"ran":true},"L1":{"methods":{"vina_rigid_ensemble":{"bias":4.035,"median_uncertainty":0.003,"mue":4.345,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":6.05,"units":"kcal/mol","wall_clock_h":0.087}},"ran":true},"L2":{"methods":{"mmgbsa_obc2":{"bias":-28.445,"median_uncertainty":0.185,"mue":28.445,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":31.155,"units":"kcal/mol","wall_clock_h":8.831},"mmgbsa_obc2_ie":{"bias":-5.76,"median_uncertainty":1.503,"mue":16.23,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":20.567,"units":"kcal/mol","wall_clock_h":8.835}},"ran":true},"L3":{"methods":{"abfe_hrex_mbar":{"bias":-3.396,"median_uncertainty":0.586,"mue":3.396,"n_rows":1,"n_scored":1,"n_systems":1,"observables":["binding_free_energy"],"rmse":3.396,"units":"kcal/mol","wall_clock_h":2.687},"abfe_hrex_mbar_pilot":{"bias":-4.76,"median_uncertainty":0.927,"mue":4.76,"n_rows":1,"n_scored":1,"n_systems":1,"observables":["binding_free_energy"],"rmse":4.76,"units":"kcal/mol","wall_clock_h":4.628}},"ran":true},"L4":{"methods":{},"ran":false}}},"b":{"has_results":true,"levels":{"L0":{"methods":{"anm_ca":{"bias":-0.239,"median_uncertainty":0.037,"mue":0.239,"n_rows":6,"n_scored":4,"n_systems":6,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap"],"rmse":0.281,"units":"dimensionless","wall_clock_h":0.002},"null_random_centroid":{"bias":-0.901,"median_uncertainty":0.027,"mue":0.901,"n_rows":6,"n_scored":4,"n_systems":6,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap"],"rmse":0.901,"units":"dimensionless","wall_clock_h":0.006}},"ran":true},"L1":{"methods":{"nma_allatom_gbn2":{"bias":-0.181,"median_uncertainty":0.027,"mue":0.181,"n_rows":6,"n_scored":4,"n_systems":6,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap"],"rmse":0.212,"units":"dimensionless","wall_clock_h":8.237}},"ran":true},"L2":{"methods":{"pca_short_md":{"bias":-0.198,"median_uncertainty":0.034,"mue":0.198,"n_rows":12,"n_scored":6,"n_systems":4,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap","min_rmsd_to_closed"],"rmse":0.236,"units":"dimensionless","wall_clock_h":15.69},"pooled_short_md":{"bias":-0.207,"median_uncertainty":0.029,"mue":0.207,"n_rows":4,"n_scored":2,"n_systems":4,"observables":["bfactor_pearson_r","cumulative_overlap","fraction_reached_closed","max_mode_overlap"],"rmse":0.25,"units":"dimensionless","wall_clock_h":15.753}},"ran":true},"L3":{"methods":{},"ran":false}}},"c":{"has_results":true,"levels":{"L0":{"methods":{"boltzmann_endpoints_gbn2_min":{"bias":null,"median_uncertainty":1.826,"mue":null,"n_rows":4,"n_scored":0,"n_systems":4,"observables":["domain_angle","minimised_energy_difference","population"],"rmse":null,"units":"kJ/mol","wall_clock_h":0.201},"boltzmann_minima":{"bias":null,"median_uncertainty":0.006,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":0.109}},"ran":true},"L1":{"methods":{"static_cv_crystal":{"bias":null,"median_uncertainty":0.647,"mue":null,"n_rows":6,"n_scored":0,"n_systems":6,"observables":["domain_angle"],"rmse":null,"units":"degree","wall_clock_h":0.001},"static_cv_harmonic":{"bias":null,"median_uncertainty":8.287,"mue":null,"n_rows":11,"n_scored":0,"n_systems":11,"observables":["dihedral_angle","free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":0.37}},"ran":true},"L2":{"methods":{"md_histogram":{"bias":null,"median_uncertainty":0.03,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.361},"unbiased_md":{"bias":null,"median_uncertainty":1.14,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["domain_angle","population"],"rmse":null,"units":"dimensionless","wall_clock_h":37.54}},"ran":true},"L3":{"methods":{"msm_deeptime":{"bias":null,"median_uncertainty":0.009,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.363},"msm_deeptime_trajboot":{"bias":null,"median_uncertainty":0.023,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.364},"umbrella_mbar_phi":{"bias":null,"median_uncertainty":0.087,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.415},"umbrella_mbar_phi_psi":{"bias":null,"median_uncertainty":0.054,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":4.501},"umbrella_mbar_phi_psi_long":{"bias":null,"median_uncertainty":0.178,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":18.884},"umbrella_mbar_phi_psi_soft":{"bias":null,"median_uncertainty":0.154,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":18.819},"wtmetad_reweight":{"bias":null,"median_uncertainty":0.031,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.743}},"ran":true}}},"d":{"has_results":true,"levels":{"L0":{"methods":{"null_bulk_water_field":{"bias":-62.0,"median_uncertainty":10.0,"mue":62.0,"n_rows":2,"n_scored":2,"n_systems":2,"observables":["field_magnitude_on_19NT_CO"],"rmse":74.887,"units":"MV/cm","wall_clock_h":0.0}},"ran":true},"L1":{"methods":{"static_crystal_field_ewald_dimer_horient":{"bias":-72.05,"median_uncertainty":0.649,"mue":72.05,"n_rows":2,"n_scored":2,"n_systems":2,"observables":["field_magnitude_on_19NT_CO"],"rmse":94.559,"units":"MV/cm","wall_clock_h":1.262},"static_crystal_field_ewald_horient":{"bias":-71.705,"median_uncertainty":1.603,"mue":71.705,"n_rows":2,"n_scored":2,"n_systems":2,"observables":["field_magnitude_on_19NT_CO"],"rmse":93.546,"units":"MV/cm","wall_clock_h":0.501}},"ran":true},"L2":{"methods":{},"ran":false}}},"e":{"has_results":true,"levels":{"L0":{"methods":{"null_heavy_atom_count":{"bias":-0.055,"median_uncertainty":6.719,"mue":3.988,"n_rows":16,"n_scored":16,"n_systems":16,"observables":["hydration_free_energy"],"rmse":6.432,"units":"kcal/mol","wall_clock_h":0.0}},"ran":true},"L1":{"methods":{"gbsa_obc2_single_conformer":{"bias":0.133,"median_uncertainty":1.5,"mue":2.145,"n_rows":16,"n_scored":16,"n_systems":16,"observables":["hydration_free_energy"],"rmse":3.279,"units":"kcal/mol","wall_clock_h":0.003}},"ran":true},"L2":{"methods":{},"ran":false},"L3":{"methods":{},"ran":false},"L4":{"methods":{},"ran":false}}}},"totals":{"compute_hours":160.4,"rows":239}}</script>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span>
+  <span class="here">Project</span>
+  <a href="branch-a.html">A · Binding</a>
+  <a href="branch-b.html">B · Motion</a>
+  <a href="branch-c.html">C · Distributions</a>
+  <a href="branch-d.html">D · Enzymes</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">∴</span><span class="eyebrow">The whole project · a starting point for newcomers</span></div>
+  <h1>The Method Ladder</h1>
+  <p class="subtitle">When is a more expensive calculation actually worth it?</p>
+  <p class="lede">Simulating molecules is a trade: you can always spend more computer time to get a more careful answer. Almost nobody checks whether the expensive answer is actually better. This project does exactly that, on questions where the real answer has already been measured in a laboratory.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath, for someone outside the field</span>
+    <p>“I take four questions about molecules that experiments have already answered. For each one I compute the answer five different ways, from a crude guess that takes one second to a careful simulation that takes days. Then I check all five against the measurement. The output isn't a prediction — it's a map of where spending more computer time stops making the answer better.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>A method-ladder benchmark with a null baseline</h2>
+    <p>Comparing methods against known answers is a <strong>benchmark</strong>. Ranking those methods from cheap-and-crude to expensive-and-careful gives a <strong>method ladder</strong>, whose rungs are called <strong>levels of theory</strong> — here L0 to L4. The crude guess at the bottom is the <strong>null model</strong>: a prediction that uses almost no physics, and which any real method must beat before it has earned its cost. Measuring whether it does is <strong>validation</strong>, as opposed to <strong>prediction</strong>, where the answer is not yet known.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>checking methods against known answers</dt><dd>benchmark, validation</dd><dt>a ranking from crude to careful</dt><dd>method ladder, levels of theory (L0–L4)</dd><dt>the crude guess you must beat</dt><dd>null model, null baseline</dd><dt>the laboratory answer</dt><dd>reference value, experimental ground truth</dd><dt>how wrong a method is on average</dt><dd>mean unsigned error (MUE)</dd><dt>the smallest difference experiments can resolve</dt><dd>experimental noise floor</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b><span data-md="totals.rows">—</span> result rows</b>every calculation ever run, kept forever</div>
+    <div><b><span data-md="totals.compute_hours" data-md-fmt="0">—</span> compute hours</b>on one laptop graphics card</div>
+    <div><b>4 branches</b>binding, motion, distributions, enzymes</div>
+    <div><b>6 GB of VRAM</b>the hard ceiling every method must fit inside</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The idea</span><h2>Why a ladder, and not just the best method</h2></div>
+  <div class="two">
+    <div>
+      <p>Ask a chemist how strongly a drug sticks to a protein and you can get an answer in a second or in a week, depending on how much physics you are willing to pay for. The one-second answer counts atoms. The one-week answer simulates every water molecule nudging the drug out of its pocket, thousands of times over.</p>
+      <p>The instinct is that the week-long answer must be better. Often it is. But <em>often</em> is not <em>always</em>, and the difference matters enormously: it decides whether a laboratory spends its computer budget on one careful calculation or a thousand crude ones.</p>
+      <p>So every question here is answered at <strong>all</strong> the levels, and all the answers are kept — including the ones that turned out worse. A level that loses to the rung below it is the most useful thing this project can find, because that is exactly the sort of result nobody publishes.</p>
+      <div class="callout"><h3>The rule that makes it honest</h3><p>No expensive level may run until the <strong>null model</strong> below it has run and been scored. You have to know what “no physics at all” predicts before you are allowed to claim that physics helped.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 420 300" role="img" aria-label="A ladder of five rungs: cost rises steeply while accuracy may not">
+        <line x1="54" y1="268" x2="404" y2="268" stroke="var(--rule2)"/><line x1="54" y1="16" x2="54" y2="268" stroke="var(--rule2)"/>
+        <text x="229" y="290" text-anchor="middle" font-size="11" class="svgink3">computer time (each rung ≈ 10× the last)</text>
+        <text x="20" y="142" text-anchor="middle" font-size="11" class="svgink3" transform="rotate(-90 20 142)">how right it is</text>
+        <path d="M70 250 L140 196 L210 150 L280 120 L350 112" fill="none" stroke="var(--A)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M70 250 L140 196 L210 150 L280 120 L350 112" fill="none" stroke="var(--A)" stroke-width="3" stroke-linejoin="round" stroke-dasharray="500" stroke-dashoffset="500" style="animation:draw 2.4s ease-out .3s forwards"/>
+        <g font-size="10" class="svgink3">
+          <circle cx="70" cy="250" r="5" fill="var(--A)"/><text x="70" y="240" text-anchor="middle">L0</text>
+          <circle cx="140" cy="196" r="5" fill="var(--A)"/><text x="140" y="186" text-anchor="middle">L1</text>
+          <circle cx="210" cy="150" r="5" fill="var(--A)"/><text x="210" y="140" text-anchor="middle">L2</text>
+          <circle cx="280" cy="120" r="5" fill="var(--A)"/><text x="280" y="110" text-anchor="middle">L3</text>
+          <circle cx="350" cy="112" r="5" fill="var(--A)"/><text x="350" y="102" text-anchor="middle">L4</text>
+        </g>
+        <line x1="54" y1="96" x2="404" y2="96" stroke="var(--bad)" stroke-dasharray="5 4" opacity=".8"/>
+        <text x="400" y="88" text-anchor="end" font-size="10" fill="var(--bad)">what experiments can resolve</text>
+        <g opacity=".9"><rect x="276" y="128" width="150" height="34" rx="4" fill="var(--panel)" stroke="var(--rule)"/>
+        <text x="284" y="142" font-size="10" class="svgink2">the flattening is the point:</text>
+        <text x="284" y="155" font-size="10" class="svgink2">10× the cost, almost no gain</text></g>
+      </svg>
+      <style>@keyframes draw{to{stroke-dashoffset:0}}</style>
+      <p class="note">An idealised ladder. Measuring whether a real one looks like this — and it often does not — is the whole project.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The rungs</span><h2>What the five levels mean</h2></div>
+  <p>The levels are not fixed recipes; they are a ranking of <em>how much physics you are paying for</em>. L0 uses almost none, L4 computes the electrons themselves. Each branch fills in its own rungs, but the spirit is the same.</p>
+  <div class="cards">
+    <article><span class="n">L0</span><h3>The null model</h3><p>A guess that uses no simulation at all — count the atoms, or predict the average of everything. Takes seconds. Its whole job is to be the thing you must beat.</p></article>
+    <article><span class="n">L1</span><h3>One structure</h3><p>Take a single snapshot from a crystal structure and calculate something from it. No motion, no temperature. Minutes.</p></article>
+    <article><span class="n">L2</span><h3>Short simulation</h3><p>Let the molecule move for a few nanoseconds at body temperature and average over what you see. Hours. Now there is temperature, water, and a little bit of luck.</p></article>
+    <article><span class="n">L3</span><h3>Careful free energy</h3><p>Simulate for days, with tricks designed to visit the rare arrangements that matter, and compute a properly converged free energy. This is what the field considers a serious answer.</p></article>
+    <article><span class="n">L4</span><h3>Quantum mechanics</h3><p>Replace the spring-and-ball approximation with a model of the actual electrons, at least for the few dozen atoms that matter most. The most expensive rung that fits on this hardware.</p></article>
+  </div>
+  <div class="callout"><h3>Why the ladder stops at a laptop</h3><p>Everything here runs on a single graphics card with <strong>6 gigabytes of memory</strong>. That is a real scientific constraint, not a footnote: it rules out simulating a whole protein with quantum mechanics, and it is why L4 treats only a drug-sized region that way. Stating what a method costs, and whether it even fits, is part of every result.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The four branches</span><h2>Four questions, four kinds of answer</h2></div>
+  <p>Each branch asks one question about molecules for which somebody has already measured the answer. They were chosen to be different <em>kinds</em> of question, because a method that shines on one can fail badly on another.</p>
+  <div class="mols">
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--A)">A</span><h3>How tightly do two molecules stick?</h3></div>
+      <p>A small molecule finds a pocket in a larger one and stays there. How much energy would it take to pull it out? This is the question behind most of drug discovery.</p>
+      <p class="note">Molecules: a molecular “bucket” called cucurbit[7]uril with 15 guests, and a mutated lysozyme with 7. Measured by calorimetry.</p>
+      <p><a href="branch-a.html">Branch A →</a></p>
+    </article>
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--B)">B</span><h3>How does a protein change shape?</h3></div>
+      <p>Proteins are not statues. One protein arm closes over a target like a lid. Can a calculation predict the <em>direction</em> that motion takes, given only a single still picture?</p>
+      <p class="note">Molecule: adenylate kinase, which has open and closed crystal structures to compare against.</p>
+      <p><a href="branch-b.html">Branch B →</a></p>
+    </article>
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--C)">C</span><h3>How much time is spent in each shape?</h3></div>
+      <p>A flexible molecule flickers between shapes. What fraction of its life does it spend in each one? This is a harder question than it sounds, because the interesting shapes are often the rare ones.</p>
+      <p class="note">Molecules: a two-amino-acid fragment that is the field's standard test, and adenylate kinase again.</p>
+      <p><a href="branch-c.html">Branch C →</a></p>
+    </article>
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--D)">D</span><h3>Why is one enzyme faster than another?</h3></div>
+      <p>Enzymes accelerate reactions enormously, partly by holding a strong electric field exactly where the chemistry happens. That field has been measured. Can it be computed?</p>
+      <p class="note">Molecules: ketosteroid isomerase, where the field was measured directly, and chorismate mutase.</p>
+      <p><a href="branch-d.html">Branch D →</a></p>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · What has come out so far</span><h2>Three results worth knowing before you read on</h2></div>
+  <p>These are live numbers, read from the results files when this page was built. They are not encouraging, and that is the honest state of things rather than a failure of the experiment.</p>
+  <div class="res">
+    <div><span class="eyebrow">Branch A · binding</span><span class="big" data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span><p>kcal/mol average error from <strong>counting atoms</strong>. The cheapest thing in the project.</p></div>
+    <div><span class="eyebrow">Branch A · docking</span><span class="big" data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.mue" data-md-fmt="2">—</span><p>kcal/mol from standard docking software — <strong>worse</strong> than counting atoms on this set.</p></div>
+    <div><span class="eyebrow">Branch D · enzymes</span><span class="big" data-md="branches.d.levels.L1.methods.static_crystal_field_ewald_horient.mue" data-md-fmt="0">—</span><p>MV/cm average error at L1, against the null model's <span data-md="branches.d.levels.L0.methods.null_bulk_water_field.mue" data-md-fmt="0">—</span>. The ladder's first rung currently <strong>loses</strong>.</p></div>
+  </div>
+  <div class="verdict lose">
+    <h3>Cheap methods are doing better than they should</h3>
+    <p>On branch A, counting the heavy atoms in a guest molecule predicts its binding strength better than docking software does. This is not because atom-counting is clever — it is because the guests in this test set happen to get steadily more sticky as they get bigger, and the null model rides that trend. It is a warning about test sets as much as about methods, and it is precisely why the null model is mandatory.</p>
+  </div>
+  <div class="verdict open">
+    <h3>The most careful level is not yet winning either</h3>
+    <p>Branch A's L3, the expensive one, has so far been run on two guest molecules. It was off by −3.4 and +5.9 kcal/mol — errors in <em>opposite</em> directions, which rules out a simple correctable bias. Twelve more are running. Two molecules is far too few to conclude anything, and establishing whether the pattern holds is what the remaining runs are for.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · How to read a result</span><h2>Every calculation becomes one row</h2></div>
+  <p>Results are not kept as pictures or notes. Every single calculation, at every level, appends one row to a table, with the same columns. That is what makes the comparison possible at all.</p>
+  <div class="scroll">
+    <table class="mx">
+      <thead><tr><th>Column</th><th>What it holds</th><th>Why it has to be there</th></tr></thead>
+      <tbody>
+        <tr><td>system</td><td>which molecule</td><td>so levels can be compared on the same thing</td></tr>
+        <tr><td>level, method</td><td>which rung, which recipe</td><td>the ladder position</td></tr>
+        <tr><td>prediction</td><td>the computed number</td><td>the answer itself</td></tr>
+        <tr><td>uncertainty</td><td>how sure the method is</td><td>a prediction without one cannot be judged</td></tr>
+        <tr><td>reference</td><td>the measured value</td><td>the truth it is scored against</td></tr>
+        <tr><td>wall_clock_s</td><td>seconds of computer time</td><td>the cost side of “is it worth it”</td></tr>
+        <tr><td>code_version, config_hash</td><td>exact code and settings</td><td>so a number can be reproduced or disowned</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout"><h3>The uncertainty column is not decoration</h3><p>Branch D taught this the hard way. Its error bars were computed from how much the answer changed when a calculation's cut-off distance changed — which turned out to measure a <em>numerical artefact</em>, not any real uncertainty. Once that was fixed, the error bars had to be rebuilt from something physical. A number without an honest uncertainty cannot be compared to a measurement at all.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">6 · Analogies that hold up</span><h2>If you only remember four things</h2></div>
+  <div class="ana">
+    <div><b>The ladder is a shopping decision</b><p>Not “which method is best” but “what do I get for 10× the money”. Sometimes the answer is nothing.</p></div>
+    <div><b>The null model is the control group</b><p>Medicine does not accept a drug trial without a placebo arm. This is the same idea for calculations.</p></div>
+    <div><b>Error bars are a claim</b><p>Saying ±0.5 is a statement about how often you would be wrong. If it is built from the wrong thing, it is a false claim.</p></div>
+    <div><b>Negative results are the product</b><p>A rung that does not pay for itself is a finding, not a failure. Those are the results this project exists to record.</p></div>
+  </div>
+  <div class="script">
+    <span class="eyebrow">A 30-second explanation you can give out loud</span>
+    <p id="s30">“There's a ladder of ways to simulate molecules, from crude to very expensive. People assume climbing it makes your answer better. I checked, on four questions where the lab answer is already known, by computing every answer at every level and scoring them all. Sometimes climbing helps a lot. Sometimes the cheap method wins and the expensive one is confidently wrong. Knowing which is which is worth more than any single prediction.”</p>
+    <button class="copy" data-copy="s30">Copy text</button>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">7 · Words</span><h2>Terms used across all these pages</h2></div>
+  <dl class="gl">
+    <dt>Free energy</dt><dd>The quantity that decides what molecules actually do at a given temperature. It combines energy with how many arrangements are available, which is why it cannot be read off a single picture.</dd>
+    <dt>kcal/mol</dt><dd>The usual energy unit here. As a feel for scale: about 1.4 kcal/mol changes a reaction rate tenfold, and experiments on binding cannot resolve better than roughly 0.4 kcal/mol.</dd>
+    <dt>Force field</dt><dd>The spring-and-ball approximation: atoms as balls, bonds as springs, charges fixed in place. Fast enough to simulate millions of steps, and the source of much of the error at L2 and L3.</dd>
+    <dt>Molecular dynamics (MD)</dt><dd>Simulating motion by repeatedly computing forces and taking a tiny step — typically 2 femtoseconds, so a microsecond takes 500 million steps.</dd>
+    <dt>Sampling</dt><dd>Visiting enough different arrangements for an average to be meaningful. Most failures at L2 and L3 are sampling failures, not physics failures.</dd>
+    <dt>Convergence</dt><dd>Having simulated long enough that the answer stops drifting. Checking it is not optional; branch A's L3 is currently failing this check.</dd>
+    <dt>Null model</dt><dd>The deliberately dumb prediction every real method must beat before its cost is justified.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>mdbench · a method-ladder benchmark run on one laptop GPU · numbers on this page are read from the project's own results files at build time.</p>
+  <p>Branch pages: <a href="branch-a.html">A binding</a> · <a href="branch-b.html">B motion</a> · <a href="branch-c.html">C distributions</a> · <a href="branch-d.html">D enzymes</a></p>
+</footer>
+
+</div>
+
+<script>
+// Ladder explorer: buttons choose a level; diagram layers with data-on="0 2" show only at those levels;
+// matrix columns with data-col="n" are highlighted; window.onLevel[id](n) lets a page redraw.
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.onLevel = window.onLevel || {};
+  document.querySelectorAll('.lx').forEach(lx => {
+    const btns = [...lx.querySelectorAll('.bar button[data-l]')];
+    const play = lx.querySelector('.bar .play');
+    let timer = null;
+    function set(n){
+      btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.l === String(n))));
+      lx.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.dataset.l === String(n)));
+      lx.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(String(n))));
+      document.querySelectorAll(`table.mx[data-for="${lx.id}"] [data-col]`).forEach(c => c.classList.toggle('cur', c.dataset.col === String(n)));
+      if (window.onLevel[lx.id]) window.onLevel[lx.id](n);
+      lx.dataset.level = n;
+    }
+    function stop(){ if (timer){ clearInterval(timer); timer = null; play.textContent = '▶ Step through'; } }
+    btns.forEach(b => b.addEventListener('click', () => { stop(); set(b.dataset.l); }));
+    if (play) play.addEventListener('click', () => {
+      if (timer){ stop(); return; }
+      let n = 0; set(n); play.textContent = '■ Stop';
+      timer = setInterval(() => { n++; if (n >= btns.length){ stop(); return; } set(n); }, reduce ? 6000 : 4200);
+    });
+    set(lx.dataset.start || 0);
+  });
+  document.querySelectorAll('.copy[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.copy);
+    const txt = el.innerText.trim();
+    const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy text', 1600); };
+    try {
+      navigator.clipboard.writeText(txt).then(done, () => sel(el));
+    } catch (e) { sel(el); }
+    function sel(node){ const r = document.createRange(); r.selectNodeContents(node); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected, press Ctrl+C'; }
+  }));
+})();
+
+// Live numbers: an element whose data-md attribute holds a dotted path into window.MDBENCH
+// (branches -> branch -> levels -> level -> methods -> method -> statistic) is filled from it,
+// so a page cannot quote a stale result. data-md-fmt sets the decimals; data-md-fallback the
+// text shown when a level has not run. build.py fails if any such path does not resolve.
+(function(){
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), window.MDBENCH);
+  document.querySelectorAll('[data-md]').forEach(el => {
+    const v = get(el.dataset.md);
+    if (v === undefined || v === null) { el.textContent = el.dataset.mdFallback || 'not run yet'; el.classList.add('pending'); return; }
+    const d = el.dataset.mdFmt;
+    el.textContent = (typeof v === 'number' && d !== undefined) ? v.toFixed(Number(d)) : String(v);
+  });
+})();
+
+</script>

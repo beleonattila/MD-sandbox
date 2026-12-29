@@ -36,6 +36,7 @@ to be thin for a long time, and expect it to buy less than it costs for most sys
 | **B** conformational change | anisotropic network model | normal modes from one structure | RMSF, contacts, PCA on short MD | long or parallel MD, reversible transitions | MACE-OFF on a small peptide |
 | **C** distributions | Boltzmann over crystal endpoints | static CV values | histogram from unbiased MD | metadynamics / umbrella + MSM | ML-potential FES for alanine dipeptide |
 | **D** enzymatic properties | kcat of nearest characterised homolog | active-site geometry | NAC populations, field at the bond | PMF along the reaction coordinate | QM/MM barrier with xTB |
+| **E** hydration free energy | heavy-atom count, leave-one-out | OBC2 implicit solvent, one conformer | OBC2 averaged over short MD | alchemical decoupling with MBAR | ML/MM correction on the solute |
 
 ## Required outputs at every level
 

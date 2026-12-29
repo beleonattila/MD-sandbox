@@ -1,0 +1,156 @@
+<title>Branch D · L0 — The Null Model</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-d.html">D · Enzymes</a>
+</nav>
+<nav class="set" aria-label="Levels in branch D">
+  <span class="lab">Branch D levels</span>
+  <span class="here lv">L0 · null</span><a class="lv" href="level-d-l1.html">L1 · one structure</a><a class="lv" href="level-d-l2.html">L2 · short MD</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">D</span><span class="eyebrow">Branch D · level 0 · the rung everything else must beat</span></div>
+  <h1>The Null Model</h1>
+  <p class="subtitle">What do you predict if you refuse to do any chemistry at all?</p>
+  <p class="lede">Before claiming that a simulation explains an enzyme, you have to know what a deliberately stupid answer would have scored. For branch D the stupid answer is: “the electric field inside the enzyme is the same as the field inside plain water.” It takes no structure, no simulation, and about a millisecond.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“Enzymes are supposed to hold an unusually strong electric field where the chemistry happens. My null model says they don't — that it's just like water. If a real calculation can't beat that, the calculation hasn't shown me anything.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>A null model for the active-site electric field</h2>
+    <p>The quantity being predicted is the <strong>active-site electric field</strong> projected onto a chemical bond, in <strong>megavolts per centimetre (MV/cm)</strong>. The null model substitutes the <strong>bulk solvent field</strong> — what water alone would exert on the same bond — for the enzyme's own. Because it ignores the structure entirely, it makes the same prediction for every <strong>variant</strong> (mutant), which makes it a test of whether a method can tell variants apart at all.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>electrical push at the reacting spot</dt><dd>active-site electric field, in MV/cm</dd><dt>pretend it's just water</dt><dd>bulk solvent field, the null baseline</dd><dt>a protein with one amino acid swapped</dt><dd>variant, or point mutant</dd><dt>the chemical bond being watched</dt><dd>the probe bond (here a C=O, carbonyl)</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.d.levels.L0.methods.null_bulk_water_field.n_rows">—</b>rows produced</div>
+    <div><b data-md="branches.d.levels.L0.methods.null_bulk_water_field.mue" data-md-fmt="0">—</b>MV/cm average error</div>
+    <div><b>&lt;1 second</b>total compute time</div>
+    <div><b>0 structures</b>needs no protein coordinates</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The physics you need</span><h2>Why an electric field makes a reaction faster</h2></div>
+  <div class="two">
+    <div>
+      <p>In the reaction this enzyme catalyses, negative charge piles up on one oxygen atom as the molecule passes through its most awkward, highest-energy arrangement. Anything that stabilises that build-up of negative charge lowers the barrier, and a lower barrier means a faster reaction.</p>
+      <p>An electric field pointing the right way does exactly that. If the enzyme arranges its own charged and polar groups so that they push electrons <em>towards</em> the oxygen before the substrate even arrives, the reaction gets cheaper. That is the idea of <strong>electrostatic preorganisation</strong>.</p>
+      <p>The clever part of the experiment behind this branch is that the field can be <em>measured</em>. A C=O bond vibrates at a frequency that shifts in an electric field, by a known amount. Shine infrared light on the enzyme with its substrate bound, read the frequency, convert it to a field. That is <strong>vibrational Stark effect spectroscopy</strong>.</p>
+      <div class="callout"><h3>The numbers to hold on to</h3><p>In the wild-type enzyme the measured field is <strong>144 MV/cm</strong>. Mutating one tyrosine to phenylalanine — removing a single hydroxyl group — drops it to <strong>60 MV/cm</strong>. Plain water would give about <strong>40</strong>. So the enzyme really is doing something unusual, and the experiment can see it.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="A carbonyl bond in water versus in an enzyme active site, with field arrows">
+        <g>
+          <rect x="14" y="20" width="170" height="258" rx="8" fill="var(--panel)" stroke="var(--rule)"/>
+          <text x="99" y="42" text-anchor="middle" font-size="12" class="svgink2">in water</text>
+          <g opacity=".55">
+            <circle cx="52" cy="92" r="7" fill="var(--water)"/><circle cx="146" cy="110" r="7" fill="var(--water)"/>
+            <circle cx="46" cy="190" r="7" fill="var(--water)"/><circle cx="150" cy="212" r="7" fill="var(--water)"/>
+            <circle cx="98" cy="68" r="7" fill="var(--water)"/><circle cx="104" cy="244" r="7" fill="var(--water)"/>
+            <animateTransform attributeName="transform" type="translate" values="0 0;3 -2;-2 3;0 0" dur="5s" repeatCount="indefinite"/>
+          </g>
+          <g transform="translate(99 150)">
+            <circle cx="-16" cy="0" r="10" fill="var(--ink3)"/><circle cx="16" cy="0" r="12" fill="var(--bad)"/>
+            <text x="-16" y="4" text-anchor="middle" font-size="9" fill="var(--paper)">C</text>
+            <text x="16" y="4" text-anchor="middle" font-size="9" fill="var(--paper)">O</text>
+            <line x1="-6" y1="-3" x2="6" y2="-3" stroke="var(--ink)" stroke-width="2"/><line x1="-6" y1="3" x2="6" y2="3" stroke="var(--ink)" stroke-width="2"/>
+          </g>
+          <g><line x1="60" y1="150" x2="78" y2="150" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ar0)"/></g>
+          <text x="99" y="196" text-anchor="middle" font-size="12" class="svgink">≈ 40 MV/cm</text>
+          <text x="99" y="212" text-anchor="middle" font-size="10" class="svgink3">random, cancels out</text>
+        </g>
+        <g>
+          <rect x="214" y="20" width="172" height="258" rx="8" fill="var(--Dtint)" stroke="var(--D)"/>
+          <text x="300" y="42" text-anchor="middle" font-size="12" fill="var(--D)">in the enzyme</text>
+          <path d="M232 230 C222 140 268 72 300 72 C332 72 378 140 368 230 Z" fill="none" stroke="var(--D)" stroke-width="1.5" opacity=".5"/>
+          <g transform="translate(300 150)">
+            <circle cx="-16" cy="0" r="10" fill="var(--ink3)"/><circle cx="16" cy="0" r="12" fill="var(--bad)"/>
+            <text x="-16" y="4" text-anchor="middle" font-size="9" fill="var(--paper)">C</text>
+            <text x="16" y="4" text-anchor="middle" font-size="9" fill="var(--paper)">O</text>
+            <line x1="-6" y1="-3" x2="6" y2="-3" stroke="var(--ink)" stroke-width="2"/><line x1="-6" y1="3" x2="6" y2="3" stroke="var(--ink)" stroke-width="2"/>
+          </g>
+          <g stroke="var(--D)" stroke-width="2.5" marker-end="url(#ar1)">
+            <line x1="244" y1="150" x2="276" y2="150"><animate attributeName="x2" values="272;278;272" dur="2.6s" repeatCount="indefinite"/></line>
+            <line x1="252" y1="118" x2="280" y2="136"/><line x1="252" y1="182" x2="280" y2="164"/>
+          </g>
+          <text x="258" y="100" font-size="10" fill="var(--D)">Tyr16</text><text x="246" y="204" font-size="10" fill="var(--D)">Asp103</text>
+          <text x="300" y="196" text-anchor="middle" font-size="12" class="svgink">144 MV/cm</text>
+          <text x="300" y="212" text-anchor="middle" font-size="10" class="svgink3">aligned, adds up</text>
+        </g>
+        <defs>
+          <marker id="ar0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="var(--ink3)"/></marker>
+          <marker id="ar1" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="var(--D)"/></marker>
+        </defs>
+      </svg>
+      <p class="note">Water molecules point every which way and mostly cancel. The enzyme's groups are held in place, pointing the same way, all the time.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The recipe</span><h2>What L0 actually computes</h2></div>
+  <ol class="steps">
+    <li><div><b>Take the field that water exerts on a carbonyl bond</b><p>This is a known, well-studied number, about 40 MV/cm. It is not computed here from the enzyme — it is looked up as the “no enzyme” baseline.</p></div></li>
+    <li><div><b>Predict it for every variant, identically</b><p>Wild type: 40. Mutant: 40. The null model has no way to tell them apart, because it never looks at a structure.</p></div></li>
+    <li><div><b>Attach an uncertainty that is honest about that</b><p>±10 MV/cm, reflecting the spread of solvent-field estimates. A null model still has to state how sure it is.</p></div></li>
+    <li><div><b>Write one row per variant and score it</b><p>Same table, same columns as every expensive level. That is what makes the comparison possible later.</p></div></li>
+  </ol>
+  <div class="note">Cost: under a second in total, with no structure file involved. Compare that with L1's several minutes and L2's hours on a graphics card.</div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The result</span><h2>How badly does “it's just water” do?</h2></div>
+  <div class="bars" role="img" aria-label="Errors of the null model on the two variants">
+    <div class="row"><span class="lab">Wild type</span><span class="track"><span class="fill null" style="width:72%"></span></span><span class="val">off by 104</span></div>
+    <div class="row"><span class="lab">Y16F mutant</span><span class="track"><span class="fill null" style="width:14%"></span></span><span class="val">off by 20</span></div>
+  </div>
+  <p>The null model predicts 40 MV/cm for both. The wild type really is 144, so the null is wrong by 104 — a huge miss, exactly as it should be, because the whole point of the enzyme is that it is <em>not</em> like water. The mutant is 60, so the null is only off by 20.</p>
+  <div class="res">
+    <div><span class="eyebrow">Average error</span><span class="big"><span data-md="branches.d.levels.L0.methods.null_bulk_water_field.mue" data-md-fmt="0">—</span> MV/cm</span><p>across the two variants with verified measurements.</p></div>
+    <div><span class="eyebrow">Variants told apart</span><span class="big">0 of 2</span><p>by construction. Any method that cannot beat this cannot do chemistry.</p></div>
+    <div><span class="eyebrow">Cost</span><span class="big">~0 s</span><p>the cheapest row in the whole project.</p></div>
+  </div>
+  <div class="verdict">
+    <h3>A good null model is one that is wrong in an informative way</h3>
+    <p>Notice that the null model is <em>much</em> closer on the mutant than on the wild type. That is already telling you something real: removing that one hydroxyl group makes the active site behave far more like ordinary water. The null model cannot know that — but the <em>pattern of its failure</em> maps the thing the enzyme is actually doing.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Climbing</span><h2>What the next rung adds, and what it costs</h2></div>
+  <div class="two">
+    <div>
+      <p>L1 stops pretending and looks at the structure. It takes the crystal structure of the enzyme with its substrate bound, puts a fixed electric charge on every atom, and adds up the field those charges produce at the C=O bond. That is thousands of charges instead of zero, and a few minutes instead of a millisecond.</p>
+      <p>It is still one frozen snapshot, with no temperature and no motion. Whether that is enough is exactly the question L1 answers — and the answer, on this enzyme, is unflattering.</p>
+      <p><a href="level-d-l1.html">Go to L1 · one structure →</a></p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><span class="n">L0</span><h3>Bulk water</h3><p>No structure. One number for every variant. <b>&lt;1 s</b></p></article>
+        <article><span class="n">L1</span><h3>Fixed charges, one snapshot</h3><p>~25,000 charges summed over the whole periodic lattice. <b>~7 min</b></p></article>
+        <article><span class="n">L2</span><h3>Short simulation</h3><p>Let it move at body temperature, average the field over thousands of frames. <b>hours, needs a GPU</b></p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Electric field</dt><dd>The force per unit charge at a point in space. Here it is quoted along one direction — the C=O bond axis — because that is the direction that matters for the chemistry and the direction the experiment measures.</dd>
+    <dt>MV/cm</dt><dd>Megavolts per centimetre. 144 MV/cm sounds enormous, and it is: it is the kind of field that would arc through air, sustained inside a protein pocket a nanometre across.</dd>
+    <dt>Vibrational Stark effect</dt><dd>The shift in a bond's vibrational frequency caused by an electric field. Calibrated once, it turns an infrared spectrometer into a voltmeter for the inside of a protein.</dd>
+    <dt>Variant / point mutant</dt><dd>A protein with a single amino acid replaced. Y16F means “tyrosine number 16 changed to phenylalanine”, which removes one −OH group and nothing else.</dd>
+    <dt>Null model</dt><dd>A prediction built to be beaten. If a real method cannot beat it, the real method has not demonstrated that its physics is doing any work.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch D · level 0 · numbers read from <span class="mono">results/d.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-d.html">Branch D primer</a> · <a href="level-d-l1.html">L1</a> · <a href="level-d-l2.html">L2</a></p>
+</footer>
+
+</div>

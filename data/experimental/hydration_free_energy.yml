@@ -1,0 +1,52 @@
+# Ground truth for branch E (hydration free energy): the free energy of moving a neutral
+# small molecule from the gas phase into water, from the FreeSolv database. Adopted as
+# published, not curated (docs/GROUND_TRUTH.md). Used by src/mdbench/branch_e/hydration.py.
+#
+# The whole database is committed at `data_file` (642 compounds, CC-BY 4.0, see
+# freesolv/LICENSE-CC-BY-4.0.txt). Branch E scores a deterministic subset of it, chosen by
+# the rule in `selection` and never by how any method performed. Re-running the selection
+# with the same config reproduces the same compounds.
+system: hydration
+observable: hydration_free_energy
+units: kcal/mol
+uncertainty_kind: sd               # per-compound experimental uncertainty, column 5
+temperature_K: 298.15
+buffer: null                       # pure water; the database is a compilation, see its refs
+pH: null                           # neutral solutes only, nothing titratable is selected
+doi: 10.1007/s10822-014-9747-x
+location: >-
+  database.txt v0.52 (2017-06-11), semicolon-delimited: column 4 is the experimental
+  hydration free energy in kcal/mol and column 5 its uncertainty. Column 8 gives the DOI of
+  the original measurement for each compound, which is the primary source.
+citation: >-
+  Mobley & Guthrie (2014) J Comput Aided Mol Des 28:711-720, "FreeSolv: a database of
+  experimental and calculated hydration free energies, with input files". Database at
+  github.com/MobleyLab/FreeSolv, release v0.52.
+method: >-
+  A compilation of measured hydration free energies, mostly from vapour-pressure and
+  solubility data in the primary references of column 8. Not measured by one technique.
+data_file: data/experimental/freesolv/database_v0.52.txt
+data_file_sha256: see systems record written by the runner
+licence: CC-BY-4.0, attribution required; the licence text is committed beside the data
+added_by: claude-opus-5
+verified_on: 2026-12-30           # fetched from the MobleyLab repository; 642 rows parsed
+
+# Why this observable is on the ladder at all, in one line each:
+rationale: >-
+  Branches A, C and D all ended up limited by the force field rather than by sampling: CB7
+  overbinds, ff14SB overpopulates alphaR, and fixed charges get the KSI field wrong. Hydration
+  free energy measures that same force-field error on its own, on molecules small enough that
+  sampling is not in question, so it separates "the physics is wrong" from "the sampling is
+  wrong" for the whole project.
+
+selection:
+  rule: >-
+    Neutral molecules only (no formal charge in the SMILES), heavy-atom count within
+    [min_heavy, max_heavy], experimental uncertainty <= max_uncertainty, then sorted by
+    experimental value and sampled at evenly spaced ranks to span the range. Deterministic
+    and independent of any computed result.
+  defaults: {n_compounds: 16, min_heavy: 4, max_heavy: 16, max_uncertainty: 0.3}
+  not_a_curation: >-
+    No compound is dropped for being hard or for disagreeing with a calculation. The filter
+    is on size (so L3 is affordable), charge (so no net-charge corrections are needed) and
+    measurement quality (column 5), all of which are properties of the reference, not of us.

@@ -4,13 +4,14 @@ Chosen for overlap: a system that serves several branches is worth more than a
 system that serves one, because the preparation is reused and the comparison
 across branches is controlled.
 
-| System | A | B | C | D | Size | Why |
-|---|:-:|:-:|:-:|:-:|---|---|
-| TEM-1 β-lactamase | ✓ | ✓ | ✓ | ✓ | ~260 res | Serves all four. Inhibitor binding, Ω-loop distal variants, acylation chemistry, a very large published mutational record |
-| T4 lysozyme L99A | ✓ | ✓ | ✓ | — | 164 res | The ABFE benchmark. The engineered cavity also breathes, giving a B/C system for free |
-| Adenylate kinase | — | ✓ | ✓ | ~ | 214 res | The domain-motion reference. Its rate-limiting step *is* the conformational change — the cleanest demonstration that an enzymatic property need not be chemistry |
-| Alanine dipeptide | — | — | ✓ | — | 22 atoms | Correctness check. If the Ramachandran FES is wrong, everything above it is wrong |
-| CB7 host–guest | ✓ | — | — | — | ~3k atoms | ABFE that finishes in hours, so the alchemy machinery can be debugged before it costs days |
+| System | A | B | C | D | E | Size | Why |
+|---|:-:|:-:|:-:|:-:|:-:|---|---|
+| TEM-1 β-lactamase | ✓ | ✓ | ✓ | ✓ | — | ~260 res | Serves all four. Inhibitor binding, Ω-loop distal variants, acylation chemistry, a very large published mutational record |
+| T4 lysozyme L99A | ✓ | ✓ | ✓ | — | — | 164 res | The ABFE benchmark. The engineered cavity also breathes, giving a B/C system for free |
+| Adenylate kinase | — | ✓ | ✓ | ~ | — | 214 res | The domain-motion reference. Its rate-limiting step *is* the conformational change — the cleanest demonstration that an enzymatic property need not be chemistry |
+| Alanine dipeptide | — | — | ✓ | — | — | 22 atoms | Correctness check. If the Ramachandran FES is wrong, everything above it is wrong |
+| CB7 host–guest | ✓ | — | — | — | — | ~3k atoms | ABFE that finishes in hours, so the alchemy machinery can be debugged before it costs days |
+| FreeSolv subset | — | — | — | — | ✓ | 16 molecules, 4–16 heavy atoms | Hydration free energy, the one observable force fields are fitted to directly. Small enough that sampling is not the excuse, so it isolates force-field error for every other branch |
 
 ## Structures
 

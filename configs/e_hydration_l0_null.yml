@@ -1,0 +1,7 @@
+# L0 null: hydration free energy from heavy-atom count alone, leave one out.
+#   RUN make run CONFIG=configs/e_hydration_l0_null.yml      (seconds, CPU)
+# The same null as branch A, so the two branches' nulls can be compared directly.
+# Required by CLAUDE.md rule 1 before any higher level on this branch.
+extends: e_hydration_base.yml
+level: L0
+method: null_heavy_atom_count

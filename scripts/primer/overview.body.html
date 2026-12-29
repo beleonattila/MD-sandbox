@@ -1,0 +1,186 @@
+<title>mdbench — What This Project Is</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span>
+  <span class="here">Project</span>
+  <a href="branch-a.html">A · Binding</a>
+  <a href="branch-b.html">B · Motion</a>
+  <a href="branch-c.html">C · Distributions</a>
+  <a href="branch-d.html">D · Enzymes</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">∴</span><span class="eyebrow">The whole project · a starting point for newcomers</span></div>
+  <h1>The Method Ladder</h1>
+  <p class="subtitle">When is a more expensive calculation actually worth it?</p>
+  <p class="lede">Simulating molecules is a trade: you can always spend more computer time to get a more careful answer. Almost nobody checks whether the expensive answer is actually better. This project does exactly that, on questions where the real answer has already been measured in a laboratory.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath, for someone outside the field</span>
+    <p>“I take four questions about molecules that experiments have already answered. For each one I compute the answer five different ways, from a crude guess that takes one second to a careful simulation that takes days. Then I check all five against the measurement. The output isn't a prediction — it's a map of where spending more computer time stops making the answer better.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>A method-ladder benchmark with a null baseline</h2>
+    <p>Comparing methods against known answers is a <strong>benchmark</strong>. Ranking those methods from cheap-and-crude to expensive-and-careful gives a <strong>method ladder</strong>, whose rungs are called <strong>levels of theory</strong> — here L0 to L4. The crude guess at the bottom is the <strong>null model</strong>: a prediction that uses almost no physics, and which any real method must beat before it has earned its cost. Measuring whether it does is <strong>validation</strong>, as opposed to <strong>prediction</strong>, where the answer is not yet known.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>checking methods against known answers</dt><dd>benchmark, validation</dd><dt>a ranking from crude to careful</dt><dd>method ladder, levels of theory (L0–L4)</dd><dt>the crude guess you must beat</dt><dd>null model, null baseline</dd><dt>the laboratory answer</dt><dd>reference value, experimental ground truth</dd><dt>how wrong a method is on average</dt><dd>mean unsigned error (MUE)</dd><dt>the smallest difference experiments can resolve</dt><dd>experimental noise floor</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b><span data-md="totals.rows">—</span> result rows</b>every calculation ever run, kept forever</div>
+    <div><b><span data-md="totals.compute_hours" data-md-fmt="0">—</span> compute hours</b>on one laptop graphics card</div>
+    <div><b>4 branches</b>binding, motion, distributions, enzymes</div>
+    <div><b>6 GB of VRAM</b>the hard ceiling every method must fit inside</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The idea</span><h2>Why a ladder, and not just the best method</h2></div>
+  <div class="two">
+    <div>
+      <p>Ask a chemist how strongly a drug sticks to a protein and you can get an answer in a second or in a week, depending on how much physics you are willing to pay for. The one-second answer counts atoms. The one-week answer simulates every water molecule nudging the drug out of its pocket, thousands of times over.</p>
+      <p>The instinct is that the week-long answer must be better. Often it is. But <em>often</em> is not <em>always</em>, and the difference matters enormously: it decides whether a laboratory spends its computer budget on one careful calculation or a thousand crude ones.</p>
+      <p>So every question here is answered at <strong>all</strong> the levels, and all the answers are kept — including the ones that turned out worse. A level that loses to the rung below it is the most useful thing this project can find, because that is exactly the sort of result nobody publishes.</p>
+      <div class="callout"><h3>The rule that makes it honest</h3><p>No expensive level may run until the <strong>null model</strong> below it has run and been scored. You have to know what “no physics at all” predicts before you are allowed to claim that physics helped.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 420 300" role="img" aria-label="A ladder of five rungs: cost rises steeply while accuracy may not">
+        <line x1="54" y1="268" x2="404" y2="268" stroke="var(--rule2)"/><line x1="54" y1="16" x2="54" y2="268" stroke="var(--rule2)"/>
+        <text x="229" y="290" text-anchor="middle" font-size="11" class="svgink3">computer time (each rung ≈ 10× the last)</text>
+        <text x="20" y="142" text-anchor="middle" font-size="11" class="svgink3" transform="rotate(-90 20 142)">how right it is</text>
+        <path d="M70 250 L140 196 L210 150 L280 120 L350 112" fill="none" stroke="var(--A)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M70 250 L140 196 L210 150 L280 120 L350 112" fill="none" stroke="var(--A)" stroke-width="3" stroke-linejoin="round" stroke-dasharray="500" stroke-dashoffset="500" style="animation:draw 2.4s ease-out .3s forwards"/>
+        <g font-size="10" class="svgink3">
+          <circle cx="70" cy="250" r="5" fill="var(--A)"/><text x="70" y="240" text-anchor="middle">L0</text>
+          <circle cx="140" cy="196" r="5" fill="var(--A)"/><text x="140" y="186" text-anchor="middle">L1</text>
+          <circle cx="210" cy="150" r="5" fill="var(--A)"/><text x="210" y="140" text-anchor="middle">L2</text>
+          <circle cx="280" cy="120" r="5" fill="var(--A)"/><text x="280" y="110" text-anchor="middle">L3</text>
+          <circle cx="350" cy="112" r="5" fill="var(--A)"/><text x="350" y="102" text-anchor="middle">L4</text>
+        </g>
+        <line x1="54" y1="96" x2="404" y2="96" stroke="var(--bad)" stroke-dasharray="5 4" opacity=".8"/>
+        <text x="400" y="88" text-anchor="end" font-size="10" fill="var(--bad)">what experiments can resolve</text>
+        <g opacity=".9"><rect x="276" y="128" width="150" height="34" rx="4" fill="var(--panel)" stroke="var(--rule)"/>
+        <text x="284" y="142" font-size="10" class="svgink2">the flattening is the point:</text>
+        <text x="284" y="155" font-size="10" class="svgink2">10× the cost, almost no gain</text></g>
+      </svg>
+      <style>@keyframes draw{to{stroke-dashoffset:0}}</style>
+      <p class="note">An idealised ladder. Measuring whether a real one looks like this — and it often does not — is the whole project.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The rungs</span><h2>What the five levels mean</h2></div>
+  <p>The levels are not fixed recipes; they are a ranking of <em>how much physics you are paying for</em>. L0 uses almost none, L4 computes the electrons themselves. Each branch fills in its own rungs, but the spirit is the same.</p>
+  <div class="cards">
+    <article><span class="n">L0</span><h3>The null model</h3><p>A guess that uses no simulation at all — count the atoms, or predict the average of everything. Takes seconds. Its whole job is to be the thing you must beat.</p></article>
+    <article><span class="n">L1</span><h3>One structure</h3><p>Take a single snapshot from a crystal structure and calculate something from it. No motion, no temperature. Minutes.</p></article>
+    <article><span class="n">L2</span><h3>Short simulation</h3><p>Let the molecule move for a few nanoseconds at body temperature and average over what you see. Hours. Now there is temperature, water, and a little bit of luck.</p></article>
+    <article><span class="n">L3</span><h3>Careful free energy</h3><p>Simulate for days, with tricks designed to visit the rare arrangements that matter, and compute a properly converged free energy. This is what the field considers a serious answer.</p></article>
+    <article><span class="n">L4</span><h3>Quantum mechanics</h3><p>Replace the spring-and-ball approximation with a model of the actual electrons, at least for the few dozen atoms that matter most. The most expensive rung that fits on this hardware.</p></article>
+  </div>
+  <div class="callout"><h3>Why the ladder stops at a laptop</h3><p>Everything here runs on a single graphics card with <strong>6 gigabytes of memory</strong>. That is a real scientific constraint, not a footnote: it rules out simulating a whole protein with quantum mechanics, and it is why L4 treats only a drug-sized region that way. Stating what a method costs, and whether it even fits, is part of every result.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The four branches</span><h2>Four questions, four kinds of answer</h2></div>
+  <p>Each branch asks one question about molecules for which somebody has already measured the answer. They were chosen to be different <em>kinds</em> of question, because a method that shines on one can fail badly on another.</p>
+  <div class="mols">
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--A)">A</span><h3>How tightly do two molecules stick?</h3></div>
+      <p>A small molecule finds a pocket in a larger one and stays there. How much energy would it take to pull it out? This is the question behind most of drug discovery.</p>
+      <p class="note">Molecules: a molecular “bucket” called cucurbit[7]uril with 15 guests, and a mutated lysozyme with 7. Measured by calorimetry.</p>
+      <p><a href="branch-a.html">Branch A →</a></p>
+    </article>
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--B)">B</span><h3>How does a protein change shape?</h3></div>
+      <p>Proteins are not statues. One protein arm closes over a target like a lid. Can a calculation predict the <em>direction</em> that motion takes, given only a single still picture?</p>
+      <p class="note">Molecule: adenylate kinase, which has open and closed crystal structures to compare against.</p>
+      <p><a href="branch-b.html">Branch B →</a></p>
+    </article>
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--C)">C</span><h3>How much time is spent in each shape?</h3></div>
+      <p>A flexible molecule flickers between shapes. What fraction of its life does it spend in each one? This is a harder question than it sounds, because the interesting shapes are often the rare ones.</p>
+      <p class="note">Molecules: a two-amino-acid fragment that is the field's standard test, and adenylate kinase again.</p>
+      <p><a href="branch-c.html">Branch C →</a></p>
+    </article>
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--D)">D</span><h3>Why is one enzyme faster than another?</h3></div>
+      <p>Enzymes accelerate reactions enormously, partly by holding a strong electric field exactly where the chemistry happens. That field has been measured. Can it be computed?</p>
+      <p class="note">Molecules: ketosteroid isomerase, where the field was measured directly, and chorismate mutase.</p>
+      <p><a href="branch-d.html">Branch D →</a></p>
+    </article>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · What has come out so far</span><h2>Three results worth knowing before you read on</h2></div>
+  <p>These are live numbers, read from the results files when this page was built. They are not encouraging, and that is the honest state of things rather than a failure of the experiment.</p>
+  <div class="res">
+    <div><span class="eyebrow">Branch A · binding</span><span class="big" data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span><p>kcal/mol average error from <strong>counting atoms</strong>. The cheapest thing in the project.</p></div>
+    <div><span class="eyebrow">Branch A · docking</span><span class="big" data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.mue" data-md-fmt="2">—</span><p>kcal/mol from standard docking software — <strong>worse</strong> than counting atoms on this set.</p></div>
+    <div><span class="eyebrow">Branch D · enzymes</span><span class="big" data-md="branches.d.levels.L1.methods.static_crystal_field_ewald_horient.mue" data-md-fmt="0">—</span><p>MV/cm average error at L1, against the null model's <span data-md="branches.d.levels.L0.methods.null_bulk_water_field.mue" data-md-fmt="0">—</span>. The ladder's first rung currently <strong>loses</strong>.</p></div>
+  </div>
+  <div class="verdict lose">
+    <h3>Cheap methods are doing better than they should</h3>
+    <p>On branch A, counting the heavy atoms in a guest molecule predicts its binding strength better than docking software does. This is not because atom-counting is clever — it is because the guests in this test set happen to get steadily more sticky as they get bigger, and the null model rides that trend. It is a warning about test sets as much as about methods, and it is precisely why the null model is mandatory.</p>
+  </div>
+  <div class="verdict open">
+    <h3>The most careful level is not yet winning either</h3>
+    <p>Branch A's L3, the expensive one, has so far been run on two guest molecules. It was off by −3.4 and +5.9 kcal/mol — errors in <em>opposite</em> directions, which rules out a simple correctable bias. Twelve more are running. Two molecules is far too few to conclude anything, and establishing whether the pattern holds is what the remaining runs are for.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · How to read a result</span><h2>Every calculation becomes one row</h2></div>
+  <p>Results are not kept as pictures or notes. Every single calculation, at every level, appends one row to a table, with the same columns. That is what makes the comparison possible at all.</p>
+  <div class="scroll">
+    <table class="mx">
+      <thead><tr><th>Column</th><th>What it holds</th><th>Why it has to be there</th></tr></thead>
+      <tbody>
+        <tr><td>system</td><td>which molecule</td><td>so levels can be compared on the same thing</td></tr>
+        <tr><td>level, method</td><td>which rung, which recipe</td><td>the ladder position</td></tr>
+        <tr><td>prediction</td><td>the computed number</td><td>the answer itself</td></tr>
+        <tr><td>uncertainty</td><td>how sure the method is</td><td>a prediction without one cannot be judged</td></tr>
+        <tr><td>reference</td><td>the measured value</td><td>the truth it is scored against</td></tr>
+        <tr><td>wall_clock_s</td><td>seconds of computer time</td><td>the cost side of “is it worth it”</td></tr>
+        <tr><td>code_version, config_hash</td><td>exact code and settings</td><td>so a number can be reproduced or disowned</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout"><h3>The uncertainty column is not decoration</h3><p>Branch D taught this the hard way. Its error bars were computed from how much the answer changed when a calculation's cut-off distance changed — which turned out to measure a <em>numerical artefact</em>, not any real uncertainty. Once that was fixed, the error bars had to be rebuilt from something physical. A number without an honest uncertainty cannot be compared to a measurement at all.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">6 · Analogies that hold up</span><h2>If you only remember four things</h2></div>
+  <div class="ana">
+    <div><b>The ladder is a shopping decision</b><p>Not “which method is best” but “what do I get for 10× the money”. Sometimes the answer is nothing.</p></div>
+    <div><b>The null model is the control group</b><p>Medicine does not accept a drug trial without a placebo arm. This is the same idea for calculations.</p></div>
+    <div><b>Error bars are a claim</b><p>Saying ±0.5 is a statement about how often you would be wrong. If it is built from the wrong thing, it is a false claim.</p></div>
+    <div><b>Negative results are the product</b><p>A rung that does not pay for itself is a finding, not a failure. Those are the results this project exists to record.</p></div>
+  </div>
+  <div class="script">
+    <span class="eyebrow">A 30-second explanation you can give out loud</span>
+    <p id="s30">“There's a ladder of ways to simulate molecules, from crude to very expensive. People assume climbing it makes your answer better. I checked, on four questions where the lab answer is already known, by computing every answer at every level and scoring them all. Sometimes climbing helps a lot. Sometimes the cheap method wins and the expensive one is confidently wrong. Knowing which is which is worth more than any single prediction.”</p>
+    <button class="copy" data-copy="s30">Copy text</button>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">7 · Words</span><h2>Terms used across all these pages</h2></div>
+  <dl class="gl">
+    <dt>Free energy</dt><dd>The quantity that decides what molecules actually do at a given temperature. It combines energy with how many arrangements are available, which is why it cannot be read off a single picture.</dd>
+    <dt>kcal/mol</dt><dd>The usual energy unit here. As a feel for scale: about 1.4 kcal/mol changes a reaction rate tenfold, and experiments on binding cannot resolve better than roughly 0.4 kcal/mol.</dd>
+    <dt>Force field</dt><dd>The spring-and-ball approximation: atoms as balls, bonds as springs, charges fixed in place. Fast enough to simulate millions of steps, and the source of much of the error at L2 and L3.</dd>
+    <dt>Molecular dynamics (MD)</dt><dd>Simulating motion by repeatedly computing forces and taking a tiny step — typically 2 femtoseconds, so a microsecond takes 500 million steps.</dd>
+    <dt>Sampling</dt><dd>Visiting enough different arrangements for an average to be meaningful. Most failures at L2 and L3 are sampling failures, not physics failures.</dd>
+    <dt>Convergence</dt><dd>Having simulated long enough that the answer stops drifting. Checking it is not optional; branch A's L3 is currently failing this check.</dd>
+    <dt>Null model</dt><dd>The deliberately dumb prediction every real method must beat before its cost is justified.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>mdbench · a method-ladder benchmark run on one laptop GPU · numbers on this page are read from the project's own results files at build time.</p>
+  <p>Branch pages: <a href="branch-a.html">A binding</a> · <a href="branch-b.html">B motion</a> · <a href="branch-c.html">C distributions</a> · <a href="branch-d.html">D enzymes</a></p>
+</footer>
+
+</div>

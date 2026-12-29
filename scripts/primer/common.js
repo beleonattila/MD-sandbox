@@ -34,3 +34,17 @@
     function sel(node){ const r = document.createRange(); r.selectNodeContents(node); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected, press Ctrl+C'; }
   }));
 })();
+
+// Live numbers: an element whose data-md attribute holds a dotted path into window.MDBENCH
+// (branches -> branch -> levels -> level -> methods -> method -> statistic) is filled from it,
+// so a page cannot quote a stale result. data-md-fmt sets the decimals; data-md-fallback the
+// text shown when a level has not run. build.py fails if any such path does not resolve.
+(function(){
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), window.MDBENCH);
+  document.querySelectorAll('[data-md]').forEach(el => {
+    const v = get(el.dataset.md);
+    if (v === undefined || v === null) { el.textContent = el.dataset.mdFallback || 'not run yet'; el.classList.add('pending'); return; }
+    const d = el.dataset.mdFmt;
+    el.textContent = (typeof v === 'number' && d !== undefined) ? v.toFixed(Number(d)) : String(v);
+  });
+})();

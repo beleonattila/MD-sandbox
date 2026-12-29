@@ -1,0 +1,22 @@
+# Branch E base: hydration free energy of neutral small molecules from FreeSolv.
+# Not runnable on its own; the level configs extend it.
+branch: e
+system: hydration
+level: L0
+method: null_heavy_atom_count
+
+hydration:
+  ground_truth: data/experimental/hydration_free_energy.yml
+  # The subset rule lives in the ground-truth file so the reference and its selection stay
+  # together. Overriding any of these here changes which compounds are scored, and the
+  # config_hash with it, so old rows stay distinguishable from new ones.
+  selection:
+    n_compounds: 16
+    min_heavy: 4
+    max_heavy: 16
+    max_uncertainty: 0.3
+  forcefield: openff-2.3.0.offxml
+  minimise_steps: 500
+
+md:
+  platform: CPU
