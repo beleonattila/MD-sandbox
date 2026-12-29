@@ -1,0 +1,19 @@
+# L3b''': the (phi, psi) grid with softer restraints, so that neighbouring windows overlap.
+#   RUN make run CONFIG=configs/c_ala2_l3_umbrella_2d_soft.yml
+# Why, from the two runs before it (both kept, both marked not_converged):
+#   100 ps, k = 50: starts differ 0.073, halves 0.074, weakest overlap link 0.0023
+#   500 ps, k = 50: starts differ 0.355, halves 0.019, weakest overlap link 0.0003
+# Five times the sampling fixed the halves and made the starts far worse, which rules out
+# "not long enough" as the explanation. k = 50 gives a window width sqrt(kT/k) = 12.8 deg
+# against 24 deg spacing, a ratio of 1.88: in 2D that leaves almost no overlap for MBAR to
+# connect windows through, and each start then solves a differently-connected problem.
+# k = 12.5 gives 25.6 deg, a ratio of 0.94. 94 of 225 windows already changed basin label
+# within a window, so the restraints were not trapping the molecule; the windows were simply
+# too far apart in phase space to be tied together.
+# Cost: unchanged at 450 windows x 0.5 ns, ~3.7 h of MD plus ~0.4 h of MBAR. Pausable.
+# The acceptance limits are NOT touched: they are the same three written before the first run.
+extends: c_ala2_l3_umbrella_2d_long.yml
+method: umbrella_mbar_phi_psi_soft
+
+umbrella:
+  k_kj_rad2: 12.5

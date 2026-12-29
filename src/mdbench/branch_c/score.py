@@ -27,6 +27,12 @@ SUPERSEDED = {
 # Kept here because runs/ is disposable and the rows are not. A method whose rows all pass
 # is absent. Not the same as SUPERSEDED: these rows are the best of their kind so far.
 NOT_CONVERGED = {
+    "umbrella_mbar_phi_psi_long": (
+        "500 ps per window: the two starts differ by 0.355 in basin population (limit 0.05) "
+        "though each run's halves agree to 0.019; weakest overlap link 0.0003 (limit 0.015). "
+        "More sampling made the start spread worse, so the windows are too weakly coupled "
+        "for MBAR to connect; see umbrella_mbar_phi_psi_soft"
+    ),
     "umbrella_mbar_phi_psi": (
         "100 ps per window: starts differ by 0.073 and halves by 0.074 (limit 0.05), "
         "weakest overlap link 0.0023 (limit 0.015); see umbrella_mbar_phi_psi_long"

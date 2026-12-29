@@ -72,7 +72,22 @@ acceptance checks written into its config before it ran: the two starting struct
 0.073 in basin population and the halves by 0.074 (limit 0.05), and the weakest overlap link
 across the grid is 0.0023 (limit 0.015). Agreement with the other methods is not evidence of
 convergence, so the row is marked `not_converged` in `src/mdbench/branch_c/score.py` and
-`c_scores.csv`. `umbrella_mbar_phi_psi_long` (500 ps per window, ~4.8 h) is the retry.
+`c_scores.csv`. `umbrella_mbar_phi_psi_long` (500 ps per window) was the retry, and it failed too, in a way
+that rules out the obvious explanation. Five times the sampling fixed the halves check
+(0.074 -> 0.019) and made the starts **far worse** (0.073 -> 0.355: αR 0.149 from C7eq against
+0.503 from αR), with the weakest overlap link falling to 0.0003. So the windows are not short,
+they are weakly coupled: k = 50 kJ/mol/rad² gives a window width of 12.8° against 24° spacing,
+and on a 2D grid that leaves MBAR almost nothing to connect windows through, so each start
+solves a differently-connected problem. Within a window the molecule was not trapped — 94 of
+225 windows changed basin label at least once. `umbrella_mbar_phi_psi_soft` (k = 12.5, width
+25.6°, same grid, same sampling, same cost) tests that reading. The acceptance limits have not
+been touched since they were written, and the two failed runs keep their rows.
+
+Read with the rest of the ladder, the umbrella's trouble is itself a result: on this system
+well-tempered metadynamics and an MSM both converge in ~0.5 h of GPU time, while a 2D umbrella
+grid has spent 5.5 h without passing its own checks. That is a cost-per-answer difference of
+more than tenfold in favour of the adaptive methods, and it is the kind of thing the ladder
+exists to measure.
 
 ## Open questions
 
