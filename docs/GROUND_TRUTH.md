@@ -57,6 +57,13 @@ wide and pretending otherwise is the most common failure in this literature.
 reproducibility of the experiments themselves. Never report or claim resolution
 below it. A method that "achieves 0.3 kcal/mol RMSE" on 20 ligands has fit noise.
 
+The floor applies when a prediction is compared with a measured binding free energy. It is
+not added to branch C's conformational free energies and populations: those compare methods
+with each other in one force field, so their error bars are **statistical only** and say
+nothing about force-field error. At L0 and L1 they cover only the sensitivity to the
+starting structures. If a branch C row is ever scored against an experiment, that
+experiment's own uncertainty applies.
+
 ## Provenance in every row
 
 `reference` and `reference_source` are mandatory columns. A prediction whose

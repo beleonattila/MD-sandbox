@@ -1095,10 +1095,16 @@ def build_msm(
     features: Sequence[np.ndarray], angles_deg: Sequence[np.ndarray], m: Mapping[str, Any],
     closed: Mapping[str, Any],
 ) -> dict[str, Any]:  # fmt: skip
-    """TICA -> k-means -> Bayesian MSM; returns populations, ITS and CK diagnostics."""
+    """TICA -> k-means -> MSM; returns populations, ITS and CK diagnostics.
+
+    Values are Bayesian posterior means. Errors are the larger of the posterior sd and a
+    bootstrap over whole trajectories; with 2-5 trajectories the latter is itself rough.
+    """
     from deeptime.clustering import KMeans
     from deeptime.decomposition import TICA
     from deeptime.markov.msm import BayesianMSM, MaximumLikelihoodMSM
+
+    from mdbench.engines.msm import trajectory_bootstrap_sd
 
     feats = [np.asarray(f, float) for f in features]
     if m.get("tica_dim"):
@@ -1130,6 +1136,15 @@ def build_msm(
         pc.append(float(np.sum(pi * frac_closed[sym])))
         tn.append(float(np.nansum(pi * mean_ang[sym, 0])))
         tl.append(float(np.nansum(pi * mean_ang[sym, 1])))
+
+    def stat(ds: list[np.ndarray]) -> np.ndarray:
+        s = MaximumLikelihoodMSM().fit(ds, lagtime=lag).fetch_model()
+        sym, pi = s.count_model.state_symbols, s.stationary_distribution
+        return np.array([np.sum(pi * frac_closed[sym]), *np.nansum(pi[:, None] * mean_ang[sym], 0)])
+
+    bayes = [float(np.std(x, ddof=1)) for x in (pc, tn, tl)]
+    boot = trajectory_bootstrap_sd(dtrajs, stat).tolist()
+    err = [max(a, b) for a, b in zip(bayes, boot, strict=True)]
     ck = None
     try:
         models = [
@@ -1141,11 +1156,13 @@ def build_msm(
     except Exception as err:  # CK needs enough connectivity; record why it failed
         ck = f"failed: {err}"
     return {
-        "p_closed": (float(np.mean(pc)), float(np.std(pc, ddof=1))),
-        "theta_nmp": (float(np.mean(tn)), float(np.std(tn, ddof=1))),
-        "theta_lid": (float(np.mean(tl)), float(np.std(tl, ddof=1))),
+        "p_closed": (float(np.mean(pc)), err[0]),
+        "theta_nmp": (float(np.mean(tn)), err[1]),
+        "theta_lid": (float(np.mean(tl)), err[2]),
         "implied_timescales_frames": its,
         "ck_max_abs_deviation": ck,
+        "error_bayesian": bayes,
+        "error_trajectory_bootstrap": boot,
         "n_frames": len(dall),
     }
 
@@ -1155,8 +1172,8 @@ def adk_l3_msm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """MSM over existing unbiased trajectories (no new MD).
 
     ``msm.trajectories`` are glob patterns (repo-relative) of ``traj.xtc`` files, each
-    with ``topology.pdb`` beside it (the layout ``unbiased_md`` writes). Uncertainty: sd
-    over the Bayesian MSM posterior. Diagnostics: implied timescales vs lag and the
+    with ``topology.pdb`` beside it (the layout ``unbiased_md`` writes). Uncertainty: see
+    :func:`build_msm`. Diagnostics: implied timescales vs lag and the
     Chapman-Kolmogorov max deviation, in analysis.json.
     """
     m = cfg["msm"]

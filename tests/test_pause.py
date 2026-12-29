@@ -151,12 +151,12 @@ def _pausable(cfg: dict, run_dir: Path) -> list[dict]:
     STATE["calls"] += 1
     if STATE["calls"] == 1:
         raise budget.RunPaused("toy paused")
-    return [{"prediction": 1.0, "uncertainty": 0.1}]
+    return [{"observable": "toy", "units": "none", "prediction": 1.0, "uncertainty": 0.1}]
 
 
 @register(branch="zz", system="toy", level="L0", method="plain_toy")
 def _plain(cfg: dict, run_dir: Path) -> list[dict]:
-    return [{"prediction": 2.0, "uncertainty": 0.1}]
+    return [{"observable": "toy", "units": "none", "prediction": 2.0, "uncertainty": 0.1}]
 
 
 def _cfg(tmp_path: Path, method: str) -> Path:

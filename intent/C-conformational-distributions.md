@@ -51,6 +51,9 @@ someone who works on enzyme function.
    experimental distributions where they exist.
 4. Every FES ships with its convergence diagnostic in the same figure.
 
+**Error bars (decided 2026-12-29):** statistical only, one force field; at L0/L1 only the
+sensitivity to starting structures. See `docs/GROUND_TRUTH.md`, Metrics.
+
 ## Open questions
 
 - How much simulation does the ADK FES actually need before it stops moving? This is

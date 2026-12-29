@@ -30,13 +30,14 @@ micromamba activate mdbench-ml    # L4 only: torch, mace-torch, openmm-ml, xtb  
 1. **L0 before L3.** No branch may run an expensive level before its null baseline
    exists and has a recorded score. The null model is the thing to beat.
 2. **One tidy row per calculation**, appended to `results/<branch>.parquet`:
-   `system, branch, level, method, replicate, prediction, uncertainty, reference,
-   reference_source, wall_clock_s, gpu, code_version, config_hash`.
+   `system, observable, units, branch, level, method, replicate, prediction, uncertainty,
+   reference, reference_source, wall_clock_s, gpu, code_version, config_hash`.
    Engines emit this schema or they are not finished.
 3. **`runs/` is disposable, `results/` is not.** Trajectories are regenerable from
    a config; parquet rows are the product. `runs/` is gitignored.
 4. **Never quote precision beyond the experimental noise floor** (~0.4 kcal/mol for
-   binding free energies). Report uncertainty on every prediction, always.
+   binding free energies). Report uncertainty on every prediction, always. The floor is for
+   comparison with measured binding affinities; branch C errors are statistical only.
 5. **TEM-1 work is scoped to reproducing published variant effects.** Do not build
    forward prediction or ranking of novel resistance mutations against clinical
    inhibitors. See `intent/A-binding-affinity.md` and `docs/SYSTEMS.md`.

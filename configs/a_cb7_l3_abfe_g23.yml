@@ -2,8 +2,12 @@
 # Kept as run: neighbour overlap fell to 0.014 and no replica made a round trip, so the base
 # config now uses the denser schedule (a_cb7_l3_abfe_g23_dense.yml was its check). The
 # override below reproduces the pilot exactly; its row in results/a.parquet is the record.
+# Its method was renamed to abfe_hrex_mbar_pilot on 2026-12-29 so that the scorer does not
+# average it with the converged run. The recorded row keeps its original config_hash
+# (515dab492b02, method abfe_hrex_mbar); this file now resolves to a different hash.
 #   RUN ~/.local/bin/micromamba run -r ~/micromamba -n mdbench-fe make run CONFIG=configs/a_cb7_l3_abfe_g23.yml
 extends: a_cb7_l3_abfe.yml
+method: abfe_hrex_mbar_pilot
 cb7:
   guests: [cb7_s1_g23]
 abfe:

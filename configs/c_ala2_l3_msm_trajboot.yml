@@ -1,0 +1,9 @@
+# L3c with corrected errors: the MSM of c_ala2_l3_msm.yml, error bars from resampling whole
+# replicates. The first rows (msm_deeptime) used a Bayesian posterior that treats every
+# transition count as independent and came out ~2.6x smaller than the replicate scatter.
+# No new MD: reuses the L2 trajectories. CPU, about a minute.
+extends: c_ala2_l3_msm.yml
+method: msm_deeptime_trajboot
+
+msm:
+  error: trajectory_bootstrap

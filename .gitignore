@@ -12,3 +12,4 @@ env/*.lock.yml.bak
 .pytest_cache/
 .ruff_cache/
 results/.*.lock
+.claude/worktrees/

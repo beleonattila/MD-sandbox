@@ -10,6 +10,7 @@ from mdbench.config import RESOLVED_NAME
 from mdbench.registry import get_runner, register
 from mdbench.schema import SchemaError, read_results
 
+TOY = {"observable": "toy", "units": "none"}
 CALLS: list[Path] = []
 
 
@@ -17,12 +18,12 @@ CALLS: list[Path] = []
 def _toy(cfg: dict, run_dir: Path) -> list[dict]:
     CALLS.append(run_dir)
     assert (run_dir / RESOLVED_NAME).exists()
-    return [{"prediction": float(cfg["params"]["value"]), "uncertainty": 0.1}]
+    return [{**TOY, "prediction": float(cfg["params"]["value"]), "uncertainty": 0.1}]
 
 
 @register(branch="zz", system="toy", level="L1", method="no_error_bar")
 def _bad(cfg: dict, run_dir: Path) -> list[dict]:
-    return [{"prediction": 1.0}]
+    return [{**TOY, "prediction": 1.0}]
 
 
 def _write_cfg(tmp_path: Path, **kw) -> Path:
@@ -56,7 +57,7 @@ def test_run_dispatch_appends_row(tmp_path: Path, isolated_results: Path):
 
 def test_run_rejects_missing_uncertainty(tmp_path: Path, isolated_results: Path):
     cfg = _write_cfg(tmp_path, level="L1", method="no_error_bar")
-    with pytest.raises(Exception, match="missing"):
+    with pytest.raises(Exception, match=r"missing=\['uncertainty'\]"):
         cli.main(["run", str(cfg)])
     assert read_results("zz").num_rows == 0
 
@@ -73,7 +74,7 @@ def test_score_and_list(tmp_path: Path, isolated_results: Path, capsys):
     base = {
         "branch": "zz", "level": "L0", "method": "m", "replicate": 0, "uncertainty": 0.1,
         "wall_clock_s": 1.0, "gpu": "none", "code_version": "x", "config_hash": "h",
-        "reference_source": "test-only",
+        "reference_source": "test-only", "observable": "toy", "units": "none",
     }  # fmt: skip
     rows = [
         {**base, "system": f"s{i}", "prediction": float(i), "reference": float(i) + 0.5}

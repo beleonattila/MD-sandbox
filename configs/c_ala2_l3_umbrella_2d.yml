@@ -1,0 +1,31 @@
+# L3b': umbrella sampling on a (phi, psi) grid, MBAR. Supersedes c_ala2_l3_umbrella.yml, where
+# psi was left free and crossed its barrier too rarely in 1 ns (window at phi = -54: alphaR
+# occupancy 0.64 in the first half, 0.00 in the second).
+#   RUN make run CONFIG=configs/c_ala2_l3_umbrella_2d.yml
+# Cost: 225 windows x 2 starts x 0.12 ns = 54 ns, ~1 h at the ~57 s/ns measured for this box.
+# VRAM < 0.5 GB.
+extends: c_ala2_base.yml
+level: L3
+method: umbrella_mbar_phi_psi
+
+umbrella:
+  n_per_axis: 15              # 24 deg spacing on both angles
+  k_kj_rad2: 50.0             # thermal width sqrt(kT/k) ~ 12.8 deg at 300 K, about half the spacing
+  profile_bins: 72
+  starts_deg:                 # every window is run once from each
+    C7eq: [-70, 150]
+    alphaR: [-70, -40]
+  accept:                     # written 2026-12-29, before the run; do not tune to the result
+    max_start_difference: 0.05   # largest basin-population difference between the two starts
+    max_half_difference: 0.05    # same, first against second half of every window
+    min_overlap_link: 0.015      # weakest overlap needed to connect all windows. The usual
+                                 # 0.03 is for a 1D chain; on a flat 2D grid each window
+                                 # shares its overlap with 8 neighbours (0.115 vs 0.215 here)
+
+md:
+  equilibration_steps: 10000  # 20 ps per window, not analysed
+  n_steps: 50000              # 100 ps per window
+  traj_interval_steps: 100    # 0.2 ps, solute only
+  log_interval_steps: 25000
+  checkpoint_interval_steps: 0
+  resume: false
