@@ -372,3 +372,13 @@ def test_mbar_backend_stays_off_the_gpu():
     import mdbench.engines.abfe  # noqa: F401  (sets JAX_PLATFORMS before any backend use)
 
     assert {d.platform for d in jax.devices()} == {"cpu"}
+
+
+def test_converged_amantadine_config_still_resolves_to_its_recorded_row():
+    from mdbench import REPO_ROOT
+    from mdbench.config import config_hash, load_config
+
+    dense = load_config(REPO_ROOT / "configs/a_cb7_l3_abfe_g23_dense.yml")
+    pilot = load_config(REPO_ROOT / "configs/a_cb7_l3_abfe_g23.yml")
+    assert dense["method"] == "abfe_hrex_mbar" and pilot["method"] == "abfe_hrex_mbar_pilot"
+    assert config_hash(dense).startswith("ce71233791aa")

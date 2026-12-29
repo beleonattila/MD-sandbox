@@ -4,6 +4,7 @@
 # complex 24 -> 30 states, solvent 21 -> 27. Estimate ~6 h on the 4050.
 #   RUN ~/.local/bin/micromamba run -r ~/micromamba -n mdbench-fe make run CONFIG=configs/a_cb7_l3_abfe_g23_dense.yml
 extends: a_cb7_l3_abfe_g23.yml
+method: abfe_hrex_mbar      # the parent is the pilot, which has its own method name
 abfe:
   schedule:
     complex:
