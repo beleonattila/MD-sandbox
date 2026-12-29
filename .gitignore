@@ -1,4 +1,6 @@
-runs/
+runs
+# local queue; queue/nightly.example.yml is the template
+queue/nightly.yml
 *.xtc
 *.dcd
 *.nc
