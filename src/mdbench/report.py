@@ -13,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from mdbench import REPO_ROOT
+from mdbench.cost import at_full_speed
 from mdbench.schema import read_results, results_dir
 
 
@@ -43,7 +44,7 @@ def plot_branch(branch: str, out_dir: Path, directory: Path | None = None) -> Pa
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    df = read_results(branch, directory).to_pandas()
+    df = at_full_speed(read_results(branch, directory).to_pandas(), branch, directory)
     pts = ladder_frame(df)
     if pts.empty:
         print(f"[report] branch {branch}: {len(df)} rows, none with a reference; no plot")
@@ -64,7 +65,8 @@ def plot_branch(branch: str, out_dir: Path, directory: Path | None = None) -> Pa
                 textcoords="offset points",
             )  # fmt: skip
     ax.set_xscale("log")
-    ax.set_xlabel("wall clock per calculation (s, log)")
+    scaled = " at full GPU speed" if df["cost_scaled"].any() else ""
+    ax.set_xlabel(f"wall clock per calculation{scaled} (s, log)")
     ax.set_ylabel("|prediction − reference|")
     ax.set_title(f"Branch {branch.upper()}: accuracy vs cost")
     ax.legend(title="level", fontsize=8)
@@ -89,7 +91,8 @@ def report_all(directory: Path | None = None, out_dir: Path | None = None) -> li
             paths.append(p)
         extra = get_plotter(pq_file.stem)
         if extra is not None:
-            q = extra(read_results(pq_file.stem, src).to_pandas(), out)
+            df = read_results(pq_file.stem, src).to_pandas()
+            q = extra(at_full_speed(df, pq_file.stem, src), out)
             if q is not None:
                 paths.append(q)
     return paths

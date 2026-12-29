@@ -22,6 +22,7 @@ from typing import Any
 
 from mdbench import budget, get_code_version, progress
 from mdbench.config import config_hash, load_config, run_dir, write_resolved
+from mdbench.cost import record_sessions
 from mdbench.observables import lookup
 from mdbench.registry import get_runner, is_pausable, registered
 from mdbench.schema import SchemaError, append_rows
@@ -166,6 +167,8 @@ def cmd_run(
         _write_status(rd, "failed", sessions, elapsed, repr(err), elapsed - prior_s)
         raise
     _write_status(rd, "done", sessions, elapsed, session_s=elapsed - prior_s)
+    history = read_status(rd).get("history") or []
+    record_sessions(cfg["branch"], config_hash(cfg), get_code_version(), history)
     print(f"[run] {len(full)} row(s) -> {path}  (run dir {rd})")
     return full
 

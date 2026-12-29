@@ -28,6 +28,10 @@ None of the open questions may be acted on until the user answers it.
 | 2026-12-29 | C | Item 6: branch C error bars are statistical only. The 0.4 kcal/mol floor stays with measured binding affinities. | The floor is the reproducibility of binding experiments; branch C compares methods within one force field. |
 | 2026-12-29 | all | Item 7: the schema has `observable` and `units` (`src/mdbench/observables.py`). All 169 rows were migrated with every old value identical. | AdK is in kJ/mol, the rest in kcal/mol, and AdK's L0 "dG" is a minimised energy difference. |
 | 2026-12-29 | A | The scorer reports each method's ranking minus the null's with a paired-bootstrap CI (`d_spearman`, `d_pairwise`). | Two overlapping CIs do not test a difference. |
+| 2026-12-29 | A | Item 4: the CB7 overbinding does not change the L3 campaign (`docs/CB7_OVERBINDING.md`). Report mean signed error and slope beside RMSE, and subtract no offset. | It is known behaviour of fixed-charge force fields, and up to ~2 kcal/mol is the experiment's buffer. |
+| 2026-12-29 | C | Item 8: corrected rows are appended under new method names (`msm_deeptime_trajboot`, `umbrella_mbar_phi_psi`); the old rows stay and are listed as superseded. | `results/` is never discarded. |
+| 2026-12-29 | C | Item 9: ala2 is scored against measured αR populations (Grdadolnik 2011, 0.11; 0.04–0.18 over all sources). | It tests the force field, not the sampling. No simulation reference for ff14SB + TIP3P was found. |
+| 2026-12-29 | all | Item 11: rows keep raw `wall_clock_s`; scores and plots scale throttled sessions to full GPU speed and flag them (`src/mdbench/cost.py`, `results/<branch>.sessions.jsonl`). | The cost axis compares methods, not how much of the laptop was free. |
 
 The 2026-12-29 entries: the user asked for the whole TODO list to be implemented; the option
 taken in each was Claude's recommendation.
@@ -46,9 +50,7 @@ The same questions, with options and their consequences, are laid out in
 2. **T4L L3.** About 15 h per ligand, roughly 105 h for all seven ligands. Run it, run
    a subset, or skip it?
 3. Settled 2026-12-29 (the amantadine pilot row).
-4. **The CB7 overbinding.** Amantadine overbinds by about 3.4 kcal/mol even when
-   converged. Is that the force field (a known CB7 issue in the literature), and does
-   it change the plan? This is background research, not a run.
+4. Settled 2026-12-29 (CB7 overbinding).
 
 ### Branch B
 5. **AdK L3 (`b_adk_l3_pooled.yml`).** It depends on branch C's 100 ns runs, about
@@ -57,18 +59,13 @@ The same questions, with options and their consequences, are laid out in
 ### Branch C (deferred since 2026-10-10)
 6. Settled 2026-12-29 (noise floor).
 7. Settled 2026-12-29 (`observable` and `units` columns).
-8. May rows in `results/c.parquet` be replaced? MSM uncertainty is about 3× too small,
-   and the φ-only umbrella runs are not converged for αR.
-9. A DOI-verified ala2 reference is needed before branch C can be scored.
+8. Settled 2026-12-29 (flawed branch C rows).
+9. Settled 2026-12-29 (ala2 reference).
 10. AdK production runs: L2 r1–r4 about 2.1 days more (r0 done, 12.5 h), metad about
     2 days, umbrella about 2.2 days, MSM about 26 days.
 
 ### Scheduler (2026-11-28)
-11. **`wall_clock_s` of a throttled run.** A session at a 50 % GPU share runs at ~55 % speed
-    (measured), so the raw sum overstates the method's cost on the ladder plots. Keep the raw
-    sum (today), report a full-machine equivalent (work ÷ full-speed throughput, flagged), or
-    run benchmarked rows only on the `full` preset? Each session's allocation is recorded in
-    `status.json` (`history`), so any choice can be applied later.
+11. Settled 2026-12-29 (`wall_clock_s` of a throttled run).
 12. **ABFE legs as separate tasks.** Running the complex and solvent legs (and umbrella
     windows) as independent scheduler tasks would let them run side by side at partial GPU
     shares. It changes `branch_a/ladder.py` and the umbrella runner; not started.

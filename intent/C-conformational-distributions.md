@@ -54,6 +54,18 @@ someone who works on enzyme function.
 **Error bars (decided 2026-12-29):** statistical only, one force field; at L0/L1 only the
 sensitivity to starting structures. See `docs/GROUND_TRUTH.md`, Metrics.
 
+**ala2 against experiment (2026-12-29).** Unbiased MD, metadynamics and the MSM agree on an
+αR population of 0.30–0.31 (± 0.02–0.03). Vibrational spectroscopy gives 0.11, and 0.04–0.18
+over all sources (`data/experimental/ala2_populations.yml`). The methods agree and are all
+outside that range, so the gap is the force field, not the sampling. L0 and L1 give 0.33 and
+0.38. The first umbrella row (0.11 ± 0.09) matches only because it is not converged.
+
+**Two flawed L3 rows (2026-12-29).** ψ did not mix inside the φ-only umbrella windows (at
+φ = −54°, αR occupancy 0.64 in the first half and 0.00 in the second), so
+`umbrella_mbar_phi_psi` biases both angles from two starting structures. The first MSM error
+(0.009) was 2.6× below the replicate scatter; `msm_deeptime_trajboot` resamples whole
+replicates and gives 0.310 ± 0.023. The old rows stay in `results/` as superseded.
+
 ## Open questions
 
 - How much simulation does the ADK FES actually need before it stops moving? This is

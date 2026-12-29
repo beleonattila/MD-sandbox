@@ -124,7 +124,8 @@ r0 exists (2026-11-19).
 ## Branch C — conformational distributions (`results/c.parquet`, 45 rows)
 
 ```bash
-for c in c_ala2_l0 c_ala2_l1 c_ala2_l2 c_ala2_l3_metad c_ala2_l3_umbrella c_ala2_l3_msm; do
+for c in c_ala2_l0 c_ala2_l1 c_ala2_l2 c_ala2_l3_metad c_ala2_l3_umbrella c_ala2_l3_msm \
+         c_ala2_l3_umbrella_2d c_ala2_l3_msm_trajboot; do
   $MM -n mdbench-md make run CONFIG=configs/$c.yml; done
 $MM -n mdbench-md env PYTHONPATH=src python -m mdbench.branch_c.adk prep configs/c_adk_prep.yml
 for c in c_adk_l0 c_adk_l1; do $MM -n mdbench-md make run CONFIG=configs/$c.yml; done
@@ -137,7 +138,8 @@ $MM -n mdbench-md env PYTHONPATH=src python -m mdbench export-motion \
     -o mdbench-motion.json   # viewer data for mdbench-motion.html
 ```
 
-Branch C cannot be scored yet: every row has `reference: null`. Of the AdK production
+`make score BRANCH=c` compares the ala2 αR population with experiment; the AdK rows have no
+reference. Of the AdK production
 runs only L2 r0 (`c_adk_l2_unbiased.yml`) has run: p_closed 0.00 ± 0.10, θNMP 70.7 ± 1.1°,
 θLID 133.6 ± 2.0°, 45,048 s at about 193 ns/day. Replicates r1–r4 and the L3 runs
 (`c_adk_l3_*`) are configured but not started (see `docs/DECISIONS.md`).

@@ -24,6 +24,7 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from mdbench import REPO_ROOT
+from mdbench.cost import at_full_speed
 from mdbench.registry import get_scorer
 from mdbench.schema import read_results
 
@@ -134,7 +135,7 @@ def score_branch(
     reports_dir: Path | None = None,
 ) -> tuple[pd.DataFrame, Path]:
     """Score ``results/<branch>.parquet`` and write ``reports/<branch>_scores.csv``."""
-    df = read_results(branch, results_dir).to_pandas()
+    df = at_full_speed(read_results(branch, results_dir).to_pandas(), branch, results_dir)
     scorer = get_scorer(branch) or score_frame
     scores = scorer(df, n_boot=n_boot, seed=seed)
     out_dir = reports_dir or (REPO_ROOT / "reports")
