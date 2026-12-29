@@ -1,9 +1,9 @@
 """Free energy of switching a ligand from the force field to an ML potential (branch A, L4).
 
-Runs in ``mdbench-ml``. The ligand's *internal* energy (bonds, angles, torsions and
-intramolecular nonbonded terms) is replaced by a machine-learned potential; everything
-else, including every ligand-environment interaction, stays molecular mechanics
-("mechanical embedding"). With::
+Runs in ``mdbench-ml``, neutral ligands only (:func:`check_potential`). The ligand's
+*internal* energy (bonds, angles, torsions and intramolecular nonbonded terms) is replaced
+by a machine-learned potential; everything else, including every ligand-environment
+interaction, stays molecular mechanics ("mechanical embedding"). With::
 
     U(lambda) = U_rest + lambda * U_ML + (1 - lambda) * U_MM,internal
 
@@ -50,27 +50,26 @@ EV_KJ_MOL = 96.48533212
 OFF24_URL = (
     "https://github.com/ACEsuit/mace-off/blob/main/mace_off24/MACE-OFF24_medium.model?raw=true"
 )
-# name -> (mace loader, argument, handles a net charge)
-MACE_MODELS: dict[str, tuple[str, str, bool]] = {
-    "mace-off24-medium": ("mace_off", OFF24_URL, False),
-    "mace-off23-small": ("mace_off", "small", False),
-    "mace-off23-medium": ("mace_off", "medium", False),
-    "mace-omol-0-extra-large": ("mace_omol", "extra_large", True),
+# name -> argument of mace.calculators.foundations_models.mace_off. Neutral molecules only.
+# MACE-OMOL-0 does take a charge, but mace-torch 0.3.17 cannot compile it to TorchScript
+# (GenericJointEmbedding), which openmm-torch needs (tried 2026-12-29).
+MACE_MODELS: dict[str, str] = {
+    "mace-off24-medium": OFF24_URL,
 }
 
 
 def check_potential(potential: str, charge: int) -> None:
-    """Refuse a potential that has no notion of the ligand's net charge.
+    """Refuse an unknown potential, or a charged ligand.
 
     MACE-OFF takes only elements and positions. Given a cation it returns a number for some
     neutral reading of the geometry, without any warning.
     """
     if potential not in MACE_MODELS:
         raise ValueError(f"unknown ML potential {potential!r}; known: {sorted(MACE_MODELS)}")
-    if charge != 0 and not MACE_MODELS[potential][2]:
+    if charge != 0:
         raise ValueError(
-            f"{potential} does not take a net charge; the ligand has charge {charge:+d}. "
-            f"Use one of {sorted(k for k, v in MACE_MODELS.items() if v[2])}."
+            f"{potential} does not take a net charge and the ligand has charge {charge:+d}; "
+            "no charge-aware potential runs in mdbench-ml yet"
         )
 
 
@@ -79,10 +78,9 @@ def check_potential(potential: str, charge: int) -> None:
 
 def load_mace(potential: str) -> Any:
     """The raw MACE model on the CPU (downloaded to ``~/.cache/mace`` on first use)."""
-    from mace.calculators import foundations_models
+    from mace.calculators.foundations_models import mace_off
 
-    loader, arg, _ = MACE_MODELS[potential]
-    return getattr(foundations_models, loader)(model=arg, device="cpu", return_raw_model=True)
+    return mace_off(model=MACE_MODELS[potential], device="cpu", return_raw_model=True)
 
 
 def model_fingerprint(model: Any) -> str:
@@ -94,9 +92,7 @@ def model_fingerprint(model: Any) -> str:
     return h.hexdigest()
 
 
-def mace_module(
-    model: Any, numbers: Sequence[int], indices: Sequence[int], charge: int, precision: str
-) -> Any:
+def mace_module(model: Any, numbers: Sequence[int], indices: Sequence[int], precision: str) -> Any:
     """TorchScript module: OpenMM positions (nm) -> MACE interaction energy (kJ/mol).
 
     ``indices`` select the ligand from the positions of the whole system. Interaction energy
@@ -131,8 +127,6 @@ def mace_module(
             self.register_buffer("batch", torch.zeros(n, dtype=torch.long))
             self.register_buffer("cell", torch.zeros((3, 3), dtype=dtype))
             self.register_buffer("pbc", torch.tensor([False, False, False]))
-            self.register_buffer("charge", torch.tensor([float(charge)], dtype=dtype))
-            self.register_buffer("spin", torch.tensor([1.0], dtype=dtype))
             self.register_buffer("head", torch.zeros(1, dtype=torch.long))
 
         def forward(self, positions: torch.Tensor) -> torch.Tensor:
@@ -151,8 +145,6 @@ def mace_module(
                     "shifts": shifts,
                     "unit_shifts": shifts,
                     "cell": self.cell,
-                    "total_charge": self.charge,
-                    "total_spin": self.spin,
                     "head": self.head,
                 },
                 compute_force=False,
@@ -165,15 +157,23 @@ def mace_module(
 
 
 def mace_force(potential: str, numbers: Sequence[int], indices: Sequence[int], charge: int,
-               precision: str) -> tuple[Any, dict[str, Any]]:  # fmt: skip
-    """(TorchForce, provenance) for a ligand; the force depends only on ``indices``."""
+               precision: str, weights_sha256: str | None = None,
+               ) -> tuple[Any, dict[str, Any]]:  # fmt: skip
+    """(TorchForce, provenance) for a ligand; the force depends only on ``indices``.
+
+    ``weights_sha256`` (from the config) must match the loaded model: the file is fetched
+    from a branch of a repository, not from a fixed release.
+    """
     import openmmtorch
 
     check_potential(potential, charge)
     model = load_mace(potential)
     info = {"potential": potential, "sha256_weights": model_fingerprint(model),
-            "r_max_A": float(model.r_max), "precision": precision, "charge": int(charge)}  # fmt: skip
-    return openmmtorch.TorchForce(mace_module(model, numbers, indices, charge, precision)), info
+            "r_max_A": float(model.r_max), "precision": precision}  # fmt: skip
+    if weights_sha256 and info["sha256_weights"] != weights_sha256:
+        raise ValueError(f"{potential}: weights {info['sha256_weights']} are not the configured "
+                         f"{weights_sha256}")  # fmt: skip
+    return openmmtorch.TorchForce(mace_module(model, numbers, indices, precision)), info
 
 
 # -------------------------------------------------------------------- mixed system
@@ -187,16 +187,18 @@ def mixed_system(system: Any, topology: Any, ligand: Sequence[int], ml_force: An
     as a molecule of its own, so that the barostat scales them apart and periodic wrapping
     may split them. Zero-strength bonds keep the ligand one molecule.
     """
+    import copy
+
     import openmm
     from openmmml import MLPotential
     from openmmml.mlpotential import MLPotentialImpl, MLPotentialImplFactory
 
     class Impl(MLPotentialImpl):
-        def addForces(self, topology, system, atoms, forceGroup, **args):  # noqa: N802, N803
-            system.addForce(ml_force)
+        def addForces(self, topology, system, atoms, forceGroup, **args):
+            system.addForce(copy.deepcopy(ml_force))  # addForce takes ownership
 
     class Factory(MLPotentialImplFactory):
-        def createImpl(self, name, **args):  # noqa: N802
+        def createImpl(self, name, **args):
             return Impl()
 
     MLPotential.registerImplFactory("mdbench-ligand", Factory())
@@ -286,6 +288,33 @@ def _save(out: Path, k: int, d: Sequence[float], dist: Sequence[float], ctx: Any
     (out / "restart.json").write_text(json.dumps({"window": k, "n": len(d), "seconds": seconds}))
 
 
+def _anchor_distance(ctx: Any, ligand: Sequence[int], anchor: Sequence[int]) -> float:
+    """Ligand centre to pocket centre, nearest periodic image (nm)."""
+    from openmm import unit
+
+    from mdbench.branch_a.ladder import min_image
+
+    st = ctx.getState(getPositions=True)
+    x = np.array(st.getPositions(asNumpy=True).value_in_unit(unit.nanometer))
+    box = np.array(st.getPeriodicBoxVectors(asNumpy=True).value_in_unit(unit.nanometer))
+    return float(np.linalg.norm(min_image(x[list(ligand)].mean(0) - x[list(anchor)].mean(0), box)))
+
+
+def _minimized(system: Any, positions: Any, box: Any, md: Mapping[str, Any]) -> Any:
+    """Positions minimised in the classical system: the lambda = 0 state, without ML cost."""
+    import openmm
+
+    ctx = _context(system, md, 1, barostat=False)
+    if box is not None:
+        ctx.setPeriodicBoxVectors(*box)
+    ctx.setPositions(positions)
+    openmm.LocalEnergyMinimizer.minimize(
+        ctx, float(md.get("minimize_tolerance_kj_mol_nm", 10.0)),
+        int(md.get("minimize_max_iterations", 0)),
+    )  # fmt: skip
+    return ctx.getState(getPositions=True).getPositions()
+
+
 def run_leg(
     leg: str,
     system: Any,
@@ -343,9 +372,9 @@ def run_leg(
         box = topology.getPeriodicBoxVectors()
         if box is not None:
             ctx.setPeriodicBoxVectors(*box)
-        ctx.setPositions(positions)
         if md.get("minimize", True):
-            openmm_minimize(ctx, float(md.get("minimize_tolerance_kj_mol_nm", 10.0)))
+            positions = _minimized(system, positions, box, md)
+        ctx.setPositions(positions)
         ctx.setVelocitiesToTemperature(float(md["temperature_K"]) * unit.kelvin, session_seed)
     endpoint = mm_endpoint_error(system, ctx, md)
     tol = float(cfg.get("endpoint_tolerance_kj_mol", 1.0))
@@ -353,7 +382,6 @@ def run_leg(
         raise RuntimeError(f"{leg}: U(lambda=0) differs from the MM system by {endpoint:.3f} "
                            f"kJ/mol (tolerance {tol})")  # fmt: skip
     integ = ctx.getIntegrator()
-    masses = np.ones(len(ligand))
     progress.phase("production")
     steps, t_md = 0, 0.0
     for k in range(k0, len(lam)):
@@ -369,14 +397,7 @@ def run_leg(
             if not math.isfinite(d[-1]):
                 raise RuntimeError(f"{leg} window {k}: non-finite energy difference")
             if anchor:
-                x = np.array(ctx.getState(getPositions=True).getPositions(asNumpy=True)
-                             .value_in_unit(unit.nanometer))  # fmt: skip
-                b = np.array(ctx.getState().getPeriodicBoxVectors(asNumpy=True)
-                             .value_in_unit(unit.nanometer))  # fmt: skip
-                from mdbench.branch_a.ladder import min_image
-
-                v = np.average(x[list(ligand)], axis=0, weights=masses) - x[list(anchor)].mean(0)
-                dist.append(float(np.linalg.norm(min_image(v, b))))
+                dist.append(_anchor_distance(ctx, ligand, anchor))
             else:
                 dist.append(0.0)
             stop = budget.stop_requested()
@@ -406,13 +427,6 @@ def run_leg(
         wall_clock_s=prior + time.perf_counter() - t0,
     )
     return res
-
-
-def openmm_minimize(ctx: Any, tolerance: float) -> None:
-    """Minimise to ``tolerance`` kJ/mol/nm."""
-    import openmm
-
-    openmm.LocalEnergyMinimizer.minimize(ctx, tolerance, 0)
 
 
 # ------------------------------------------------------------------------ analysis

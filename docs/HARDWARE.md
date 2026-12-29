@@ -54,7 +54,7 @@ Budget for the Linux partition:
 | Swap file | 8 GB |
 | `mdbench-md` environment | 10 GB |
 | `mdbench-fe` environment | 11 GB (measured 2026-10-17; libtorch comes with OpenFE) |
-| `mdbench-ml` environment (deferred) | 15 GB |
+| `mdbench-ml` environment | 12 GB (measured 2026-12-29) |
 | conda package cache | 15 GB |
 | Reference data and model weights | 15 GB |
 | Trajectory working set | 150 GB |

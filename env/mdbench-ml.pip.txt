@@ -3,3 +3,4 @@ mace-torch==0.3.17
 e3nn==0.4.4
 torch-ema==0.3
 python-hostlist==2.3.0
+opt-einsum-fx==0.1.4

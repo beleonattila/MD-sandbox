@@ -1,0 +1,27 @@
+# L4: ML/MM correction to the T4L L99A ABFE. The ligand's internal energy is switched from Sage
+# to MACE-OFF24(M) in the complex and in water (src/mdbench/engines/mlmm.py); all
+# ligand-environment interactions stay classical. dG(L4) = dG(L3) + dF_complex - dF_solvent.
+#   RUN ~/.local/bin/micromamba run -r ~/micromamba -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_<ligand>.yml
+# Needs that ligand's L3 result first (a_t4l_l3_abfe_<ligand>.yml). NOT RUN. Measure cost and
+# VRAM with a_t4l_l4_mlmm_smoke.yml before any of these; the 6 h ask-first limit may apply.
+# CB7: its guests are cations, except cb7_s1_g18. MACE-OFF has no charge input, so the runner
+# refuses them.
+# The MACE-OFF weights are under the Academic Software License (no commercial use).
+extends: a_t4l_base.yml
+level: L4
+method: mlmm_mace_off24m
+
+mlmm:
+  potential: mace-off24-medium
+  weights_sha256: cd606b46ef379a1e196e03451e1a1c14642f5946961cf05007b3a28252d7aa19
+  precision: single                  # of the ML model; forces agree with double to 5e-5 relative
+  seed: 4301
+  # On 60 classical frames, D = U_ML - U_MM has sd 2.2 kT (benzene) to 3.2 kT (butylbenzene):
+  # three windows overlap well. The diagnostic is min_neighbour_overlap in leg_result.json.
+  lambdas: [0.0, 0.5, 1.0]
+  equilibration_steps: 10000         # 20 ps per window, discarded
+  steps_per_sample: 50               # 0.1 ps
+  samples_per_window: 2000           # 200 ps per window; 660k MD steps per ligand in all
+  checkpoint_samples: 100
+  endpoint_tolerance_kj_mol: 1.0     # U(lambda=0) against the classical system, at every start
+  correction_only: false

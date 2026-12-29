@@ -1,0 +1,12 @@
+# Smoke test and cost measurement for L4: benzene, two windows of 2 ps, no results row.
+# Reads: ms_per_step, mm_endpoint_error_kj_mol and com_dist in <run dir>/t4l_benzene/*/leg_result.json.
+#   RUN ~/.local/bin/micromamba run -r ~/micromamba -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_smoke.yml
+extends: a_t4l_l4_mlmm.yml
+t4l:
+  guests: [t4l_benzene]
+mlmm:
+  correction_only: true
+  lambdas: [0.0, 1.0]
+  equilibration_steps: 500
+  samples_per_window: 20
+  checkpoint_samples: 10

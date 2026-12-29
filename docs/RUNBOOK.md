@@ -103,6 +103,15 @@ for c in configs/a_cb7_l3_abfe_s*.yml; do $MM -n mdbench-fe make run CONFIG=$c; 
 for c in configs/a_t4l_l3_abfe_*.yml; do $MM -n mdbench-fe make run CONFIG=$c; done
 ```
 
+L4, the ML/MM correction to the T4L ABFE (`mdbench-ml`; not run on the GPU yet). Run the smoke
+test first: it measures ms per step and writes no row. Each ligand needs its L3 result.
+
+```bash
+$MM -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_smoke.yml
+for c in benzene toluene ethylbenzene p_xylene propylbenzene butylbenzene benzofuran; do
+  $MM -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_$c.yml; done
+```
+
 ### Test runs that do not touch `results/`
 
 Put a temporary config at `configs/_tmp_<name>.yml`. It has to sit in `configs/`
