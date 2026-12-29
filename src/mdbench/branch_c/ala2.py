@@ -1023,6 +1023,7 @@ def _start_at(system: Any, quads: Any, pos: Any, box: Any, target_deg: Any, plat
 
 
 @register(branch="c", system=SYSTEM, level="L3", method="umbrella_mbar_phi_psi")
+@register(branch="c", system=SYSTEM, level="L3", method="umbrella_mbar_phi_psi_long", pausable=True)
 def run_l3_umbrella_2d(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """L3b': umbrella sampling on a (phi, psi) grid, every window run from two structures.
 

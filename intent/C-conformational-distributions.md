@@ -66,6 +66,14 @@ outside that range, so the gap is the force field, not the sampling. L0 and L1 g
 (0.009) was 2.6× below the replicate scatter; `msm_deeptime_trajboot` resamples whole
 replicates and gives 0.310 ± 0.023. The old rows stay in `results/` as superseded.
 
+**The two-angle umbrella is not converged either (2026-12-29).** At 100 ps per window it gives
+αR 0.294 ± 0.054, which agrees with MD, metadynamics and the MSM — and fails all three
+acceptance checks written into its config before it ran: the two starting structures differ by
+0.073 in basin population and the halves by 0.074 (limit 0.05), and the weakest overlap link
+across the grid is 0.0023 (limit 0.015). Agreement with the other methods is not evidence of
+convergence, so the row is marked `not_converged` in `src/mdbench/branch_c/score.py` and
+`c_scores.csv`. `umbrella_mbar_phi_psi_long` (500 ps per window, ~4.8 h) is the retry.
+
 ## Open questions
 
 - How much simulation does the ADK FES actually need before it stops moving? This is

@@ -147,7 +147,7 @@ r0 exists (2026-11-19).
 
 ```bash
 for c in c_ala2_l0 c_ala2_l1 c_ala2_l2 c_ala2_l3_metad c_ala2_l3_umbrella c_ala2_l3_msm \
-         c_ala2_l3_umbrella_2d c_ala2_l3_msm_trajboot; do
+         c_ala2_l3_umbrella_2d c_ala2_l3_umbrella_2d_long c_ala2_l3_msm_trajboot; do
   $MM -n mdbench-md make run CONFIG=configs/$c.yml; done
 $MM -n mdbench-md env PYTHONPATH=src python -m mdbench.branch_c.adk prep configs/c_adk_prep.yml
 for c in c_adk_l0 c_adk_l1; do $MM -n mdbench-md make run CONFIG=configs/$c.yml; done

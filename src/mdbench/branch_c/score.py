@@ -23,6 +23,15 @@ SUPERSEDED = {
     "umbrella_mbar_phi": "psi not mixed inside the windows; see umbrella_mbar_phi_psi",
     "msm_deeptime": "error bar 2.6x too small; see msm_deeptime_trajboot",
 }
+# method -> which acceptance check it failed, from the run's own umbrella_summary.json.
+# Kept here because runs/ is disposable and the rows are not. A method whose rows all pass
+# is absent. Not the same as SUPERSEDED: these rows are the best of their kind so far.
+NOT_CONVERGED = {
+    "umbrella_mbar_phi_psi": (
+        "100 ps per window: starts differ by 0.073 and halves by 0.074 (limit 0.05), "
+        "weakest overlap link 0.0023 (limit 0.015); see umbrella_mbar_phi_psi_long"
+    ),
+}
 
 
 def alpha_range() -> tuple[float, float, float]:
@@ -48,8 +57,9 @@ def score_c(df: pd.DataFrame, n_boot: int = 1000, seed: int = 0) -> pd.DataFrame
         for o, u in zip(out["outside_by"], d["uncertainty"], strict=True)
     ]
     out["superseded"] = [SUPERSEDED.get(m, "") for m in d["method"]]
+    out["not_converged"] = [NOT_CONVERGED.get(m, "") for m in d["method"]]
     out["wall_clock_s"] = d["wall_clock_s"]
     return out.reset_index(drop=True)
 
 
-__all__ = ["SUPERSEDED", "alpha_range", "score_c"]
+__all__ = ["NOT_CONVERGED", "SUPERSEDED", "alpha_range", "score_c"]

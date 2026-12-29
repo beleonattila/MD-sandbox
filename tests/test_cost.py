@@ -60,3 +60,18 @@ def test_branch_c_scores_against_the_measured_range():
     assert out.loc["good", "outside_in_sigma"] == pytest.approx(4.0)
     assert out.loc["umbrella_mbar_phi", "outside_by"] == 0.0
     assert out.loc["umbrella_mbar_phi", "superseded"] and not out.loc["good", "superseded"]
+
+
+def test_branch_c_marks_rows_that_failed_their_convergence_checks():
+    from mdbench.branch_c.score import NOT_CONVERGED, SUPERSEDED
+    from mdbench.registry import get_scorer
+
+    base = {"system": "ala2.pop.alphaR", "level": "L3", "replicate": 0, "wall_clock_s": 1.0,
+            "prediction": 0.29, "uncertainty": 0.05}  # fmt: skip
+    df = pd.DataFrame(
+        [{**base, "method": m} for m in ("umbrella_mbar_phi_psi", "umbrella_mbar_phi_psi_long")]
+    )
+    out = get_scorer("c")(df).set_index("method")
+    assert "100 ps per window" in out.loc["umbrella_mbar_phi_psi", "not_converged"]
+    assert not out.loc["umbrella_mbar_phi_psi_long", "not_converged"]
+    assert not set(NOT_CONVERGED) & set(SUPERSEDED)  # a row is one or the other

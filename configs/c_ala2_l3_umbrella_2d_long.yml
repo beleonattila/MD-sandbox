@@ -1,0 +1,17 @@
+# L3b'': the (phi, psi) umbrella grid with five times the sampling per window. The 100 ps
+# run (c_ala2_l3_umbrella_2d.yml) failed all three of its acceptance checks: the two starting
+# structures disagreed by 0.073 in basin population and the halves by 0.074 (limit 0.05), and
+# the weakest overlap link was 0.0023 (limit 0.015). Its answer happened to agree with MD,
+# metadynamics and the MSM, which is not evidence that it converged.
+#   RUN make run CONFIG=configs/c_ala2_l3_umbrella_2d_long.yml
+# Cost: 450 windows x 0.5 ns = 225 ns. The 100 ps run did 45 ns of MD in 0.88 h, so ~4.4 h
+# plus ~0.4 h of MBAR. Under the 6 h ask-first line, and pausable. VRAM < 0.5 GB.
+# Only the sampling changes: same grid, same force constant, same starts, same limits.
+extends: c_ala2_l3_umbrella_2d.yml
+method: umbrella_mbar_phi_psi_long
+
+md:
+  equilibration_steps: 25000         # 50 ps per window, not analysed
+  n_steps: 250000                    # 500 ps per window
+  checkpoint_interval_steps: 50000   # a stop costs at most 100 ps
+  resume: true
