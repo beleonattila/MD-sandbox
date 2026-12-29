@@ -58,11 +58,11 @@ Sage 2.3.0 + ff14SB, TIP3P, 0.05 M NaCl — the same builder branch A uses. Magn
 compared, not signed values: which direction a paper projects onto is rarely stated, and
 the signed value is kept as a diagnostic.
 
-| Variant | L0 null (bulk water) | L1 static field | Measured |
-|---|---|---|---|
-| WT | 40 ± 10 | 10.3 ± 10.7 | 144 ± 6 |
-| Y16F | 40 ± 10 | 50.2 ± 12.4 | 60 ± 3 |
-| cost | seconds, no structure | ~3 min per variant | — |
+| Variant | L0 null (bulk water) | L1, monomer | L1, A+B dimer | Measured |
+|---|---|---|---|---|
+| WT | 40 ± 10 | 10.3 ± 10.7 | 17.4 ± 7.6 | 144 ± 6 |
+| Y16F | 40 ± 10 | 50.2 ± 12.4 | 50.0 ± 8.7 | 60 ± 3 |
+| cost | seconds, no structure | ~3 min | ~5 min | — |
 
 - **L1 is worse than the null on the wild type.** The null predicts bulk water's 40 MV/cm for
   every variant and is 104 MV/cm from the measurement; L1 is 134 MV/cm away. L1 beats the null
@@ -88,9 +88,10 @@ the signed value is kept as a diagnostic.
     complex and takes the lowest-energy angle; `relax_hydrogens` then minimises the hydrogens
     with the heavy atoms restrained. Only the `..._horient` methods do this, and only their rows
     are scored. The ligand's own 17-hydroxyl was mis-oriented too, by 26 kJ/mol.
-  - Two preparations that disagreed by 85 MV/cm now agree: 10.3 (monomer) against the dimer's
-    value, and 50.2 against 50.0 for Y16F. That agreement is the check that the protocol is
-    defined at all.
+  - Two preparations that disagreed by 85 MV/cm with opposite signs now agree inside their
+    uncertainties: 10.3 ± 10.7 against 17.4 ± 7.6 on the wild type, 50.2 against 50.0 on Y16F.
+    That agreement, between structures built independently, is the check that the protocol is
+    defined at all. In the dimer Tyr16 was already at its minimum and was not turned.
 - **The missing dimer partner costs 0.4 MV/cm, not "about half the field".** `prep.yml` recorded
   the single-subunit preparation as a bias of unknown size. Decomposing the field settles it:
   the partner subunit contributes +0.4 MV/cm, the rest of the protein outside residue 16 a
