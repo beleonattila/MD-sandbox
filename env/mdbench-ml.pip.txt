@@ -1,0 +1,5 @@
+# Installed with `pip install --no-deps` on top of env/mdbench-ml.lock.txt (see `make env`).
+mace-torch==0.3.17
+e3nn==0.4.4
+torch-ema==0.3
+python-hostlist==2.3.0

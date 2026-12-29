@@ -1,0 +1,48 @@
+# L4 environment: ML/MM with a ligand-sized ML region (branch A); xtb is here for branch D's QM/MM.
+# Pins follow CLAUDE.md; do not upgrade mid-benchmark.
+# Same OpenMM (8.4) as mdbench-md and mdbench-fe. The CUDA runtime is the one deliberate
+# difference, 12.9 here against 13.2 there: no openmm-torch build pairs OpenMM 8.4 with
+# CUDA 13 (checked 2026-12-29). The driver (595.99, CUDA 13.2) runs both. Systems are parameterised
+# once in mdbench-md and loaded here as serialised XML, so no force-field parameter changes.
+# No nnpops: none is built for the pytorch 2.9.1 that openmm-torch needs with OpenMM 8.4.
+# engines/mlmm.py builds the ligand's pair list itself instead.
+# mace-torch is not on conda-forge. `make env ENV_NAME=mdbench-ml` installs
+# env/mdbench-ml.pip.txt afterwards with --no-deps, so pip never touches the conda pytorch;
+# the dependencies that mace needs are therefore listed below.
+name: mdbench-ml
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - openmm=8.4
+  - cuda-version=12.9
+  - openmm-torch=1.5.1
+  - openmm-ml=1.5
+  - pytorch=*=cuda129*
+  - xtb
+  - tblite-python
+  - pymbar=4
+  - numpy
+  - scipy
+  - pandas
+  - pyarrow
+  - pyyaml
+  - matplotlib-base
+  - mdanalysis
+  - rdkit
+  # mace-torch dependencies
+  - ase
+  - matscipy
+  - h5py
+  - opt_einsum
+  - prettytable
+  - torchmetrics
+  - configargparse
+  - gitpython
+  - tqdm
+  - python-lmdb
+  - orjson
+  - pytest
+  - ruff
+  - make
+  - pip
