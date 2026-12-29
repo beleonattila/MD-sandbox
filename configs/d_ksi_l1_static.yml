@@ -1,0 +1,10 @@
+# L1: field from the force field's fixed point charges on the prepared crystal geometry.
+#   RUN make run CONFIG=configs/d_ksi_l1_static.yml      (seconds per variant, CPU)
+# One configuration, no thermal average, unequilibrated packmol water. The reported
+# uncertainty covers cutoff truncation only, which is NOT the dominant error here.
+extends: d_ksi_base.yml
+level: L1
+method: static_crystal_field
+
+md:
+  platform: CPU                      # not used: this runner does no MD

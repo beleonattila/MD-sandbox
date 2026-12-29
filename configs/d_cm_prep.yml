@@ -1,0 +1,17 @@
+# Chorismate mutase structure survey, branch D.
+#   RUN python -m mdbench.branch_d.cm_prep configs/d_cm_prep.yml
+# Inspects the committed crystal structures and writes systems/cm/prep.yml. It does NOT
+# build a simulation system: the active site is interfacial and the repo has no
+# multi-chain preparation. Not a `mdbench run` config. Seconds, CPU.
+prep:
+  ground_truth: data/experimental/cm_activation_parameters.yml
+  record: systems/cm/prep.yml
+  entries:
+    2CHT:
+      pdb: systems/cm/raw/2CHT.pdb      # BsCM + transition-state analogue, 2.2 A
+    1DBF:
+      pdb: systems/cm/raw/1DBF.pdb      # BsCM, 1.30 A
+  ligand_resname: TSA                   # endo-oxabicyclic TS analogue
+  contact_cutoff_A: 4.5
+  survey_chains: 3                      # report catalytic residues for one trimer's worth
+  catalytic_residues: [7, 39, 47, 51, 57, 88, 90]   # Arg7, Arg90 and other site residues

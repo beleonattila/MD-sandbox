@@ -1,0 +1,132 @@
+# Ground truth for branch D (enzymatic properties) on ketosteroid isomerase (KSI):
+# the ensemble-average electric field exerted by the active site on the C=O bond of bound
+# 19-nortestosterone (19-NT), measured by vibrational Stark effect spectroscopy, and the
+# apparent activation barrier of each variant. Adopted as published, not curated
+# (docs/GROUND_TRUTH.md). Used by src/mdbench/branch_d/ksi.py.
+#
+# IMPORTANT, read before using: only the entries under `variants` with
+# `verified_on` set are usable as a results-row `reference`. The per-variant table of
+# frequencies, fields and barriers (table S2 of the source) is in supplementary material
+# that was NOT retrieved, so most variants in the published correlation are listed under
+# `pending_variants` with no numbers. Do not fill those in from memory or from a secondary
+# source: fetch table S2, read the value, then move the entry up and set `verified_on`.
+system: ksi
+observable: active_site_electric_field_on_19NT_CO
+units: MV/cm
+uncertainty_kind: ci95
+temperature_K: 298.0
+buffer: >-
+  IR samples of enzyme-bound 19-NT; see the source Materials and Methods for the exact
+  buffer. Not transcribed here because it was not read in the text retrieved.
+pH: null                       # not read in the retrieved text
+doi: 10.1126/science.1259802
+location: >-
+  Fried, Bagchi & Boxer (2014) Science 346:1510-1513, "Extreme electric fields power
+  catalysis in the active site of ketosteroid isomerase". Values below were read in the
+  author manuscript full text (PMC4668018): main text paragraphs and the Fig. 2D / Fig. 3B
+  captions. The per-variant table is table S2 (supplementary, NOT retrieved).
+method: >-
+  Vibrational Stark effect spectroscopy of the 19-NT C=O stretch, mapped to an absolute
+  field scale with the solvatochromic calibration line of Fig. 2D.
+added_by: claude-opus-5.6
+verified_on: 2026-12-29        # DOI resolved; values read in the PMC4668018 full text
+
+# Sign convention of the source: fields are reported as negative numbers (e.g. -144 MV/cm)
+# for the field projected onto the C=O bond that stabilises the transition state. mdbench
+# scores the MAGNITUDE (`field_magnitude_MV_cm`), because the sign depends on which bond
+# direction (C->O or O->C) a calculation projects onto, and a convention mismatch would
+# otherwise look like a huge error. The signed value is kept in the run's diagnostics.
+calibration:
+  frequency_to_field: >-
+    nu_CO = 0.702 * |F_solv| + 1689 cm^-1 (R^2 = 0.99), from 19-NT in a solvent series with
+    fields from MD; Fig. 2D.
+  stark_tuning_rate_cm1_per_MV_cm: 1.39      # |dmu| f, +/- 0.05; fig. S1
+  solvatochromic_range: >-
+    19-NT C=O at 1690.2 cm^-1 in hexane and 1634.0 cm^-1 in water (56 cm^-1 span).
+  note: >-
+    The wild-type frequency lies outside the linear range of the solvent calibration;
+    the source states that neglecting higher-order terms overestimates the field by at
+    most 10% (fig. S4, text S2).
+
+# The published linear free-energy relationship over the variant series. Scored as a
+# secondary target only once >= 3 variants have verified field and barrier values.
+lfer:
+  relation: dG_barrier = 1.05 * |F_enz| + 18.8
+  units: kcal/mol, with |F_enz| in kcal/mol/D on the upper axis of Fig. 3B
+  r_squared: 0.98
+  slope_debye: 1.0                  # |dmu_rxn|, the reaction difference dipole
+  intercept_kcal_mol: 18.8          # barrier extrapolated to zero field
+  electrostatic_contribution_kcal_mol: 7.3
+  electrostatic_contribution_uncertainty: 0.4
+  fraction_of_catalysis: 0.70
+  location: Fig. 3B caption and the paragraph citing it
+  excluded_from_fit: >-
+    Asp40Asn. It lowers the rate ~10^6-fold but blue-shifts the C=O by only 6 cm^-1,
+    because Asp40 is the general base rather than an electrostatic stabiliser; the source
+    treats it as an orthogonal catalytic function (text S3).
+
+variants:
+  WT:
+    description: wild-type KSI (Pseudomonas putida, pKSI) with 19-NT bound
+    frequency_cm1: 1588.3
+    field_magnitude_MV_cm: 144.0
+    field_uncertainty_MV_cm: 6.0
+    field_signed_MV_cm: -144.0
+    barrier_kcal_mol: 11.5
+    barrier_uncertainty_kcal_mol: null     # "error ranges are contained within symbols"
+    barrier_source: >-
+      Apparent unimolecular barrier from k_cat (Fig. 3B, fig. S7A); the source takes
+      k_cat values from its refs 16, 18, 19.
+    mutations: []
+    verified_on: 2026-12-29
+  Y16F:
+    description: Tyr16Phe; removes the key active-site hydrogen-bond donor
+    frequency_cm1: 1647.5
+    field_magnitude_MV_cm: 60.0
+    field_uncertainty_MV_cm: 3.0
+    field_signed_MV_cm: -60.0
+    barrier_kcal_mol: null                 # in table S2 / Fig. 3B; not retrieved
+    barrier_uncertainty_kcal_mol: null
+    barrier_source: >-
+      Not read. The text states only that Tyr16Phe diminishes the rate by ~10^4-fold
+      (its refs 11, 16).
+    mutations: [TYR-16-PHE]
+    verified_on: 2026-12-29
+
+# Derived from the two verified entries, stated in the source itself:
+derived:
+  tyr16_hbond_field_contribution_MV_cm: 84.0
+  tyr16_hbond_field_contribution_uncertainty: 7.0
+  location: paragraph following the Tyr16Phe discussion
+  water_field_on_CO_MV_cm: 40.0
+  water_field_note: >-
+    "~40 MV/cm that is also highly heterogeneous" for the ~2 hydrogen bonds water donates
+    to a C=O on average (source ref 13). mdbench uses this as the branch D L0 null: the
+    hypothesis that the active site is no more organised than bulk water. It is an
+    approximate value ("~") in the source, so the null carries a wide uncertainty.
+
+pending_variants:
+  # In the published correlation (Fig. 3B) but with no value read here. Named in the main
+  # text without numbers; their frequencies, fields and barriers are in table S2.
+  - Y16S        # less detrimental than Y16F; a cavity that may admit water (source ref 18)
+  - D103N       # weaker H-bond donor, small field change and small rate effect
+  - D103L
+  - Y57F
+  - D40N        # the outlier above; excluded from the fit
+  - note: >-
+      This list is from the main-text discussion and Fig. 3A/3B of the source. It may be
+      incomplete and the exact variant set must be taken from table S2.
+
+leakage:
+  note: >-
+    No force field used here was fitted to these fields, but KSI electrostatics is a
+    heavily studied system. The source itself reports (text S4, fig. S8) that fields from
+    classical MD of the KSI-19-NT complex do NOT agree with its measurements, and that
+    static structures cannot reproduce them either. Branch D L1/L2 therefore reproduce a
+    published negative result rather than testing an open question.
+
+notes: >-
+  The measurements are on 19-NT, a product-like inhibitor, not on a reacting substrate,
+  so the field is the one experienced at a primary site of charge rearrangement in the
+  complex, not at a transition state. 5KP4 is the pKSI-19-NT crystal structure (1.71 A,
+  doi:10.1021/jacs.6b06843) and is the structural starting point used by mdbench.

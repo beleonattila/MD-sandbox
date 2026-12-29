@@ -1,0 +1,167 @@
+"""Branch D: configs, the reference file's contract, row building, and the L0 null."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+from mdbench import REPO_ROOT
+from mdbench.branch_d import cm_prep, ksi
+from mdbench.config import load_config
+from mdbench.registry import get_runner
+from mdbench.schema import validate_row
+
+CONFIGS = REPO_ROOT / "configs"
+RUN_CONFIGS = sorted(p for p in CONFIGS.glob("d_ksi_l*.yml"))
+GT_PATH = REPO_ROOT / "data" / "experimental" / "ksi_field_vs_barrier.yml"
+
+
+@pytest.fixture(scope="module")
+def gt() -> dict:
+    return yaml.safe_load(GT_PATH.read_text())
+
+
+def test_every_run_config_loads_and_declares_branch_d():
+    assert RUN_CONFIGS, "no d_ksi_l*.yml run configs found"
+    for path in RUN_CONFIGS:
+        cfg = load_config(path)
+        assert cfg["branch"] == "d"
+        assert cfg["system"] == "ksi"
+        get_runner("d", "ksi", cfg["level"], cfg["method"])
+
+
+def test_prepared_boxes_are_triclinic_so_minimum_image_must_stay_off():
+    """The guard that the 5300 MV/cm bug needed: configs must not ask for an
+    orthorhombic minimum image, because the prepared boxes are rhombic dodecahedra."""
+    for path in RUN_CONFIGS:
+        cfg = load_config(path)
+        assert cfg["field"]["minimum_image"] is False, f"{path.name} enables the minimum image"
+
+
+def test_reference_entries_are_either_verified_or_valueless(gt):
+    """GROUND_TRUTH.md: a value without a verified DOI does not go in."""
+    for vid, var in gt["variants"].items():
+        has_value = var.get("field_magnitude_MV_cm") is not None
+        assert has_value == bool(var.get("verified_on")), vid
+        if has_value:
+            assert var["field_uncertainty_MV_cm"] > 0
+            assert abs(var["field_signed_MV_cm"]) == pytest.approx(
+                var["field_magnitude_MV_cm"], rel=1e-9
+            )
+
+
+def test_wild_type_and_mutant_reference_values(gt):
+    """The two values read in the source full text, pinned so an edit cannot drift them."""
+    assert gt["variants"]["WT"]["field_magnitude_MV_cm"] == 144.0
+    assert gt["variants"]["WT"]["barrier_kcal_mol"] == 11.5
+    assert gt["variants"]["Y16F"]["field_magnitude_MV_cm"] == 60.0
+    assert gt["doi"] == "10.1126/science.1259802"
+    # The source states the Tyr16 hydrogen bond contributes the difference.
+    wt = gt["variants"]["WT"]["field_magnitude_MV_cm"]
+    diff = wt - gt["variants"]["Y16F"]["field_magnitude_MV_cm"]
+    assert diff == pytest.approx(gt["derived"]["tyr16_hbond_field_contribution_MV_cm"], abs=1e-9)
+
+
+def test_row_attaches_reference_only_when_verified(gt):
+    verified = ksi.row(gt, "WT", 70.0, 5.0)
+    assert verified["reference"] == 144.0
+    assert "10.1126/science.1259802" in verified["reference_source"]
+    unknown = ksi.row(dict(gt, variants={"X": {"description": "no value"}}), "X", 70.0, 5.0)
+    assert unknown["reference"] is None
+    assert unknown["reference_source"] is None
+
+
+def test_selected_variants_defaults_to_verified_entries(gt):
+    cfg = {"ksi": {}}
+    assert ksi.selected_variants(cfg, gt) == ["WT", "Y16F"]
+    assert ksi.selected_variants({"ksi": {"variants": ["Y16F"]}}, gt) == ["Y16F"]
+
+
+def test_probe_indices_rejects_a_bond_outside_the_ligand(tmp_path: Path):
+    (tmp_path / "V").mkdir()
+    (tmp_path / "V" / "indices.json").write_text(json.dumps({"guest": [10, 11, 12]}))
+    prep = {"variants": {"V": {"probe_bond_complex_indices": {"carbon": 10, "oxygen": 99}}}}
+    with pytest.raises(ValueError, match="not ligand atoms"):
+        ksi.probe_indices(prep, tmp_path, "V")
+    prep["variants"]["V"]["probe_bond_complex_indices"]["oxygen"] = 11
+    guest, c, o = ksi.probe_indices(prep, tmp_path, "V")
+    assert (guest, c, o) == ([10, 11, 12], 10, 11)
+
+
+def test_l0_null_predicts_the_water_field_for_every_variant(tmp_path: Path):
+    cfg = load_config(CONFIGS / "d_ksi_l0_null.yml")
+    rows = get_runner("d", "ksi", "L0", "null_bulk_water_field")(cfg, tmp_path)
+    assert {r["system"] for r in rows} == {"ksi_WT", "ksi_Y16F"}
+    for r in rows:
+        assert r["prediction"] == 40.0  # the published bulk-water value; nothing is fitted
+        assert r["uncertainty"] == pytest.approx(10.0)
+        full = {
+            "branch": "d", "level": "L0", "method": "null_bulk_water_field", "replicate": 0,
+            "wall_clock_s": 1.0, "gpu": "none", "code_version": "test", "config_hash": "0" * 8,
+            **r,
+        }  # fmt: skip
+        validate_row(full, "d")
+    assert json.loads((tmp_path / "l0_null.json").read_text())["null_value_MV_cm"] == 40.0
+
+
+def test_l0_null_is_not_fitted_to_the_references(tmp_path: Path):
+    """Both variants get the same number, so the null cannot track the measured spread."""
+    cfg = load_config(CONFIGS / "d_ksi_l0_null.yml")
+    rows = get_runner("d", "ksi", "L0", "null_bulk_water_field")(cfg, tmp_path)
+    assert len({r["prediction"] for r in rows}) == 1
+    assert len({r["reference"] for r in rows}) == 2
+
+
+def test_cm_survey_finds_interfacial_sites_in_a_synthetic_structure(tmp_path: Path):
+    """Two chains either side of a het group: the site must be reported interfacial."""
+    lines = []
+    n = 0
+    for chain, x0 in (("A", 0.0), ("B", 6.0)):
+        for res in range(1, 60):
+            n += 1
+            lines.append(
+                f"ATOM  {n:5d}  CA  ALA {chain}{res:4d}    "
+                f"{x0:8.3f}{res * 0.5:8.3f}{0.0:8.3f}  1.00  0.00           C"
+            )
+    n += 1
+    lines.append(
+        f"HETATM{n:5d}  C1  TSA A 203    {3.0:8.3f}{5.0:8.3f}{0.0:8.3f}  1.00  0.00           C"
+    )
+    pdb = tmp_path / "synthetic.pdb"
+    pdb.write_text("\n".join(lines) + "\nEND\n")
+    chains = cm_prep.chains_of(pdb)
+    assert set(chains) == {"A", "B"}
+    assert chains["A"]["n_protein_residues"] == 59
+    sites = cm_prep.ligand_sites(pdb, "TSA", cutoff_A=4.5)
+    assert len(sites) == 1
+    assert sites[0]["chains_lining_site"] == ["A", "B"]
+    assert sites[0]["interfacial"] is True
+    assert cm_prep.residues_present(pdb, "A", [1, 90])["missing"] == [90]
+
+
+def test_committed_cm_structures_have_an_interfacial_site():
+    """The reason branch D's chorismate mutase work is blocked, asserted on real data."""
+    survey = REPO_ROOT / "systems" / "cm" / "prep.yml"
+    if not survey.exists():
+        pytest.skip("run `python -m mdbench.branch_d.cm_prep configs/d_cm_prep.yml` first")
+    rec = yaml.safe_load(survey.read_text())
+    sites = rec["entries"]["2CHT"]["ligand_sites"]
+    assert sites and all(s["interfacial"] for s in sites)
+    assert rec["status"] == "not built"
+
+
+def test_field_magnitudes_are_physically_plausible():
+    """A sanity bound an active-site field must satisfy; catches a units or box error.
+
+    The orthorhombic-minimum-image bug produced 5300 MV/cm here. Any prediction far
+    outside the range spanned by vacuum and the strongest measured enzyme field is wrong.
+    """
+    from mdbench.engines import efield
+
+    pos = np.array([[0.0, 0.0, 0.0], [1.23, 0.0, 0.0], [3.0, 0.0, 0.0]])
+    out = efield.bond_field(pos, np.array([0.5, -0.5, -0.5]), [0, 1], 0, 1)
+    assert 1.0 < out["magnitude_MV_cm"] < 1000.0

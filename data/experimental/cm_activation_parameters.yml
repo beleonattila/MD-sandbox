@@ -1,0 +1,88 @@
+# Ground truth for branch D (enzymatic properties) on chorismate mutase: activation
+# parameters of the chorismate -> prephenate Claisen rearrangement, uncatalysed in water
+# and catalysed by the monofunctional Bacillus subtilis enzyme (BsCM).
+#
+# PROVENANCE WARNING. Every number here was read in Table 1 of a THIRD paper (an EVB
+# study), not in the primary experimental papers. docs/GROUND_TRUTH.md asks for a DOI
+# verified to resolve to the paper the number is taken from; that holds for the EVB paper,
+# which is where these values were read, and the primary DOIs below were resolved through
+# Crossref but their text was NOT read. Treat `secondary_source: true` entries as
+# provisional: before branch D scores anything against them, read the primary papers and
+# move the entries to a verified block. A results row may cite them only with
+# reference_source set to the EVB paper's DOI plus "Table 1, citing <primary>".
+system: cm
+observable: activation_free_energy
+units: kcal/mol
+temperature_K: 298.0
+buffer: null                    # not read
+pH: null                        # not read
+doi: 10.1021/acs.jctc.3c01105
+location: >-
+  Wilkins et al. (2024) J. Chem. Theory Comput., "Accurate Computation of Thermodynamic
+  Activation Parameters in the Chorismate Mutase Reaction from Empirical Valence Bond
+  Simulations", Table 1 ("Thermodynamic Activation Parameters (in kcal/mol at 298 K) for
+  the CM Reaction (Chorismate -> Prephenate) in Water (Uncatalyzed) and Catalyzed by ...
+  CM from the B. subtilis (BsCM)"). Read in the open-access full text, PMC10782440.
+method: >-
+  Experimental values as tabulated by the EVB study; the underlying measurements are
+  temperature-dependent kinetics (Arrhenius/Eyring analysis).
+added_by: claude-opus-5.6
+verified_on: 2026-12-29         # EVB-paper DOI resolved and its Table 1 read
+
+entries:
+  uncatalysed_water:
+    description: chorismate -> prephenate in aqueous solution, no catalyst
+    activation_free_energy_kcal_mol: 24.5
+    activation_enthalpy_kcal_mol: 20.7
+    t_activation_entropy_kcal_mol: -3.8
+    uncertainty: not_reported
+    uncertainty_kind: not_reported
+    secondary_source: true
+    primary_citation: >-
+      Andrews, Smith & Young, cited as ref 36 of the EVB paper. DOI not resolved here;
+      the EVB reference list entry was truncated in the text retrieved.
+    primary_doi: null
+  bscm:
+    description: Bacillus subtilis monofunctional chorismate mutase (BsCM)
+    activation_free_energy_kcal_mol: 15.4
+    activation_enthalpy_kcal_mol: 12.7
+    activation_enthalpy_uncertainty: 0.4
+    t_activation_entropy_kcal_mol: -2.7
+    t_activation_entropy_uncertainty: 0.4
+    uncertainty_kind: sem
+    secondary_source: true
+    primary_citation: >-
+      Kast, Asif-Ullah & Hilvert (1996) Tetrahedron Lett., "Is chorismate mutase a
+      prototypic entropy trap? - Activation parameters for the Bacillus subtilis enzyme";
+      ref 46 of the EVB paper.
+    primary_doi: 10.1016/0040-4039(96)00338-3    # resolved via Crossref; text not read
+
+derived:
+  catalytic_barrier_reduction_kcal_mol: 9.1
+  catalytic_barrier_reduction_note: >-
+    24.5 - 15.4 = 9.1 kcal/mol. The same 9.1 kcal/mol figure appears independently in
+    doi:10.1021/bi200599j (Olucha et al., read in PMC3156872), which attributes it about
+    equally to electrostatic transition-state stabilisation (4.2 kcal/mol) and the free
+    energy cost of substrate preorganisation (3.8 kcal/mol), citing its own ref 12.
+    Those two components are themselves computational, not measured.
+
+structures:
+  2CHT:
+    description: >-
+      BsCM and its complex with a transition-state analogue; 2.2 A. 12 chains (4 trimers),
+      ligand TSA = 8-hydroxy-2-oxabicyclo[3.3.1]non-6-ene-3,5-dicarboxylic acid, the
+      endo-oxabicyclic TS analogue.
+    doi: 10.1073/pnas.90.18.8600
+    resolution_A: 2.2
+  1DBF:
+    description: BsCM at 1.30 A, the highest-resolution entry for this enzyme.
+    doi: 10.1107/S0907444900004625
+    resolution_A: 1.30
+
+notes: >-
+  The active site of BsCM sits at a subunit interface of the homotrimer, so a monomer is
+  not a usable model: branch D preparation keeps a whole trimer. Arg90 is the residue most
+  often discussed as the electrostatic stabiliser of the TS; no mutant kinetics are
+  recorded in this file yet. The barrier is for the chemical step, and the EVB paper's own
+  computed BsCM value (15.8 kcal/mol) is close to experiment, so the system is a fair test
+  of an L3 classical PMF and an L4 xTB QM/MM barrier.

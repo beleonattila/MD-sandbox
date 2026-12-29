@@ -1,0 +1,22 @@
+# Shared base for every ketosteroid isomerase branch-D run (extended by d_ksi_*.yml).
+# Prepared inputs come from `python -m mdbench.branch_d.ksi_prep configs/d_ksi_prep.yml`.
+branch: d
+system: ksi        # rows override `system` with ksi_<variant>
+
+ksi:
+  ground_truth: data/experimental/ksi_field_vs_barrier.yml
+  prep_record: systems/ksi/prep.yml
+  prepared_dir: systems/ksi/prepared
+  variants: [WT, Y16F]
+
+field:
+  # Direct Coulomb sum, truncated. The first cutoff is the nominal one; the spread across
+  # the series is the truncation diagnostic and feeds the uncertainty.
+  cutoffs_A: [16.0, 12.0, 14.0, 15.0]   # nominal first; all below the probe-to-edge distance
+  # Orthorhombic boxes only. The prepared boxes are rhombic dodecahedra, so this stays
+  # false: see engines/efield.orthorhombic_box_A for what applying it to one does.
+  minimum_image: false
+
+analysis:
+  n_replicates: 3
+  n_blocks: 5

@@ -1,0 +1,28 @@
+# L2: field averaged over short explicit-solvent MD, 3 replicates per variant.
+#   RUN make run CONFIG=configs/d_ksi_l2_md.yml          (GPU; see the estimate below)
+# NOT RUN YET. ~35k atoms; at the hardware table's 50-100 ns/day for 50-80k atoms, 2 ns
+# per replicate is well under an hour, so 2 variants x 3 replicates is ~2-4 h in total.
+# Ask before launching if the whole set is queued together (CLAUDE.md rule 6).
+# VRAM: comparable to the branch A MM/GBSA runs (~1 GB), far under the 5 GB ceiling.
+#
+# xtc_selection MUST stay `all`: water and ions carry much of the field, and a solute-only
+# trajectory would silently drop them. Frames are therefore large; keep n_steps modest.
+extends: d_ksi_base.yml
+level: L2
+method: md_mean_field
+
+md:
+  platform: CUDA
+  precision: mixed
+  temperature_K: 298.0               # the reference measurements are at 298 K
+  pressure_bar: 1.0
+  barostat_interval: 25
+  timestep_fs: 2.0
+  seed: 7001
+  minimize: true
+  equilibration_steps: 250000        # 0.5 ns NPT, discarded
+  n_steps: 1000000                   # 2 ns production per replicate
+  traj_interval_steps: 5000          # 10 ps/frame -> 200 frames
+  log_interval_steps: 25000
+  checkpoint_interval_steps: 100000
+  xtc_selection: all                 # required by the runner

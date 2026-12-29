@@ -20,9 +20,17 @@ memory and must be checked:
 - **TEM-1**: 1BTL (apo, 1.8 Å).
 - **Adenylate kinase**: 4AKE (open, apo), 1AKE (closed, with Ap5A).
 - **T4 lysozyme L99A**: 181L (with benzene). Apo L99A — VERIFY.
-- **Ketosteroid isomerase** (branch D): *P. putida* KSI — VERIFY the ID and the
-  specific Boxer-series construct.
-- **Chorismate mutase** (branch D): *B. subtilis* — VERIFY (2CHT is the likely ID).
+- **Ketosteroid isomerase** (branch D): 5KP4, *P. putida* KSI (pKSI) bound to
+  19-nortestosterone, 1.71 A (verified 2026-12-29 against the RCSB entry;
+  doi:10.1021/jacs.6b06843). This is the complex the vibrational Stark measurements probe.
+  1OH0 (pKSI + equilenin, 1.1 A) is committed as well but not used. The ligand is in
+  chain B only, and the active site has Tyr16, Asp103, Asp40 and Tyr57 as expected.
+- **Chorismate mutase** (branch D): 2CHT confirmed (verified 2026-12-29), *B. subtilis*
+  monofunctional CM with a transition-state analogue, 2.2 A, doi:10.1073/pnas.90.18.8600 —
+  four trimers in the asymmetric unit, TSA in all twelve sites. 1DBF is the same enzyme at
+  1.30 A as a single trimer with no ligand. **The active site is interfacial** (confirmed
+  from the coordinates: every TSA site is lined by two chains), so a monomer is not a
+  usable model and the repo's single-chain preparation cannot build this system yet.
 - **Alanine dipeptide**: built, not downloaded.
 - **CB7**: from the SAMPL challenge inputs, not the PDB.
 
