@@ -1,0 +1,32 @@
+# Chorismate mutase preparation, branch D.
+#   RUN python -m mdbench.branch_d.cm_build configs/d_cm_build.yml
+# Inputs only. Writes systems/cm/prepared/trimer_TSA/* and the record systems/cm/build.yml.
+# Not a `mdbench run` config, and it produces no row. CPU only (NAGL charges dominate).
+prep:
+  name: trimer_TSA
+  raw_pdb: systems/cm/raw/2CHT.pdb        # BsCM + TSA, 2.20 A
+  pdb_id: 2CHT
+  out_dir: systems/cm/prepared/trimer_TSA
+  record: systems/cm/build.yml
+  # One trimer of the four in the asymmetric unit. The survey pre-registered this choice and
+  # found the twelve sites fall into four disjoint triples; A/B/C is the first.
+  chains: [A, B, C]
+  ligand_chain: A
+  ligand_resseq: 203                      # the site at the A/C interface
+  ligand_resname: TSA
+  sites_left_empty: [B201, C202]          # the trimer's other two interfacial sites
+  # RCSB component TSA, CACTVS isomeric SMILES, with both carboxylates deprotonated:
+  # the deposited component is the neutral diacid, this is the dianion. See the module docstring.
+  ligand_smiles: "O[C@@H]1C=C[C@@]2(C[C@H]1O[C@@H](C2)C([O-])=O)C([O-])=O"
+  altloc: first
+  crystal_waters: remove
+  remove_hetero: [HOH, TSA, SO4, GOL, EDO, CL, NA]
+  ph: 7.5                                 # NOT deposited (2CHT has no REMARK 200 pH); chosen
+  forcefield: [openff-2.3.0.offxml, ff14sb_off_impropers_0.0.4.offxml]
+  box_shape: rhombic_dodecahedron
+  padding_nm: 1.2
+  nacl_molar: 0.05
+  packmol_tolerance_nm: 0.2
+  target_density_g_ml: 0.9
+  restraint_ca_cutoff_nm: 0.8             # unused here (no alchemy); kept for build_guest
+  hydrogen_seed: 20261229                 # see prepare_protein: unseeded placement is random

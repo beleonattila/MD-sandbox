@@ -111,10 +111,20 @@ the signed value is kept as a diagnostic.
   and needs a GPU. It is the level that should matter here: a thermal average over hydrogen-bond
   geometries is exactly what a single structure cannot give. L3 and L4 are not designed for KSI.
 
-Chorismate mutase. Surveyed, not built (`systems/cm/prep.yml`,
-`python -m mdbench.branch_d.cm_prep`). 2CHT holds four trimers with a transition-state
-analogue (TSA) in all twelve sites; 1DBF is one trimer at 1.30 A with no ligand. Arg7 and
-Arg90 are resolved in every chain surveyed.
+Chorismate mutase. **Built, and still unscoreable.** The blocker was structural: the BsCM active
+site is interfacial, and `prepare_protein` kept one chain. That is fixed, and the A/B/C trimer of
+2CHT with the transition-state analogue in the A/C site is prepared and parameterised
+(`configs/d_cm_build.yml`, record `systems/cm/build.yml`): 32,711 atoms, 9,002 waters, neutral, the
+ligand built as the dianion rather than the deposited neutral diacid. Thirteen residues from **both**
+chains lie within 4 A of it - Arg7 and Arg90 from chain A, Lys60 and Arg63 from chain C - which is the
+check that the right trimer and the right site were kept, and the builder now refuses a site lined by
+one chain. What this does **not** do is produce a row. TSA is a transition-state analogue, not the
+substrate, and the Claisen rearrangement makes and breaks bonds, so no classical level can follow the
+reaction: the reaction coordinate is still the unresolved design question, and it is a design question
+rather than a compute one. The structure is the prerequisite for whatever is chosen, because the TSA
+pose is where chorismate gets built. (The survey also found 1DBF: one trimer at 1.30 A but with no
+ligand, so 2CHT's 2.20 A was preferred for the complex. Arg7 and Arg90 are resolved in every chain
+surveyed.)
 
 - **Blocked on a multi-chain preparation.** Every one of the twelve TSA sites in 2CHT is
   lined by two chains, confirming from the coordinates that the active site is

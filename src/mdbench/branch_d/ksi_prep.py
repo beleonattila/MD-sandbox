@@ -121,7 +121,7 @@ def ligand_from_template(heavy: list[dict], smiles: str, xyz: np.ndarray) -> tup
         "smiles_from_pose": got,
         "n_heavy": len(heavy),
         "n_atoms_with_h": with_h.GetNumAtoms(),
-        "stereo_source": "perceived from the 5KP4 coordinates and checked against the "
+        "stereo_source": "perceived from the deposited coordinates and checked against the "
         "RCSB chemical component SMILES",
     }
 

@@ -1,0 +1,173 @@
+generated: '2026-12-29T17:13:19+00:00'
+code_version: 7e94ada-dirty
+config: configs/d_cm_build.yml
+prep:
+  name: trimer_TSA
+  raw_pdb: systems/cm/raw/2CHT.pdb
+  pdb_id: 2CHT
+  out_dir: systems/cm/prepared/trimer_TSA
+  record: systems/cm/build.yml
+  chains:
+  - A
+  - B
+  - C
+  ligand_chain: A
+  ligand_resseq: 203
+  ligand_resname: TSA
+  sites_left_empty:
+  - B201
+  - C202
+  ligand_smiles: O[C@@H]1C=C[C@@]2(C[C@H]1O[C@@H](C2)C([O-])=O)C([O-])=O
+  altloc: first
+  crystal_waters: remove
+  remove_hetero:
+  - HOH
+  - TSA
+  - SO4
+  - GOL
+  - EDO
+  - CL
+  - NA
+  ph: 7.5
+  forcefield:
+  - openff-2.3.0.offxml
+  - ff14sb_off_impropers_0.0.4.offxml
+  box_shape: rhombic_dodecahedron
+  padding_nm: 1.2
+  nacl_molar: 0.05
+  packmol_tolerance_nm: 0.2
+  target_density_g_ml: 0.9
+  restraint_ca_cutoff_nm: 0.8
+  hydrogen_seed: 20261229
+versions:
+  openmm: '8.4'
+  openff.toolkit: 0.19.0
+  openff.interchange: 0.5.5
+  rdkit: 2026.03.1
+  pdbfixer: 1.12.0
+system:
+  source_entry: 2CHT
+  source_sha256: b938020bbbcbe301c3a0579e4e8117b65678b77d6609cb62d2aafa00287d831e
+  source_header:
+    id_code: 2CHT
+    resolution_A: 2.2
+    ligands:
+    - TSA
+  chains_kept:
+  - A
+  - B
+  - C
+  ligand_site: A203
+  sites_left_empty:
+  - B201
+  - C202
+  ligand:
+    resname: TSA
+    chain: A
+    resseq: 203
+    n_heavy: 16
+    smiles_from_pose: O=C([O-])[C@@H]1C[C@]2(C(=O)[O-])C=C[C@@H](O)[C@@H](C2)O1
+    n_atoms_with_h: 26
+    stereo_source: perceived from the deposited coordinates and checked against the RCSB chemical component
+      SMILES
+  ligand_smiles: O=C([O-])[C@@H]1C[C@]2(C(=O)[O-])C=C[C@@H](O)[C@@H](C2)O1
+  ligand_formal_charge: -2
+  ligand_charge_note: the deposited component TSA is the neutral diacid; built here as the dianion
+  protein:
+    missing_residues_modelled: {}
+    nonstandard_replaced: []
+    missing_heavy_atoms_added: {}
+    histidine_states:
+      HIS36: HIP
+      HIS54: HIP
+      HIS106: HIP
+    n_residues: 349
+    n_atoms_with_H: 5663
+    hydrogen_seed: 20261229
+    chains_kept:
+    - A
+    - B
+    - C
+    n_chains: 3
+  n_protein_atoms: 5663
+  build:
+    guest_formal_charge: -2
+    complex:
+      n_atoms: 32711
+      n_waters: 9002
+      n_na: 9
+      n_cl: 7
+      net_charge_e: -0.0
+      box_vectors_nm:
+      - - 8.0863
+        - 0.0
+        - 0.0
+      - - 0.0
+        - 8.0863
+        - 0.0
+      - - 4.0431
+        - 4.0431
+        - 5.7179
+      solute_atoms: 5689
+      n_molecules: 9022
+      wall_clock_s: 33.2
+    solvent:
+      n_atoms: 1867
+      n_waters: 613
+      n_na: 2
+      n_cl: 0
+      net_charge_e: 0.0
+      box_vectors_nm:
+      - - 3.0875
+        - 0.0
+        - 0.0
+      - - 0.0
+        - 3.0875
+        - 0.0
+      - - 1.5437
+        - 1.5437
+        - 2.1832
+      solute_atoms: 26
+      n_molecules: 616
+      wall_clock_s: 1.9
+    vacuum:
+      n_atoms: 5689
+      net_charge_e: -2.0
+    files:
+      complex_system:
+        path: systems/cm/prepared/trimer_TSA/complex_system.xml.gz
+        sha256: b44329a67e5a0da4097eb1dd942ec998a37f3a3f2fe62f176abb065879d36f41
+      complex_pdb:
+        path: systems/cm/prepared/trimer_TSA/complex.pdb.gz
+        sha256: 70dbbf4d4d632c9534b993d3778c7546c3d60b61b65aca0661b1d4ea18d86f53
+      solvent_system:
+        path: systems/cm/prepared/trimer_TSA/solvent_system.xml.gz
+        sha256: b93030693ec44dd10b104b9fd8e68bc3269b47ea07e3c0357515f1974840bf87
+      solvent_pdb:
+        path: systems/cm/prepared/trimer_TSA/solvent.pdb.gz
+        sha256: 8ed7bcdbd5ea3751afead3a6aa151d45715d18ab941b4ecb68216412e50721d1
+      vacuum_system:
+        path: systems/cm/prepared/trimer_TSA/vacuum_system.xml.gz
+        sha256: eb6e7532de00580714c19befdab92dcba9c80914486829640311e1e3df6eab2d
+      vacuum_pdb:
+        path: systems/cm/prepared/trimer_TSA/vacuum.pdb
+        sha256: f6455e363c59aac55f295e21be00dfcb18afa8afed2d67362203a7db4ed53e5c
+      indices:
+        path: systems/cm/prepared/trimer_TSA/indices.json
+        sha256: 3409e57a00a1bd963b76b3f5086537dce2a690acc6e2831a4ef87ebc7f6ba2aa
+  ligand_first_atom_index: 5663
+  interface_contacts_4A:
+    C:THR74: 1.83
+    A:LEU115: 1.91
+    A:ARG7: 1.99
+    A:ARG90: 2.14
+    C:PHE57: 2.32
+    C:VAL73: 2.56
+    A:GLU78: 2.58
+    C:CYS75: 2.58
+    C:ALA59: 2.66
+    C:LYS60: 2.67
+    A:TYR108: 2.76
+    C:ARG63: 2.89
+    A:ALA9: 3.53
+  wall_clock_s: 52.9

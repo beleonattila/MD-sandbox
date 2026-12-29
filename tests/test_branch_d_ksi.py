@@ -198,14 +198,18 @@ def test_cm_survey_finds_interfacial_sites_in_a_synthetic_structure(tmp_path: Pa
 
 
 def test_committed_cm_structures_have_an_interfacial_site():
-    """The reason branch D's chorismate mutase work is blocked, asserted on real data."""
+    """Every chorismate mutase site is interfacial, which is why one chain was never enough."""
     survey = REPO_ROOT / "systems" / "cm" / "prep.yml"
     if not survey.exists():
         pytest.skip("run `python -m mdbench.branch_d.cm_prep configs/d_cm_prep.yml` first")
     rec = yaml.safe_load(survey.read_text())
     sites = rec["entries"]["2CHT"]["ligand_sites"]
     assert sites and all(s["interfacial"] for s in sites)
-    assert rec["status"] == "not built"
+    # Built 2026-12-29, once prepare_protein could keep several chains; the survey records both
+    # the former blocker and that no level can be scored until the reaction coordinate is chosen.
+    assert rec["status"].startswith("built as the A/B/C trimer")
+    assert "no CM row" in rec["status"]
+    assert "kept a single chain" in rec["former_blocker"]
 
 
 def test_field_magnitudes_are_physically_plausible():

@@ -23,15 +23,23 @@ inputs:
   - 57
   - 88
   - 90
-status: not built
-blocker: The BsCM active site is interfacial, and the repo's protein preparation (mdbench.branch_a.t4l_prep.prepare_protein)
-  keeps a single chain. A multi-chain preparation is required before any branch D chorismate mutase level
-  can run. Nothing here is simulation-ready.
+status: 'built as the A/B/C trimer with TSA in the A/C site, 2026-12-29. The record of what was
+  built is systems/cm/build.yml (configs/d_cm_build.yml); this file stays the survey it always was.
+  Simulation-ready as a structure, but no level can be scored until the reaction coordinate below is
+  settled, so there is still no CM row.'
+former_blocker: 'The BsCM active site is interfacial, and the protein preparation in this repo
+  (mdbench.branch_a.t4l_prep.prepare_protein) kept a single chain. Resolved 2026-12-29:
+  prepare_protein takes a list of chains, and cb7_prep.build_guest takes several host molecules. The
+  built trimer has 13 residues within 4 A of the ligand drawn from both chain A and chain C, which is
+  the check that the site really is interfacial and that the right trimer was kept.'
 decisions_still_open:
-  oligomer: keep one trimer (3 chains) around the chosen site; 2CHT holds 4 trimers in the asymmetric
-    unit and 1DBF is the higher-resolution entry.
-  ligand: TSA is the endo-oxabicyclic transition-state analogue, not the substrate. An L3 PMF needs chorismate
-    itself, built and parameterised, with the TSA pose only as the starting geometry.
+  oligomer: 'SETTLED 2026-12-29 - one trimer, A/B/C, around site A203. The twelve sites fall into
+    four disjoint triples (A/B/C, D/E/F, G/H/I, J/K/L), so the trimer is unambiguous. 1DBF remains
+    the higher-resolution entry and was not used.'
+  ligand: TSA is the endo-oxabicyclic transition-state analogue, not the substrate. Built as the dianion
+    (the deposited component is the neutral diacid), which settles the protonation question below for
+    TSA only. An L3 PMF still needs chorismate itself, built and parameterised, with the TSA pose only
+    as the starting geometry.
   reaction_coordinate: 'not chosen. The Claisen rearrangement makes and breaks C-O and C-C bonds, so a
     classical force field cannot follow it: L3 needs a restrained PMF along a bond-distance difference
     with a reactive treatment, or it is not a reaction path at all. This is the main unresolved design
