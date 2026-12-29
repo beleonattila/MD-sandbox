@@ -1,0 +1,10 @@
+# Question 3 (cavity water), L2: does water share the cavity with BOUND benzene, the smallest of
+# the seven ligands? If it does, the hydration shift is no longer the same for every ligand.
+#   RUN make run CONFIG=configs/a_t4l_l2_cavity_benzene.yml      (mdbench-md, pausable)
+# Cost: 2 starts x 3 replicates x 3.1 ns = 19 ns, ~2.3 h at ~194 ns/day. VRAM ~0.5 GB (estimate).
+extends: a_t4l_l2_cavity_apo.yml
+
+cavity:
+  keep_ligand: true
+  starts: [0, 1]
+  seeds: [3401, 3402, 3403]

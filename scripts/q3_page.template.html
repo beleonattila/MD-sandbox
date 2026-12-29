@@ -1,0 +1,325 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Cavity Hydration</title>
+<style>
+:root {
+  --bg:#f3f4f1; --panel:#fcfcfa; --ink:#1d2730; --muted:#586670; --rule:#d5d8d2;
+  --l2:#b4561f; --wet:#2a6fa8; --l3:#0b7a70; --exp:#1d2730; --host:#9aa4a6; --water:#5d93b8;
+  --n:#3355c4; --o:#c43c3c; --restr:#7a4fa8; --elec:#2f6fb5; --lj:#7d8b3a; --full:#b9bfbd;
+  --band:rgba(29,39,48,.07);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg:#13171a; --panel:#1b2125; --ink:#e7ebec; --muted:#9ba8ae; --rule:#303a40;
+    --l2:#ee9258; --wet:#74b3e8; --l3:#3cc6b8; --exp:#e7ebec; --host:#5f6b70; --water:#6fa8cf;
+    --n:#7d98f2; --o:#ee7777; --restr:#b48ae0; --elec:#6ea7ea; --lj:#b5c46a; --full:#4c5559;
+    --band:rgba(231,235,236,.08);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#13171a; --panel:#1b2125; --ink:#e7ebec; --muted:#9ba8ae; --rule:#303a40;
+  --l2:#ee9258; --wet:#74b3e8; --l3:#3cc6b8; --exp:#e7ebec; --host:#5f6b70; --water:#6fa8cf;
+  --n:#7d98f2; --o:#ee7777; --restr:#b48ae0; --elec:#6ea7ea; --lj:#b5c46a; --full:#4c5559;
+  --band:rgba(231,235,236,.08);
+  color-scheme: dark;
+}
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,"Segoe UI",sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); }
+main { max-width:860px; margin:0 auto; padding-block:28px 56px; }
+h1,h2 { font-family:Georgia,"Times New Roman",serif; font-weight:600; text-wrap:balance; line-height:1.2; }
+h1 { font-size:30px; margin:4px 0 12px; }
+h2 { font-size:21px; margin:44px 0 8px; }
+h3 { font-size:14px; margin:0 0 4px; }
+p { margin:0 0 10px; max-width:68ch; }
+.kicker { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0; }
+.answer { background:var(--panel); border:1px solid var(--rule); border-left:4px solid var(--ink); border-radius:4px; padding:14px 18px; }
+.answer ul { padding-left:1.2em; margin:0; }
+.answer li { margin-bottom:6px; }
+.card { background:var(--panel); border:1px solid var(--rule); border-radius:6px; padding:14px; margin:14px 0; min-width:0; }
+.two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.two > .card { margin:0; }
+@media (max-width:640px) { .two { grid-template-columns:minmax(0,1fr); } }
+.l2 { color:var(--l2); } .l3 { color:var(--l3); }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+button { font:inherit; font-size:13px; padding:4px 11px; border:1px solid var(--rule); background:var(--panel); color:var(--ink); border-radius:4px; cursor:pointer; }
+button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+button:focus-visible, input:focus-visible { outline:2px solid var(--l3); outline-offset:2px; }
+input[type=range] { flex:1; min-width:120px; accent-color:var(--ink); }
+canvas { width:100%; height:250px; display:block; touch-action:pan-y; cursor:grab; }
+svg { display:block; width:100%; height:auto; overflow:visible; }
+svg text { fill:var(--ink); font-size:12px; font-family:system-ui,sans-serif; }
+svg .m { fill:var(--muted); font-size:11px; }
+.readout { font-variant-numeric:tabular-nums; font-size:13.5px; min-height:44px; margin:6px 0 0; }
+.readout b { font-size:18px; }
+.note { font-size:13px; color:var(--muted); }
+.key { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12.5px; color:var(--muted); margin:6px 0; }
+.key span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; background:var(--k); }
+table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+th,td { text-align:right; padding:4px 12px 4px 0; border-bottom:1px solid var(--rule); white-space:nowrap; }
+th:first-child,td:first-child { text-align:left; }
+th { color:var(--muted); font-weight:600; }
+.scroll { overflow-x:auto; }
+.track { height:16px; background:var(--band); border-radius:3px; overflow:hidden; margin:4px 0 12px; display:flex; }
+.track i { display:block; height:100%; width:0; }
+ul.plain { padding-left:1.2em; } ul.plain li { margin-bottom:8px; max-width:68ch; }
+.src { font-size:12.5px; color:var(--muted); border-top:1px solid var(--rule); padding-top:12px; margin-top:32px; }
+
+.sub { font-size:18px; color:var(--muted); margin:0 0 16px; }
+.term { background:var(--panel); border:1px solid var(--rule); border-radius:6px; padding:14px 18px; margin:16px 0; }
+.term h2 { margin:0 0 6px; }
+dl.swap { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:4px 16px; font-size:13.5px; margin:10px 0 0; }
+dl.swap dt { color:var(--muted); } dl.swap dd { margin:0; } dl.swap .hd { font-weight:600; color:var(--ink); }
+.empty { border:1.5px dashed var(--rule); border-radius:5px; padding:26px 16px; text-align:center; color:var(--muted); font-size:13.5px; overflow-wrap:anywhere; }
+.empty b { display:block; color:var(--ink); font-size:15px; margin-bottom:4px; }
+#pocket { height:340px; }
+td.t, th.t { text-align:left; white-space:normal; }
+</style>
+
+<main>
+  <p class="kicker">mdbench · branch A · question 3</p>
+  <h1>Cavity hydration</h1>
+  <p class="sub">When the pocket has no drug in it, is it really empty?</p>
+  <div class="answer" id="answer"></div>
+
+  <p style="margin-top:18px">T4 lysozyme L99A has a small greasy hole buried inside it. Benzene and its relatives fit in that hole, and this project predicts how tightly. To say how much a molecule gains by moving in, you also have to know what was there before. Every calculation here so far assumed the answer is “nothing”. If water was sitting in the hole, the molecule has to push it out first, and that costs something.</p>
+
+  <aside class="term">
+    <p class="kicker">Now the proper name</p>
+    <h2>Cavity hydration</h2>
+    <p>The protein without a ligand is the <strong>apo state</strong>. How many waters its pocket holds, and how often, is the pocket's <strong>hydration</strong>. It is set by the <strong>free energy of transfer</strong> of each water from bulk into the cavity.</p>
+    <dl class="swap">
+      <dt class="hd">In plain words</dt><dd class="hd">Term used from here on</dd>
+      <dt>the hole</dt><dd>cavity</dd>
+      <dt>the protein with nothing bound</dt><dd>apo state</dd>
+      <dt>how often the hole is empty</dt><dd>dry probability, p<sub>dry</sub></dd>
+      <dt>what the correction does to a prediction</dt><dd>shift in ΔG<sub>bind</sub></dd>
+    </dl>
+  </aside>
+
+  <h2>1. Three states of one cavity</h2>
+  <p>Drag to turn it. This is the prepared benzene complex (PDB 181L).</p>
+  <div class="card">
+    <div class="bar" id="stateBar"></div>
+    <canvas id="pocket" role="img" aria-label="The L99A cavity with benzene, dry, or holding four waters"></canvas>
+    <div class="readout" id="stateRead"></div>
+    <p class="note" style="margin:0">Protein and benzene are real coordinates. The four waters are modelled starting positions for the simulations, not a result. The dashed circle is the 5 Å sphere that defines “in the cavity”.</p>
+  </div>
+  <p>There is a good reason to check. A high-pressure crystallography study (Collins et al., PNAS 2005) describes this cavity as believed empty at normal pressure, and reports that modest pressure fills it with about four waters at once. A cavity that fills that easily may not be far from filling.</p>
+
+  <h2>2. What a wet cavity would do to a prediction</h2>
+  <p>A calculation that never lets water in measures binding to the dry cavity. Real apo protein can also be wet, which makes it more stable, so real binding is weaker by</p>
+  <p style="font-size:18px;text-align:center;max-width:none">shift = −kT ln p<sub>dry</sub></p>
+  <p>Move the slider to see it. <strong>This is a what-if, not a prediction.</strong></p>
+  <div class="card">
+    <label class="note" for="cost">Free energy of the filled cavity relative to the dry one: <b id="costV"></b> kcal/mol</label>
+    <div class="bar"><span class="note">fills easily</span><input type="range" id="cost" min="-300" max="400" value="100"><span class="note">hates water</span></div>
+    <div id="whatif"></div>
+    <div class="readout" id="whatifRead"></div>
+  </div>
+  <p><strong>The shift is the same for every ligand,</strong> because they all bind to the same apo protein. It would move every prediction together, so it changes absolute accuracy but not ranking. That holds only if the bound state is dry, so it has to be tested too: a small ligand like benzene might leave room for a water beside it.</p>
+
+  <h2>3. The runs that answer it</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="t">Run</th><th class="t">What it asks</th><th class="t">What would make it untrustworthy</th></tr></thead>
+    <tbody>
+      <tr><td class="t">L2 · MD of the empty cavity</td><td class="t">Started with 0, 1 or 4 waters, does it stay that way?</td><td class="t">The starts still disagree at the end: too short to be an equilibrium answer</td></tr>
+      <tr><td class="t">L2 · MD with benzene bound</td><td class="t">Does a water share the cavity with the ligand?</td><td class="t">Same test. If water stays, the shift depends on the ligand</td></tr>
+      <tr><td class="t">L3 · add waters 1, 2, 3, 4</td><td class="t">What does each water cost, given those already there?</td><td class="t">Poor λ overlap, disagreeing halves, or extra waters leaking in</td></tr>
+      <tr><td class="t">L3 · combine</td><td class="t">p<sub>dry</sub> and the shift, with errors</td><td class="t">Four waters still likely: the series was cut too early</td></tr>
+    </tbody></table></div>
+  <p style="margin-top:12px">Four waters are needed, not one. If filling is cooperative, a single water can look hopeless while four together are stable. Testing only the first would give a confident wrong answer.</p>
+
+  <h2>4. Results</h2>
+  <div class="card"><h3>Waters in the empty cavity over time <span class="note">(L2)</span></h3><div id="apo"></div></div>
+  <div class="card"><h3>Waters beside bound benzene over time <span class="note">(L2)</span></h3><div id="bound"></div></div>
+  <div class="card"><h3>Free energy of adding each water <span class="note">(L3, kcal/mol, above zero = costs energy)</span></h3><div id="steps"></div></div>
+  <div class="card"><h3>The shift, next to the things it has to beat</h3><div id="shift"></div>
+    <p class="note" style="margin:0" id="yardNote"></p></div>
+
+  <h2>5. How the answer will be read</h2>
+  <p>These rules were written before any of the runs.</p>
+  <div class="scroll"><table>
+    <thead><tr><th class="t">If the runs show</th><th class="t">Then the cavity-water treatment</th></tr></thead>
+    <tbody>
+      <tr><td class="t">Shift and its 95% interval below 0.4 kcal/mol, benzene state dry</td><td class="t">does not matter here: it is below the experimental noise floor. Dry preparation is justified</td></tr>
+      <tr><td class="t">Shift above 0.4, benzene state dry</td><td class="t">matters for absolute values and not for ranking. Add the shift to every dry L3 result</td></tr>
+      <tr><td class="t">Water stays beside benzene</td><td class="t">can change ranking. The other six ligands need the same test</td></tr>
+      <tr><td class="t">Interval straddles 0.4</td><td class="t">is not settled at this length of sampling</td></tr>
+    </tbody></table></div>
+
+  <h2>How far to trust this</h2>
+  <ul class="plain">
+    <li><strong>One water model.</strong> TIP3P is not polarisable. A water in a greasy cavity is exactly where that should matter.</li>
+    <li><strong>One protein structure.</strong> The apo state is 181L with benzene deleted. Some ligands start from other crystal structures with a wider cavity. The shared shift assumes they all relax to the same apo state.</li>
+    <li><strong>The shift applies to L3.</strong> Docking and MM/GBSA have no explicit apo state to correct, so for them this is a missing effect, not a fixable offset.</li>
+    <li><strong>No experimental number is scored.</strong> Only abstract excerpts of the 2005 paper have been read, so it is background here, not a reference value.</li>
+  </ul>
+  <p class="src">Built by scripts/q3_page.py from systems/t4l/prepared/t4l_benzene, results/a.parquet and any finished question-3 runs. Method: src/mdbench/engines/cavity_water.py. Background: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1283839">Collins, Hummer, Quillin, Matthews and Gruner, PNAS 2005</a>.</p>
+</main>
+
+<script>
+"use strict";
+const D = /*DATA*/null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const num = (v, d = 1) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+const sgn = (v, d = 1) => (v > 0 ? "+" : "") + num(v, d);
+const NS = "http://www.w3.org/2000/svg";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function el(p, tag, a = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (text != null) e.textContent = text;
+  p.appendChild(e);
+  return e;
+}
+const fit = node => Math.round(clamp(node.clientWidth || 760, 300, 820));
+function svg(host, w, h, label) { host.textContent = ""; return el(host, "svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": label }); }
+const line = (p, x1, y1, x2, y2, style) => el(p, "line", { x1, y1, x2, y2, style });
+const anims = {};
+function animate(key, ms, draw) {
+  cancelAnimationFrame(anims[key]);
+  if (reduce) { draw(1); return; }
+  let t0 = null;
+  const step = now => { t0 ??= now; const p = clamp((now - t0) / ms); draw(p); if (p < 1) anims[key] = requestAnimationFrame(step); };
+  draw(0);
+  anims[key] = requestAnimationFrame(step);
+}
+function onSeen(node, fn) {
+  if (reduce || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: .4 });
+  io.observe(node);
+}
+
+const R = D.runs, KT = D.kT_kcal, YS = D.yard;
+const triples = a => { const o = []; for (let i = 0; i < a.length; i += 3) o.push([a[i]/100, a[i+1]/100, a[i+2]/100]); return o; };
+function empty(host, keys) {
+  const e = document.createElement("div"), b = document.createElement("b");
+  e.className = "empty"; b.textContent = "Not run yet"; e.appendChild(b);
+  keys.forEach(k => { const d = document.createElement("div"); d.textContent = `configs/${D.todo[k].config}.yml · ${D.todo[k].time}`; e.appendChild(d); });
+  host.textContent = ""; host.appendChild(e);
+}
+
+// ---------- answer ----------
+{
+  const done = Object.keys(R).filter(k => R[k]), all = Object.keys(R), a = $("#answer"), s = R.shift;
+  if (s) {
+    const [lo, hi] = s.shift_kT_ci95.map(v => v * KT);
+    a.innerHTML = `<p><strong>Shift: +${num(s.shift_kcal, 1)} ± ${num(s.shift_kcal_sd, 1)} kcal/mol</strong> on every L3 binding free energy (95% interval ${num(lo, 1)} to ${num(hi, 1)}), with p<sub>dry</sub> = ${s.p_dry.toFixed(2)}.</p>` +
+      `<p style="margin:0">The noise floor is 0.4 kcal/mol. ${hi < .4 ? "The shift is below it." : lo > .4 ? "The shift is above it." : "The interval straddles it, so this is not settled."}${s.truncation_ok ? "" : " Four waters are still likely, so the series was cut too early and this is a lower bound."}</p>`;
+  } else {
+    a.innerHTML = `<p><strong>Not answered yet.</strong> ${done.length} of the ${all.length} runs that answer it have finished. The result panels below stay empty until they do.</p>` +
+      `<p style="margin:0">What is already clear is how the answer works: if the bound state is dry, cavity water moves every prediction by the same amount. It can change how accurate the numbers are, but not how the ligands rank.</p>`;
+  }
+}
+
+// ---------- 1. pocket ----------
+const HX = triples(D.scene.host.xyz), LX = triples(D.scene.ligand.xyz), WX = D.scene.waters.map(triples);
+const STATES = {
+  bound: ["Benzene bound", "<b>Bound state.</b> Benzene fills the cavity."],
+  dry: ["Dry apo", "<b>Apo, dry.</b> What every calculation so far has assumed is left behind."],
+  wet: ["Wet apo", "<b>Apo, wet.</b> Four waters, which benzene would have to push out."],
+};
+const pv = { state: "bound", mix: { bound: 1, dry: 0, wet: 0 }, yaw: .6, pitch: -.35 };
+function drawPocket() {
+  const c = $("#pocket"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.lineCap = "round";
+  const cy = Math.cos(pv.yaw), sy = Math.sin(pv.yaw), cp = Math.cos(pv.pitch), sp = Math.sin(pv.pitch), k = Math.min(w, h) / 18;
+  const P = ([x, y, z]) => { const a = x*cy - y*sy, b = x*sy + y*cy; return [w/2 + k*a, h/2 - k*(b*sp + z*cp), b*cp - z*sp]; };
+  const items = [], stick = (A, B, col, wd, al) => items.push({ z: (A[2] + B[2]) / 2, f: () => { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); } });
+  const ball = (A, col, r, al) => items.push({ z: A[2], f: () => { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); g.arc(A[0], A[1], r, 0, 7); g.fill(); } });
+  const H = HX.map(P), fade = z => clamp(.42 - z / 28, .1, .7);
+  D.scene.host.bonds.forEach(([i, j]) => stick(H[i], H[j], css("--host"), k * .12, fade((H[i][2] + H[j][2]) / 2)));
+  H.forEach((q, i) => D.scene.host.a99[i] && ball(q, css("--l2"), k * .3, .9));
+  const m = pv.mix;
+  if (m.bound > .01) { const L = LX.map(P); D.scene.ligand.bonds.forEach(([i, j]) => stick(L[i], L[j], css("--l3"), k * .3, m.bound)); L.forEach(q => ball(q, css("--l3"), k * .38, m.bound)); }
+  if (m.wet > .01) WX.forEach(x => { const q = x.map(P); stick(q[0], q[1], css("--ink"), k * .16, m.wet); stick(q[0], q[2], css("--ink"), k * .16, m.wet); ball(q[0], css("--wet"), k * .6, m.wet); });
+  items.sort((a, b) => b.z - a.z).forEach(i => i.f());
+  g.globalAlpha = .8; g.strokeStyle = css("--muted"); g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.arc(w/2, h/2, k * D.scene.radius_A, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+}
+function setState(s) {
+  const from = { ...pv.mix }; pv.state = s;
+  document.querySelectorAll("#stateBar button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === s));
+  $("#stateRead").innerHTML = `${STATES[s][1]}<br><span class="note">Orange: alanine 99, where a leucine was cut down to make the cavity.</span>`;
+  animate("pocket", 700, p => { for (const k in STATES) pv.mix[k] = from[k] + ((k === s) - from[k]) * ease(p); drawPocket(); });
+}
+let tour = [];
+for (const s in STATES) { const b = document.createElement("button"); b.type = "button"; b.textContent = STATES[s][0]; b.dataset.s = s; b.onclick = () => { tour.forEach(clearTimeout); setState(s); }; $("#stateBar").appendChild(b); }
+{ const c = $("#pocket"); let from = null;
+  c.onpointerdown = e => { from = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (!from) return; pv.yaw += (e.clientX - from[0]) * .01; pv.pitch = clamp(pv.pitch + (e.clientY - from[1]) * .01, -1.6, 1.6); from = [e.clientX, e.clientY]; drawPocket(); };
+  c.onpointerup = c.onpointercancel = () => from = null; }
+
+// ---------- 2. what-if ----------
+function drawWhatif() {
+  const dg = +$("#cost").value / 100, w = Math.exp(-dg / KT), dry = 1 / (1 + w), shift = -KT * Math.log(dry);
+  $("#costV").textContent = sgn(dg, 1);
+  const host = $("#whatif"), W = fit(host), s = svg(host, W, 118, "Dry probability and the resulting shift for the chosen free energy"), x0 = 96, x1 = W - 12, X = v => x0 + clamp(v / 3.2) * (x1 - x0);
+  el(s, "text", { x: 0, y: 25 }, "apo state");
+  el(s, "rect", { x: x0, y: 10, width: x1 - x0, height: 22, rx: 3, style: "fill:var(--wet)" });
+  el(s, "rect", { x: x0, y: 10, width: Math.max(0, dry * (x1 - x0)), height: 22, rx: 3, style: "fill:var(--full)" });
+  el(s, "text", { x: 0, y: 73 }, "shift");
+  el(s, "rect", { x: x0, y: 58, width: X(shift) - x0, height: 22, rx: 3, style: "fill:var(--l2)" });
+  line(s, X(.4), 50, X(.4), 88, "stroke:var(--ink);stroke-dasharray:4 3;stroke-width:1.5");
+  el(s, "text", { x: X(.4) + 5, y: 100, class: "m" }, "noise floor 0.4");
+  [0, 1, 2, 3].forEach(v => el(s, "text", { x: X(v), y: 116, class: "m", "text-anchor": "middle" }, v));
+  $("#whatifRead").innerHTML = `Dry <b>${(dry * 100).toFixed(dry > .995 ? 1 : 0)}%</b> of the time (grey), wet the rest (blue). Every ligand binds <b>${shift.toFixed(1)}</b> kcal/mol more weakly than the dry calculation says.`;
+}
+$("#cost").oninput = drawWhatif;
+
+// ---------- 4. results ----------
+const SC = ["--full", "--l3", "--l2"];
+function drawTraces(id) {
+  const host = $("#" + id), r = R[id]; if (!r) return empty(host, [id]);
+  const starts = Object.keys(r.starts), W = fit(host), rowH = 96, s = svg(host, W, 24 + starts.length * rowH, "Waters in the cavity over time for each starting count");
+  const tmax = Math.max(...starts.flatMap(k => r.starts[k].replicates.map(x => x.trace[0].at(-1))));
+  const nmax = Math.max(1, ...starts.flatMap(k => r.starts[k].replicates.flatMap(x => x.trace[1])));
+  starts.forEach((k, i) => {
+    const y0 = 20 + i * rowH, X = t => 40 + t / tmax * (W - 52), Y = n => y0 + 62 - n / nmax * 56, reps = r.starts[k].replicates;
+    el(s, "text", { x: 40, y: y0 - 6, style: "font-weight:600" }, `started with ${k}: wet ${Math.round(100 * reps.reduce((a, x) => a + x.wet_fraction, 0) / reps.length)}% of the time, ${reps.reduce((a, x) => a + x.entries, 0)} in, ${reps.reduce((a, x) => a + x.exits, 0)} out`);
+    [0, nmax].forEach(n => { line(s, 40, Y(n), W - 12, Y(n), "stroke:var(--rule)"); el(s, "text", { x: 32, y: Y(n) + 4, "text-anchor": "end", class: "m" }, n); });
+    reps.forEach((x, j) => el(s, "polyline", { points: x.trace[0].map((t, q) => `${X(t)},${Y(x.trace[1][q]) - j * 1.6}`).join(" "), style: `fill:none;stroke:var(${SC[j % 3]});stroke-width:1.8` }));
+  });
+  el(s, "text", { x: W - 12, y: 20 + starts.length * rowH, "text-anchor": "end", class: "m" }, `0 to ${tmax.toFixed(0)} ns, one line per replicate`);
+}
+function drawSteps() {
+  const keys = [1, 2, 3, 4].map(n => "water" + n), host = $("#steps"), have = keys.filter(k => R[k]);
+  if (!have.length) return empty(host, keys);
+  const vals = have.map(k => R[k]), hi = Math.max(1, ...vals.map(v => v.dG_kcal + v.sigma_kcal)) * 1.15, lo = Math.min(-1, ...vals.map(v => v.dG_kcal - v.sigma_kcal)) * 1.15;
+  const W = fit(host), H = 220, s = svg(host, W, H, "Free energy of adding each water"), Y = v => 10 + (hi - v) / (hi - lo) * (H - 60), cw = (W - 40) / 4;
+  line(s, 40, Y(0), W, Y(0), "stroke:var(--muted)"); el(s, "text", { x: 34, y: Y(0) + 4, "text-anchor": "end", class: "m" }, "0");
+  keys.forEach((k, i) => {
+    const cx = 40 + cw * (i + .5), v = R[k]; el(s, "text", { x: cx, y: H - 24, "text-anchor": "middle" }, `water ${i + 1}`);
+    if (!v) { el(s, "text", { x: cx, y: H - 8, "text-anchor": "middle", class: "m" }, "not run yet"); return; }
+    el(s, "rect", { x: cx - 20, width: 40, y: Math.min(Y(0), Y(v.dG_kcal)), height: Math.abs(Y(0) - Y(v.dG_kcal)), rx: 2, style: "fill:var(--wet)" });
+    line(s, cx, Y(v.dG_kcal + v.sigma_kcal), cx, Y(v.dG_kcal - v.sigma_kcal), "stroke:var(--ink);stroke-width:1.5");
+    el(s, "text", { x: cx, y: H - 8, "text-anchor": "middle", class: "m" }, `${sgn(v.dG_kcal, 1)} ± ${v.sigma_kcal.toFixed(1)}`);
+  });
+}
+function drawShift() {
+  const host = $("#shift"), r = R.shift, W = fit(host), rows = [
+    { n: "cavity-water shift", v: r && r.shift_kcal, ci: r && r.shift_kT_ci95.map(v => v * KT), c: "--wet" }, { n: "noise floor", v: YS.noise, c: "--full" },
+    { n: "null model RMSE", v: YS.rmse_null, c: "--full" }, { n: "docking RMSE", v: YS.rmse_vina, c: "--full" }, { n: "spread of the 7 ligands", v: YS.range, c: "--full" }];
+  const s = svg(host, W, rows.length * 34 + 8, "The shift compared with the noise floor, method errors and the measured spread"), x0 = 158, max = Math.max(2.4, ...(r ? [rows[0].ci[1] * 1.1] : [])), X = v => x0 + v / max * (W - x0 - 46);
+  rows.forEach((q, i) => {
+    const y = 6 + i * 34; el(s, "text", { x: 0, y: y + 16, style: i ? "" : "font-weight:600" }, q.n);
+    if (q.v == null) { el(s, "rect", { x: x0, y, width: W - x0 - 2, height: 23, rx: 3, style: "fill:none;stroke:var(--muted);stroke-dasharray:4 4" }); el(s, "text", { x: x0 + 10, y: y + 16, class: "m" }, "not run yet"); return; }
+    el(s, "rect", { x: x0, y, width: Math.max(1, X(q.v) - x0), height: 23, rx: 3, style: `fill:var(${q.c})` });
+    if (q.ci) line(s, X(q.ci[0]), y + 11, X(q.ci[1]), y + 11, "stroke:var(--ink);stroke-width:2");
+    el(s, "text", { x: X(q.ci ? q.ci[1] : q.v) + 6, y: y + 16 }, q.v.toFixed(1));
+  });
+  $("#yardNote").textContent = `kcal/mol. The grey bars are existing T4L results for ${YS.n} ligands. A shift larger than the method errors would mean preparation matters more than the choice of method.`;
+}
+
+function drawAll() { drawPocket(); drawWhatif(); drawTraces("apo"); drawTraces("bound"); drawSteps(); drawShift(); }
+setState("bound"); drawAll();
+onSeen($("#pocket"), () => { tour = ["dry", "wet"].map((s, i) => setTimeout(() => setState(s), 2200 * (i + 1))); });
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawAll, 120); });
+new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+</script>

@@ -103,6 +103,19 @@ for c in configs/a_cb7_l3_abfe_s*.yml; do $MM -n mdbench-fe make run CONFIG=$c; 
 for c in configs/a_t4l_l3_abfe_*.yml; do $MM -n mdbench-fe make run CONFIG=$c; done
 ```
 
+### Question 3, T4L cavity water (configured, not yet run)
+
+Each run is under 6 h (~24 h in total). The L3 times are extrapolated from the T4L ABFE smoke
+test, not measured. VRAM about 0.5-0.6 GB.
+
+```bash
+$MM -n mdbench-md make run CONFIG=configs/a_t4l_l2_cavity_apo.yml       # ~3.5 h
+$MM -n mdbench-md make run CONFIG=configs/a_t4l_l2_cavity_benzene.yml   # ~2.3 h
+for n in 1 2 3 4; do $MM -n mdbench-fe make run CONFIG=configs/a_t4l_l3_cavity_water$n.yml; done  # ~4.5 h each
+$MM -n mdbench-md make run CONFIG=configs/a_t4l_l3_cavity_shift.yml     # seconds, after waters 1-4
+$MM -n mdbench-md env PYTHONPATH=src python scripts/q3_page.py          # any time: unfinished runs stay empty
+```
+
 ### Test runs that do not touch `results/`
 
 Put a temporary config at `configs/_tmp_<name>.yml`. It has to sit in `configs/`

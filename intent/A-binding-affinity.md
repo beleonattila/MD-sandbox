@@ -121,4 +121,12 @@ Spearman rho with bootstrap 95 % CI; RMSE in kcal/mol; cost is median wall clock
 - Is the L2→L3 step worth 100× the compute on *ranking* specifically, as opposed to
   absolute accuracy? This is the question a working scientist actually faces.
 - How much does the T4L cavity-water treatment move the result? Potentially larger
-  than the method differences being measured.
+  than the method differences being measured. **Runs configured 2026-12-29, none started.**
+  Every level so far assumes a dry apo cavity. If the bound state is dry, hydration of the
+  apo cavity adds the same `-kT ln p_dry` (never negative) to every ligand: absolute values
+  move, ranking does not (`src/mdbench/engines/cavity_water.py`). The runs measure `p_dry`
+  from the free energy of adding waters 1-4 (`a_t4l_l3_cavity_*`), and test the assumption
+  with MD of the empty and the benzene-bound cavity (`a_t4l_l2_cavity_*`). Criteria fixed
+  before running: the shift matters if its 95 % interval lies above the 0.4 kcal/mol noise
+  floor, does not if below, is unsettled if it straddles it; water staying beside bound
+  benzene would make the shift ligand-dependent. Page: `scripts/q3_page.py`.

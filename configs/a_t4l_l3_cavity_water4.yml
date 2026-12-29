@@ -1,0 +1,7 @@
+# Question 3 (cavity water), L3: water 4 joins 3 already in the empty cavity.
+# Same cost and command as a_t4l_l3_cavity_water1.yml (~4.5 h, mdbench-fe).
+extends: a_t4l_l3_cavity_water1.yml
+cavity:
+  n_waters: 4
+abfe:
+  seed: 4304
