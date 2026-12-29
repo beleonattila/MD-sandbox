@@ -115,3 +115,13 @@ def test_plumed_hook(tiny_water, tmp_path: Path):
     colvar = (tmp_path / "plumed" / "COLVAR").read_text().splitlines()
     assert colvar[0].startswith("#! FIELDS")
     assert len([ln for ln in colvar if not ln.startswith("#")]) >= 5
+
+
+def test_run_md_leaves_the_callers_system_alone(tiny_water, tmp_path: Path):
+    """Replicates share one system; each used to add another barostat to it."""
+    top, system, pos = tiny_water
+    before = system.getNumForces()
+    md = _md(pressure_bar=1.0, n_steps=10, equilibration_steps=0, log_interval_steps=10,
+             traj_interval_steps=0, checkpoint_interval_steps=0)  # fmt: skip
+    run_md(top, system, pos, md, tmp_path / "a")
+    assert system.getNumForces() == before

@@ -212,3 +212,22 @@ def test_observable_rows_drop_nonfinite() -> None:
     assert systems == ["ala2.pop.a", "ala2.pop.b", "ala2.dG.b"]  # unvisited c: no rows
     dg = rows[-1]["prediction"]
     assert dg == pytest.approx(fes.as_kcal(-KT * np.log(0.4 / 0.6)))
+
+
+def test_undefined_bootstrap_error_drops_the_row_not_the_error() -> None:
+    """A basin seen in one of three replicates: no dG error, so no dG row."""
+    from mdbench.branch_c import ala2
+    from mdbench.engines import msm
+
+    def stat(ds: list[np.ndarray]) -> np.ndarray:
+        with np.errstate(divide="ignore"):
+            return np.array([-np.log(np.mean(np.concatenate(ds) == 1))])
+
+    trajs = [np.array([0, 1, 0, 0]), np.zeros(4, int), np.zeros(4, int)]
+    with np.errstate(invalid="ignore"):
+        sd = msm.trajectory_bootstrap_sd(trajs, stat)
+    assert not np.isfinite(sd[0])
+    err = np.maximum([0.0, 0.1], [0.0, sd[0]])
+    pops = np.array([0.9, 0.1])
+    rows = ala2.observable_rows(["a", "b"], 0, pops, pops * 0.1, 2.5, np.array([0.0, 5.0]), err)
+    assert [r["system"] for r in rows] == ["ala2.pop.a", "ala2.pop.b"]

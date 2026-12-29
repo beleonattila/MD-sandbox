@@ -285,7 +285,9 @@ def _save(out: Path, k: int, d: Sequence[float], dist: Sequence[float], ctx: Any
     np.savez(out / ".window.tmp.npz", D_kj=np.asarray(d), com_dist_nm=np.asarray(dist))
     (out / ".window.tmp.npz").replace(out / f"window_{k:02d}.npz")
     tmp.replace(out / "state.xml")
-    (out / "restart.json").write_text(json.dumps({"window": k, "n": len(d), "seconds": seconds}))
+    tmp = out / ".restart.tmp"
+    tmp.write_text(json.dumps({"window": k, "n": len(d), "seconds": seconds}))
+    tmp.replace(out / "restart.json")
 
 
 def _anchor_distance(ctx: Any, ligand: Sequence[int], anchor: Sequence[int]) -> float:

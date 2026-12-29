@@ -47,8 +47,8 @@ def coulomb_field(
 
     ``positions_A`` is (n, 3) in Angstrom, ``charges_e`` is (n,) in elementary charges;
     both must already exclude the probe molecule's own atoms. ``cutoff_A`` drops charges
-    further away than that. ``box_A`` (3,) applies the minimum-image convention of an
-    orthorhombic box; pass ``None`` for a non-periodic structure.
+    further away than that. ``box_A`` moves every charge to its nearest periodic image
+    (:func:`nearest_image`); pass ``None`` for a non-periodic structure.
     """
     pos = np.asarray(positions_A, dtype=float)
     chg = np.asarray(charges_e, dtype=float)
@@ -58,10 +58,7 @@ def coulomb_field(
         raise ValueError(f"charges must be (n,), got {chg.shape} for {pos.shape[0]} atoms")
     d = pos - np.asarray(probe_A, dtype=float)
     if box_A is not None:
-        box = np.asarray(box_A, dtype=float)
-        if box.shape != (3,) or np.any(box <= 0):
-            raise ValueError(f"box must be 3 positive lengths, got {box_A!r}")
-        d -= box * np.round(d / box)
+        d = nearest_image(d, box_A, cutoff_A)
     r = np.linalg.norm(d, axis=1)
     keep = r > 1e-9
     if cutoff_A is not None:
@@ -74,15 +71,8 @@ def coulomb_field(
     return field_v_per_A * MV_CM_PER_V_A
 
 
-def orthorhombic_box_A(box_vectors: Any) -> np.ndarray:
-    """Box lengths of an **orthorhombic** OpenMM box, in Angstrom.
-
-    Raises if the box is triclinic. This matters: the repo solvates into rhombic
-    dodecahedra, whose OpenMM-reduced vectors have non-zero off-diagonals, and applying an
-    orthorhombic minimum image to one maps distant atoms to within a fraction of an
-    Angstrom of the probe. That produced a field of 5300 MV/cm against a measured 144
-    before this check existed.
-    """
+def box_rows_A(box_vectors: Any) -> np.ndarray:
+    """OpenMM box vectors (reduced form) as a (3, 3) array of rows, in Angstrom."""
     from openmm import unit
 
     try:
@@ -93,24 +83,28 @@ def orthorhombic_box_A(box_vectors: Any) -> np.ndarray:
         )
     if box.shape != (3, 3):
         raise ValueError(f"expected 3 box vectors, got shape {box.shape}")
-    if not np.allclose(box, np.diag(np.diag(box)), atol=1e-6):
-        raise ValueError(
-            "box is triclinic (non-zero off-diagonal vectors); the minimum-image "
-            "convention here is orthorhombic only. Switch the minimum image off and use a "
-            "cutoff smaller than the probe's distance to the box boundary."
-        )
-    return np.diag(box).copy()
+    return box
 
 
-def distance_to_boundary_A(positions_A: np.ndarray, probe_A: np.ndarray) -> float:
-    """Smallest distance from ``probe_A`` to the bounding box of ``positions_A``.
+def nearest_image(d: np.ndarray, box_A: np.ndarray, cutoff_A: float | None) -> np.ndarray:
+    """Displacements ``d`` (n, 3) moved to their nearest periodic image.
 
-    A cutoff larger than this reaches past the edge of the simulated coordinates, where
-    there is vacuum rather than solvent, so the sum silently loses screening charge.
+    ``box_A`` is three lengths (orthorhombic) or three reduced-form row vectors (triclinic;
+    treating those as orthorhombic once gave 5300 MV/cm against a measured 144). Subtracting
+    c, b and a multiples in turn is exact for every atom closer than half the smallest
+    diagonal element, so a cutoff beyond that is refused.
     """
-    pos = np.asarray(positions_A, float)
-    probe = np.asarray(probe_A, float)
-    return float(np.min(np.concatenate([probe - pos.min(axis=0), pos.max(axis=0) - probe])))
+    box = np.asarray(box_A, dtype=float)
+    box = np.diag(box) if box.shape == (3,) else box
+    if box.shape != (3, 3) or np.any(np.diag(box) <= 0):
+        raise ValueError(f"box must be 3 positive lengths or 3 row vectors, got {box_A!r}")
+    limit = 0.5 * float(np.diag(box).min())
+    if cutoff_A is None or cutoff_A > limit:
+        raise ValueError(f"a periodic sum needs a cutoff of at most {limit:.1f} A, got {cutoff_A}")
+    d = np.array(d, dtype=float)
+    for k in (2, 1, 0):
+        d -= np.outer(np.round(d[:, k] / box[k, k]), box[k])
+    return d
 
 
 def bond_unit_vector(positions_A: np.ndarray, first: int, second: int) -> np.ndarray:
@@ -181,8 +175,8 @@ __all__ = [
     "MV_CM_PER_V_A",
     "bond_field",
     "bond_unit_vector",
+    "box_rows_A",
     "coulomb_field",
-    "distance_to_boundary_A",
     "field_vs_cutoff",
-    "orthorhombic_box_A",
+    "nearest_image",
 ]

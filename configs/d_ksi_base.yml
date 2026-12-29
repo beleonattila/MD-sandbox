@@ -12,9 +12,9 @@ ksi:
 field:
   # Direct Coulomb sum, truncated. The first cutoff is the nominal one; the spread across
   # the series is the truncation diagnostic and feeds the uncertainty.
-  cutoffs_A: [16.0, 12.0, 14.0, 15.0]   # nominal first; all below the probe-to-edge distance
-  # Orthorhombic boxes only. The prepared boxes are rhombic dodecahedra, so this stays
-  # false: see engines/efield.orthorhombic_box_A for what applying it to one does.
+  cutoffs_A: [16.0, 12.0, 14.0, 15.0]   # nominal first; at most half the smallest box height
+  # No longer read: L1 and L2 always use the nearest triclinic image. Kept so that the
+  # recorded L0 rows still match this config's hash.
   minimum_image: false
 
 analysis:

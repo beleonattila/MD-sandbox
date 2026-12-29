@@ -38,7 +38,7 @@ from typing import Any
 
 import numpy as np
 
-from mdbench import REPO_ROOT
+from mdbench import REPO_ROOT, cost
 from mdbench.engines import fes
 from mdbench.engines import plumed_cv as cv
 from mdbench.registry import PartSpec, register, register_parts
@@ -1035,7 +1035,6 @@ def run_l3_umbrella_2d(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any
     Error = MBAR error, half the start difference and half the first/second-half
     difference, in quadrature.
     """
-    t0 = time.perf_counter()
     basins, names, ref = _basins(cfg)
     kT = _kT(cfg)
     u = cfg["umbrella"]
@@ -1117,11 +1116,8 @@ def run_l3_umbrella_2d(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any
         },
     )
     _umbrella_2d_figure(cfg, pooled, by_start, halves, full, pop_err, names, basins, checks)
-    rows = observable_rows(names, ref, full.pops, pop_err, kT, full.dg_kj, dg_err, gpu=gpu)
-    wall = time.perf_counter() - t0
-    for r in rows:
-        r["wall_clock_s"] = wall
-    return rows
+    # No wall_clock_s: a paused run spans sessions, and only the CLI knows their total.
+    return observable_rows(names, ref, full.pops, pop_err, kT, full.dg_kj, dg_err, gpu=gpu)
 
 
 def _umbrella_2d_figure(
@@ -1178,7 +1174,7 @@ def run_l3_msm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     ``wall_clock_s`` = MSM analysis time + the MD wall clock of the source trajectories
     (the method cannot exist without them).
     """
-    from mdbench.config import load_config
+    from mdbench.config import config_hash, load_config
     from mdbench.config import run_dir as cfg_run_dir
     from mdbench.engines import msm
 
@@ -1200,6 +1196,7 @@ def run_l3_msm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         gpu = res["gpu"]
         c = trajectory_cvs(d)
         angles.append((c["phi"], c["psi"]))
+    cost.borrow(run_dir, "*", md_wall, "c", src_dir, config_hash(src_cfg))
     dt_ps = float(src_cfg["md"]["traj_interval_steps"]) * float(src_cfg["md"]["timestep_fs"]) * 1e-3
     feats = [msm.periodic_features(a) for a in angles]
     dtrajs, centres = msm.discretize(feats, int(m["n_clusters"]), int(m["cluster_seed"]))
@@ -1228,8 +1225,10 @@ def run_l3_msm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
 
         sd = msm.trajectory_bootstrap_sd(dtrajs, stat)
         boot = {"pop_err_bayes": pop_err, "pop_err_trajboot": sd[: len(names)]}
-        pop_err = np.fmax(pop_err, sd[: len(names)])
-        dg_err = np.fmax(dg_err, sd[len(names) :])
+        # maximum, not fmax: if a resample never visits a basin its dG error is undefined, and
+        # observable_rows then drops that row instead of quoting the too small Bayesian error.
+        pop_err = np.maximum(pop_err, sd[: len(names)])
+        dg_err = np.maximum(dg_err, sd[len(names) :])
     n_conn = int(model.n_states)
     _write_json(
         run_dir / "msm_summary.json",

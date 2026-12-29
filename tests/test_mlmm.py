@@ -247,3 +247,27 @@ def test_mace_module_matches_the_mace_calculator():
     assert np.all(forces[:n_before] == 0)
     with pytest.raises(ValueError, match="no parameters"):
         mlmm.mace_module(model, [2], [0], "double")
+
+
+def test_restart_file_survives_a_kill_while_it_is_written(tmp_path, monkeypatch):
+    """restart.json must be replaced whole: a cut-short one blocks every later start."""
+    import openmm
+
+    system = openmm.System()
+    system.addParticle(1.0)
+    ctx = openmm.Context(system, openmm.VerletIntegrator(0.001),
+                         openmm.Platform.getPlatformByName("Reference"))  # fmt: skip
+    ctx.setPositions([[0, 0, 0]])
+    mlmm._save(tmp_path, 0, [1.0], [0.1], ctx, 1.0)
+    write = type(tmp_path).write_text
+
+    def cut(self, text, *a, **k):
+        if "restart" in self.name:
+            write(self, text[:5])
+            raise KeyboardInterrupt
+        return write(self, text, *a, **k)
+
+    monkeypatch.setattr(type(tmp_path), "write_text", cut)
+    with pytest.raises(KeyboardInterrupt):
+        mlmm._save(tmp_path, 0, [1.0, 2.0], [0.1, 0.1], ctx, 2.0)
+    assert json.loads((tmp_path / "restart.json").read_text())["n"] == 1

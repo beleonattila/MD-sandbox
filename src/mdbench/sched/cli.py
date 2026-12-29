@@ -109,7 +109,8 @@ def _env_for(cfg: dict[str, Any]) -> str:
     """Which micromamba env runs a config (docs/RUNBOOK.md): ABFE -> fe, L4 -> ml."""
     if str(cfg.get("level", "")).upper() == "L4":
         return "mdbench-ml"
-    if str(cfg.get("method", "")).startswith("abfe"):
+    method = str(cfg.get("method", ""))
+    if method.startswith("abfe") or method == "cavity_water_abfe":
         return "mdbench-fe"
     return "mdbench-md"
 

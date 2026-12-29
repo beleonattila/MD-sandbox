@@ -1231,7 +1231,7 @@ def build_msm(
 
     bayes = [float(np.std(x, ddof=1)) for x in (pc, tn, tl)]
     boot = trajectory_bootstrap_sd(dtrajs, stat).tolist()
-    err = [max(a, b) for a, b in zip(bayes, boot, strict=True)]
+    errs = np.maximum(bayes, boot).tolist()  # NaN if either is, never the smaller one
     ck = None
     try:
         models = [
@@ -1240,12 +1240,12 @@ def build_msm(
         ]
         cktest = models[0].ck_test(models, n_metastable_sets=int(m.get("ck_sets", 2)))
         ck = float(np.max(np.abs(cktest.predictions - cktest.estimates)))
-    except Exception as err:  # CK needs enough connectivity; record why it failed
-        ck = f"failed: {err}"
+    except Exception as exc:  # CK needs enough connectivity; record why it failed
+        ck = f"failed: {exc}"
     return {
-        "p_closed": (float(np.mean(pc)), err[0]),
-        "theta_nmp": (float(np.mean(tn)), err[1]),
-        "theta_lid": (float(np.mean(tl)), err[2]),
+        "p_closed": (float(np.mean(pc)), errs[0]),
+        "theta_nmp": (float(np.mean(tn)), errs[1]),
+        "theta_lid": (float(np.mean(tl)), errs[2]),
         "implied_timescales_frames": its,
         "ck_max_abs_deviation": ck,
         "error_bayesian": bayes,

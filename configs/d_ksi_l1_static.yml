@@ -4,7 +4,7 @@
 # uncertainty covers cutoff truncation only, which is NOT the dominant error here.
 extends: d_ksi_base.yml
 level: L1
-method: static_crystal_field
+method: static_crystal_field_pbc     # every charge at its nearest periodic image
 
 md:
   platform: CPU                      # not used: this runner does no MD

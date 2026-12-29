@@ -28,6 +28,18 @@ from mdbench.cost import at_full_speed
 from mdbench.registry import get_scorer
 from mdbench.schema import read_results
 
+# (branch, method) -> why its rows are kept in results/ but neither scored nor plotted.
+SUPERSEDED = {
+    ("d", "static_crystal_field"): "missed charges in neighbouring cells; see "
+    "static_crystal_field_pbc",
+}
+
+
+def drop_superseded(df: pd.DataFrame, branch: str) -> pd.DataFrame:
+    """``df`` without the rows of superseded methods. Branch C lists its own in its table."""
+    old = [m for b, m in SUPERSEDED if b == branch]
+    return df[~df["method"].isin(old)]
+
 
 def pairwise_accuracy(pred: np.ndarray, ref: np.ndarray) -> float:
     """Fraction of pairs (with distinct reference) ordered the same way as the reference."""
@@ -136,6 +148,7 @@ def score_branch(
 ) -> tuple[pd.DataFrame, Path]:
     """Score ``results/<branch>.parquet`` and write ``reports/<branch>_scores.csv``."""
     df = at_full_speed(read_results(branch, results_dir).to_pandas(), branch, results_dir)
+    df = drop_superseded(df, branch)
     scorer = get_scorer(branch) or score_frame
     scores = scorer(df, n_boot=n_boot, seed=seed)
     out_dir = reports_dir or (REPO_ROOT / "reports")
@@ -145,4 +158,11 @@ def score_branch(
     return scores, path
 
 
-__all__ = ["paired_vs_null", "pairwise_accuracy", "score_branch", "score_frame"]
+__all__ = [
+    "SUPERSEDED",
+    "drop_superseded",
+    "paired_vs_null",
+    "pairwise_accuracy",
+    "score_branch",
+    "score_frame",
+]

@@ -34,12 +34,65 @@ def test_every_run_config_loads_and_declares_branch_d():
         get_runner("d", "ksi", cfg["level"], cfg["method"])
 
 
-def test_prepared_boxes_are_triclinic_so_minimum_image_must_stay_off():
-    """The guard that the 5300 MV/cm bug needed: configs must not ask for an
-    orthorhombic minimum image, because the prepared boxes are rhombic dodecahedra."""
-    for path in RUN_CONFIGS:
-        cfg = load_config(path)
-        assert cfg["field"]["minimum_image"] is False, f"{path.name} enables the minimum image"
+@pytest.mark.parametrize("vid", ["WT", "Y16F"])
+def test_l1_field_equals_a_brute_force_sum_over_neighbouring_cells(vid, tmp_path: Path):
+    """The prepared boxes are rhombic dodecahedra; the raw coordinates miss 54 charges."""
+    from openmm import unit
+
+    from mdbench.engines import efield
+
+    cfg = load_config(CONFIGS / "d_ksi_l1_static.yml")
+    cfg["ksi"]["variants"] = [vid]
+    got = get_runner("d", "ksi", "L1", cfg["method"])(cfg, tmp_path)[0]["prediction"]
+
+    d = REPO_ROOT / "systems" / "ksi" / "prepared" / vid
+    pdb = ksi.read_pdb(d / ksi.FILES["complex_pdb"])
+    x = np.asarray(pdb.positions.value_in_unit(unit.angstrom))
+    q = ksi.system_charges(d / ksi.FILES["complex_system"])
+    guest, c, o = ksi.probe_indices(ksi._prep_record(cfg), d.parent, vid)
+    box = efield.box_rows_A(pdb.topology.getPeriodicBoxVectors())
+    assert not np.allclose(box, np.diag(np.diag(box)))
+    n = np.array([[i, j, k] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)])
+    others = np.setdiff1d(np.arange(len(x)), guest)
+    images = (x[others][None] + (n @ box)[:, None]).reshape(-1, 3)
+    mid = 0.5 * (x[c] + x[o])
+    f = efield.coulomb_field(images, np.tile(q[others], len(n)), mid, cfg["field"]["cutoffs_A"][0])
+    want = abs(f @ (x[o] - x[c]) / np.linalg.norm(x[o] - x[c]))
+    assert got == pytest.approx(want, rel=1e-6)
+
+
+def test_l2_field_does_not_depend_on_which_cell_a_molecule_is_stored_in(tmp_path: Path):
+    """The trajectory writer wraps molecules one by one; the field must not notice."""
+    import MDAnalysis as mda
+
+    box = [40.0, 40.0, 40.0, 60.0, 60.0, 90.0]
+    x = np.array([[1.0, 1.0, 1.0], [2.2, 1.0, 1.0], [5.0, 2.0, 1.5], [-3.0, 0.0, 2.0]])
+    u = mda.Universe.empty(4, n_residues=3, atom_resindex=[0, 0, 1, 2], trajectory=True)
+    u.add_TopologyAttr("name", ["C", "O", "NA", "CL"])
+    u.add_TopologyAttr("resname", ["LIG", "NA", "CL"])
+    q = np.array([0.5, -0.5, 1.0, -1.0])
+    got = []
+    for name, shift in (("whole", 0), ("wrapped", 1)):
+        d = tmp_path / name
+        d.mkdir()
+        u.dimensions = box
+        rows = u.trajectory.ts.triclinic_dimensions
+        u.atoms.positions = x + shift * np.array([[0, 0, 0], [0, 0, 0], rows[2], -rows[0]])
+        u.atoms.write(d / "topology.pdb")
+        u.atoms.write(d / "traj.xtc")
+        got.append(ksi.frame_fields(d, q, [0, 1], 0, 1, [12.0])["values"][0])
+    assert abs(got[0]) > 1.0
+    assert got[1] == pytest.approx(got[0], rel=1e-2)
+
+
+def test_superseded_l1_rows_are_not_scored():
+    import pandas as pd
+
+    from mdbench.score import drop_superseded
+
+    df = pd.DataFrame({"method": ["static_crystal_field", "static_crystal_field_pbc"]})
+    assert drop_superseded(df, "d")["method"].tolist() == ["static_crystal_field_pbc"]
+    assert len(drop_superseded(df, "a")) == 2
 
 
 def test_reference_entries_are_either_verified_or_valueless(gt):

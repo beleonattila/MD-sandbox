@@ -23,13 +23,14 @@ from typing import Any
 
 from mdbench import budget, get_code_version, parts, progress
 from mdbench.config import config_hash, load_config, run_dir, write_resolved
-from mdbench.cost import record_sessions
+from mdbench.cost import read_borrowed, record_sessions, run_history
 from mdbench.observables import lookup
 from mdbench.registry import get_runner, is_pausable, registered
-from mdbench.schema import SchemaError, append_rows
+from mdbench.schema import DuplicateRowsError, append_rows
 
 STATUS_NAME = "status.json"
 EXIT_PAUSED = 75  # EX_TEMPFAIL: stopped at a restart point, run the same config again
+EXIT_BUSY = 76  # another process is running this config; nothing was done
 
 
 def complete_row(
@@ -189,7 +190,7 @@ def _run_locked(
     try:
         full = [complete_row(r, cfg, elapsed) for r in rows]
         path = append_rows(cfg["branch"], full)
-    except SchemaError:
+    except DuplicateRowsError:
         # The rows of this exact config are already recorded: the run is done, not failed.
         _write_status(rd, "done", sessions, prior_s, "rows already recorded; nothing appended")
         raise
@@ -197,10 +198,9 @@ def _run_locked(
         _write_status(rd, "failed", sessions, elapsed, repr(err), elapsed - prior_s)
         raise
     _write_status(rd, "done", sessions, elapsed, session_s=elapsed - prior_s)
-    history = list(read_status(rd).get("history") or [])
-    for part in parts.summary(rd).values():  # a split run spent its time in its parts
-        history += part["history"]
-    record_sessions(cfg["branch"], config_hash(cfg), get_code_version(), history)
+    record_sessions(
+        cfg["branch"], config_hash(cfg), get_code_version(), run_history(rd), read_borrowed(rd)
+    )
     print(f"[run] {len(full)} row(s) -> {path}  (run dir {rd})")
     return full
 
@@ -337,7 +337,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                 done = cmd_run_part(a.config, a.part, a.minutes, a.grace_minutes)
                 return 0 if done else EXIT_PAUSED
             rows = cmd_run(a.config, a.minutes, a.grace_minutes, a.combine)
-        except (parts.PartsError, parts.RunBusy) as err:
+        except parts.RunBusy as err:
+            print(f"refused: {err}", file=sys.stderr)
+            return EXIT_BUSY
+        except parts.PartsError as err:
             print(f"refused: {err}", file=sys.stderr)
             return 2
         return EXIT_PAUSED if rows is None else 0

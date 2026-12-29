@@ -87,3 +87,23 @@ def test_score_and_list(tmp_path: Path, isolated_results: Path, capsys):
     assert across.mue == pytest.approx(0.5)
     cli.main(["list", "zz"])
     assert "zz toy L0 constant" in capsys.readouterr().out
+
+
+@register(branch="z", system="toy_unnamed", level="L0", method="constant")
+def _unnamed(cfg: dict, run_dir: Path) -> list[dict]:
+    return [{"prediction": 1.0, "uncertainty": 0.1, "reference": 2.0}]  # no reference_source
+
+
+def test_refused_rows_mark_the_run_failed_not_done(tmp_path: Path, isolated_results: Path):
+    """Only rows that are already recorded mean "done"; others were never written."""
+    cfg = _write_cfg(tmp_path, branch="z", system="toy_unnamed")
+    with pytest.raises(SchemaError):
+        cli.main(["run", str(cfg)])
+    rd = next((tmp_path / "runs" / "z" / "toy_unnamed").iterdir())
+    assert cli.read_status(rd)["state"] == "failed"
+    good = _write_cfg(tmp_path)
+    cli.main(["run", str(good)])
+    with pytest.raises(SchemaError):
+        cli.main(["run", str(good)])
+    rd = next((tmp_path / "runs" / "zz" / "toy").iterdir())
+    assert cli.read_status(rd)["state"] == "done"

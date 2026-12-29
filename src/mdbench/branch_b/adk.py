@@ -51,6 +51,7 @@ from typing import Any
 import numpy as np
 import yaml
 
+from mdbench import cost
 from mdbench.branch_c.adk import (
     KB_KJ_MOL_K,
     _rel,
@@ -645,6 +646,8 @@ def adk_pooled_md(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         rm = np.min([min_rmsd_to(xyz, ep.xyz[c]) for c in ep.states["closed"]], axis=0)
         mdr = json.loads((d / "md_result.json").read_text())
         md_wall += float(mdr["wall_clock_s"])
+        # The run directory name ends in the start of that run's config hash.
+        cost.borrow(run_dir, "*", float(mdr["wall_clock_s"]), "c", d, d.name.split("-")[-1])
         gpus.add(str(mdr.get("gpu", "none")))
         keep = t >= float(an.get("discard_ps", 0.0))
         frames.append(xyz[keep])

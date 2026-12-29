@@ -27,6 +27,7 @@ names in the script (COLVAR, HILLS, ...) land next to the trajectory.
 from __future__ import annotations
 
 import contextlib
+import copy
 import gc
 import json
 import logging
@@ -267,9 +268,11 @@ def run_md(
     ``wall_clock_s`` is cumulative over every invocation on this run directory (context
     creation through the end of production, summed over pauses and extensions);
     ``session_wall_clock_s`` is this invocation alone. ``ns_per_day`` is from this
-    invocation's production steps only.
+    invocation's production steps only. ``system`` is copied: a caller that runs several
+    replicates from one system would otherwise add a barostat to it every time.
     """
     t0 = time.perf_counter()
+    system = copy.deepcopy(system)
     rd = Path(run_dir).resolve()
     rd.mkdir(parents=True, exist_ok=True)
     chk = rd / "checkpoint.chk"

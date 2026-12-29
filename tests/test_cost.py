@@ -75,3 +75,31 @@ def test_branch_c_marks_rows_that_failed_their_convergence_checks():
     assert "100 ps per window" in out.loc["umbrella_mbar_phi_psi", "not_converged"]
     assert not out.loc["wtmetad_reweight", "not_converged"]  # a method whose runs passed
     assert not set(NOT_CONVERGED) & set(SUPERSEDED)  # a row is one or the other
+
+
+def test_borrowed_time_is_scaled_by_the_run_that_spent_it(isolated_results: Path, tmp_path: Path):
+    """A row of 100 s own time on top of 900 s from another run, four throttling cases."""
+    import json
+
+    isolated_results.mkdir(parents=True, exist_ok=True)
+    df = pd.DataFrame({"system": ["x"], "config_hash": ["h"], "code_version": ["v"],
+                       "wall_clock_s": [1000.0]})  # fmt: skip
+    for own, src, want in ((50, 100, 955.0), (100, 50, 595.0), (50, 50, 550.0), (100, 100, 1000.0)):
+        rd, sd = tmp_path / f"run{own}-{src}", tmp_path / f"src{own}-{src}"
+        rd.mkdir()
+        sd.mkdir()
+        (sd / "status.json").write_text(json.dumps({"history": [_s(900, src)]}))
+        for _ in range(2):  # a resumed run declares it again; it must not count twice
+            cost.borrow(rd, "x", 900.0, "c", sd, "srchash")
+        cost._path("c").unlink(missing_ok=True)
+        cost.record_sessions("c", "h", "v", [_s(100, own)], cost.read_borrowed(rd))
+        assert cost.at_full_speed(df, "c")["wall_clock_s"].tolist() == pytest.approx([want])
+
+
+def test_paused_umbrella_leaves_its_cost_to_the_cli():
+    """The runner sees one session only; a wall_clock_s of its own would drop the others."""
+    import inspect
+
+    from mdbench.branch_c import ala2
+
+    assert "perf_counter" not in inspect.getsource(ala2.run_l3_umbrella_2d)

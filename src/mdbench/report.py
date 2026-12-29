@@ -15,6 +15,7 @@ import pandas as pd
 from mdbench import REPO_ROOT
 from mdbench.cost import at_full_speed
 from mdbench.schema import read_results, results_dir
+from mdbench.score import drop_superseded
 
 
 def ladder_frame(df: pd.DataFrame) -> pd.DataFrame:
@@ -45,7 +46,7 @@ def plot_branch(branch: str, out_dir: Path, directory: Path | None = None) -> Pa
     import matplotlib.pyplot as plt
 
     df = at_full_speed(read_results(branch, directory).to_pandas(), branch, directory)
-    pts = ladder_frame(df)
+    pts = ladder_frame(drop_superseded(df, branch))
     if pts.empty:
         print(f"[report] branch {branch}: {len(df)} rows, none with a reference; no plot")
         return None

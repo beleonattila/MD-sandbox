@@ -8,10 +8,13 @@ values: see :mod:`mdbench.engines.efield` for why.
 - L0 ``null_bulk_water_field``: the field bulk water exerts on a C=O, for every variant.
   The null hypothesis is that the active site is no better organised than water. Costs no
   simulation and uses a published number, so it fits nothing.
-- L1 ``static_crystal_field``: the force field's fixed point charges on the crystal
+- L1 ``static_crystal_field_pbc``: the force field's fixed point charges on the crystal
   geometry, one structure, no sampling. Uncertainty from the cutoff spread.
 - L2 ``md_mean_field``: the same sum averaged over short explicit-solvent MD, several
   replicates. Uncertainty from the replicate spread and the within-run block error.
+
+The first L1 rows (``static_crystal_field``) summed raw coordinates and missed the charges
+stored in neighbouring cells; they stay in ``results/`` and are not scored.
 
 The source reports that neither a static structure nor classical MD reproduces its fields,
 so these levels are expected to fail; reproducing that failure is the point.
@@ -184,7 +187,7 @@ def _cutoff_spread(series: Mapping[str, Sequence[float]]) -> float:
 # ----------------------------------------------------------------------- L1 static
 
 
-@register(branch="d", system="ksi", level="L1", method="static_crystal_field")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc")
 def ksi_l1_static(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """Field from fixed point charges on the prepared crystal geometry; no sampling.
 
@@ -209,24 +212,13 @@ def ksi_l1_static(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         charges = system_charges(d / FILES["complex_system"])
         if len(charges) != len(pos):
             raise ValueError(f"{vid}: {len(charges)} charges for {len(pos)} atoms")
-        box_A = (
-            efield.orthorhombic_box_A(pdb.topology.getPeriodicBoxVectors())
-            if cfg["field"]["minimum_image"]
-            else None
-        )
+        box_A = efield.box_rows_A(pdb.topology.getPeriodicBoxVectors())
         guest, c_idx, o_idx = probe_indices(prep, prepared, vid)
         res = field_on_frame(pos, charges, guest, c_idx, o_idx, cutoffs, box_A)
         unc = _cutoff_spread(res["cutoff_series"])
-        edge = efield.distance_to_boundary_A(pos, 0.5 * (pos[c_idx] + pos[o_idx]))
-        if box_A is None and max(cutoffs) > edge:
-            raise ValueError(
-                f"{vid}: cutoffs reach {max(cutoffs)} A but the probe is only {edge:.1f} A "
-                "from the edge of the coordinates. Shorten field.cutoffs_A."
-            )
         rows.append(row(gt, vid, abs(res["projection_MV_cm"]), unc))
         diag[vid] = {**res, "wall_clock_s": round(time.perf_counter() - t0, 2),
-                     "probe_to_boundary_A": round(edge, 1),
-                     "box_A": None if box_A is None else box_A.tolist()}  # fmt: skip
+                     "box_A": box_A.tolist()}  # fmt: skip
     _json({"cutoffs_A": cutoffs, "variants": diag, "rows": rows}, run_dir / "l1_static_field.json")
     return rows
 
@@ -241,9 +233,11 @@ def frame_fields(
     c_idx: int,
     o_idx: int,
     cutoffs_A: Sequence[float],
-    minimum_image: bool,
 ) -> dict[str, Any]:
     """Projected field on every stored frame of one MD run.
+
+    The trajectory writer moves each molecule into the primary cell on its own, so ligand
+    and protein can be stored in different images; every charge is taken at its nearest one.
 
     The trajectory must hold **every** atom (``md.xtc_selection: all``): water and ions
     carry much of the field, and a solute-only trajectory would silently leave them out.
@@ -258,15 +252,9 @@ def frame_fields(
         )
     vals, series = [], []
     for ts in u.trajectory:
-        box_A = None
-        if minimum_image and ts.dimensions is not None:
-            a, b, c, al, be, ga = (float(x) for x in ts.dimensions)
-            if not all(abs(x - 90.0) < 1e-3 for x in (al, be, ga)):
-                raise ValueError(
-                    f"{run}: minimum_image needs an orthorhombic box, got angles "
-                    f"{al:.1f}/{be:.1f}/{ga:.1f}. Set field.minimum_image: false."
-                )
-            box_A = np.array([a, b, c])
+        if ts.dimensions is None:
+            raise ValueError(f"{run}: frame without a periodic box")
+        box_A = np.asarray(ts.triclinic_dimensions, float)
         res = field_on_frame(
             np.asarray(ts.positions, float), charges, guest, c_idx, o_idx, cutoffs_A, box_A
         )
@@ -292,7 +280,6 @@ def ksi_l2_md(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     prep = _prep_record(cfg)
     prepared = repo_path(cfg["ksi"]["prepared_dir"])
     cutoffs = list(cfg["field"]["cutoffs_A"])
-    minimum_image = bool(cfg["field"]["minimum_image"])
     n_rep = int(cfg["analysis"]["n_replicates"])
     n_blocks = int(cfg["analysis"]["n_blocks"])
     if str(cfg["md"].get("xtc_selection")) != "all":
@@ -319,7 +306,7 @@ def ksi_l2_md(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
                 rep_dir,
                 box_vectors=box,
             )
-            fields = frame_fields(rep_dir, charges, guest, c_idx, o_idx, cutoffs, minimum_image)
+            fields = frame_fields(rep_dir, charges, guest, c_idx, o_idx, cutoffs)
             vals = fields["values"]
             per_rep.append({
                 "replicate": rep,

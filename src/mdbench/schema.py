@@ -64,6 +64,10 @@ class SchemaError(ValueError):
     """A row does not match the results schema."""
 
 
+class DuplicateRowsError(SchemaError):
+    """The rows of this exact calculation are already recorded."""
+
+
 def results_dir() -> Path:
     """Directory holding ``<branch>.parquet``; ``$MDBENCH_RESULTS_DIR`` overrides."""
     env = os.environ.get("MDBENCH_RESULTS_DIR")
@@ -199,7 +203,7 @@ def _append_locked(branch: str, new: pa.Table, path: Path, directory: Path | Non
             k for k in zip(*(new.column(c).to_pylist() for c in _ROW_KEY), strict=True) if k in seen
         ]
         if dupes:
-            raise SchemaError(
+            raise DuplicateRowsError(
                 f"{len(dupes)} row(s) already in {path.name} for the same calculation "
                 f"({', '.join(_ROW_KEY)}), e.g. {dupes[0]}. Re-running a finished config "
                 "does not create a new result; change the config or code to make a new one."
@@ -215,6 +219,7 @@ __all__ = [
     "COLUMNS",
     "NULLABLE",
     "SCHEMA",
+    "DuplicateRowsError",
     "SchemaError",
     "append_rows",
     "read_results",

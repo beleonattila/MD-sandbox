@@ -36,7 +36,7 @@ from typing import Any
 import numpy as np
 import yaml
 
-from mdbench import budget, progress
+from mdbench import budget, cost, progress
 from mdbench.branch_a.common import (
     KB_KCAL_MOL_K,
     KCAL_PER_KJ,
@@ -357,7 +357,7 @@ def l2_mmgbsa_ie(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     The wall clock adds the MM/GBSA replicate's cost, since this level cannot run without it.
     """
     from mdbench.branch_a.cb7_prep import read_system
-    from mdbench.config import load_config
+    from mdbench.config import config_hash, load_config
     from mdbench.config import run_dir as config_run_dir
     from mdbench.engines.mmgbsa import GBScorer, interaction_entropy
 
@@ -381,6 +381,7 @@ def l2_mmgbsa_ie(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
                 raise FileNotFoundError(f"{rd}: run {cfg['ie']['source_config']} first")
             t0 = time.perf_counter()
             l2 = json.loads((rd / "replicate.json").read_text())
+            spent = l2["md_wall_clock_s"] + l2["analysis_wall_clock_s"]
             gb = np.load(rd / "mmgbsa.npz")
             t, frames = read_solute_frames(rd, nh, ng)
             keep = t >= float(src_cfg["mmgbsa"]["discard_ps"])
@@ -395,8 +396,8 @@ def l2_mmgbsa_ie(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
                 "mmgbsa_kcal": l2["mean_kcal"], "mmgbsa_sem_kcal": l2["sem_kcal"],
                 "e_int_mean_kcal": float(e_int.mean()), "minus_tds": ent,
                 "dG_kcal": l2["mean_kcal"] + ent[est], "gpu": l2["gpu"],
-                "wall_clock_s": l2["md_wall_clock_s"] + l2["analysis_wall_clock_s"]
-                + time.perf_counter() - t0,
+                "source_wall_clock_s": spent,
+                "wall_clock_s": spent + time.perf_counter() - t0,
             })  # fmt: skip
         dg = np.array([r["dG_kcal"] for r in reps])
         sems = np.array([r["mmgbsa_sem_kcal"] for r in reps])
@@ -404,6 +405,8 @@ def l2_mmgbsa_ie(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         within = float(math.sqrt(np.nanmean(sems**2) / len(sems)))
         detail[gid] = {"estimator": est, "replicates": reps, "spread_sem": spread}
         wall = sum(r["wall_clock_s"] for r in reps)
+        cost.borrow(run_dir, gid, sum(r["source_wall_clock_s"] for r in reps), "a", src,
+                    config_hash(src_cfg))  # fmt: skip
         rows.append(_row(gt, gid, dg.mean(), max(spread, within), wall, reps[0]["gpu"]))
         tds = float(np.mean([r["minus_tds"][est] for r in reps]))
         log.info("%s: %.2f +- %.2f kcal/mol (-TdS %s %.2f)", gid, dg.mean(), max(spread, within),
@@ -528,6 +531,8 @@ def l4_mlmm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """
     from mdbench.branch_a.cb7_prep import read_system
     from mdbench.branch_c.adk import read_pdb
+    from mdbench.config import config_hash, load_config
+    from mdbench.config import run_dir as config_run_dir
     from mdbench.engines import mlmm
 
     p = cfg["mlmm"]
@@ -574,6 +579,9 @@ def l4_mlmm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         log.info("%s: ML/MM correction %.2f +- %.2f kcal/mol", gid, res["ddG_kcal"],
                  res["sigma_kcal"])  # fmt: skip
         if not only:
+            l3_cfg = load_config(repo_path(p["l3_config"]))
+            cost.borrow(run_dir, gid, l3[gid]["wall_clock_s"], "a", config_run_dir(l3_cfg),
+                        config_hash(l3_cfg))  # fmt: skip
             rows.append(_row(gt, gid, l3[gid]["dG_kcal"] + res["ddG_kcal"],
                              math.hypot(l3[gid]["sigma_kcal"], res["sigma_kcal"]),
                              l3[gid]["wall_clock_s"] + res["wall_clock_s"],

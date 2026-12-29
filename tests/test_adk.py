@@ -147,6 +147,36 @@ def test_msm_two_state_population():
     assert isinstance(out["ck_max_abs_deviation"], float)
 
 
+def test_msm_survives_a_failing_ck_test(monkeypatch):
+    pytest.importorskip("deeptime")
+    rng = np.random.default_rng(1)
+    t = np.array([[0.98, 0.02], [0.06, 0.94]])  # stationary p_closed = 0.25
+    feats, angs = [], []
+    for _ in range(4):
+        s = [0]
+        for _ in range(4999):
+            s.append(rng.choice(2, p=t[s[-1]]))
+        s = np.array(s)
+        nmp = np.where(s == 1, 44.0, 72.0) + rng.normal(0, 2.0, len(s))
+        lid = np.where(s == 1, 106.0, 146.0) + rng.normal(0, 2.0, len(s))
+        a = np.stack([nmp, lid], axis=1)
+        angs.append(a)
+        feats.append(np.radians(a))
+    m = {
+        "tica_dim": None, "n_clusters": 10, "seed": 1, "its_lags_frames": [1, 2, 5],
+        "n_its": 1, "msm_lag_frames": 2, "n_bayes_samples": 20, "ck_steps": 3, "ck_sets": 2,
+    }  # fmt: skip
+    from deeptime.markov.msm import MarkovStateModel
+
+    def fail(*a, **k):
+        raise ValueError("not connected")
+
+    monkeypatch.setattr(MarkovStateModel, "ck_test", fail)
+    out = adk.build_msm(feats, angs, m, {"theta_nmp_max": 58.3, "theta_lid_max": 125.9})
+    assert out["ck_max_abs_deviation"] == "failed: not connected"
+    assert out["p_closed"][1] > 0
+
+
 # ----------------------------------------------------------------- PLUMED inputs parse
 
 

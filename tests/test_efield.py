@@ -50,7 +50,9 @@ def test_minimum_image_uses_the_nearer_copy():
     """In a 10 A box a charge at x = 9 acts from -1 A, not +9 A."""
     pos = np.array([[9.0, 0.0, 0.0]])
     box = np.array([10.0, 10.0, 10.0])
-    periodic = efield.coulomb_field(pos, np.array([1.0]), np.zeros(3), box_A=box)
+    periodic = efield.coulomb_field(pos, np.array([1.0]), np.zeros(3), 5.0, box_A=box)
+    with pytest.raises(ValueError, match="cutoff"):  # beyond half the box: images are ambiguous
+        efield.coulomb_field(pos, np.array([1.0]), np.zeros(3), 5.1, box_A=box)
     image = efield.coulomb_field(np.array([[-1.0, 0.0, 0.0]]), np.array([1.0]), np.zeros(3))
     assert periodic == pytest.approx(image, rel=1e-12)
 

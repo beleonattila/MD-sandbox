@@ -52,6 +52,7 @@ from mdbench.sched.resources import (
 
 MAX_INTERRUPTS = 3
 EXIT_PAUSED = 75
+EXIT_BUSY = 76
 
 
 @dataclass
@@ -295,7 +296,13 @@ class Daemon:
         interrupts = 0 if progressed else int(j["interrupts"])
         logf = self.logs / f"job-{j['id']}.log"
 
-        if is_done(j) or state == "done":
+        if rc == EXIT_BUSY and not is_done(j):  # status.json belongs to the other process
+            if j["control"] == "cancel":
+                outcome, new, reason = "cancelled", "cancelled", "cancelled by you"
+            else:
+                outcome, new = "refused", "paused"
+                reason = "already running outside this job; resume it when that run has ended"
+        elif is_done(j) or state == "done":
             outcome, new, reason = "done", "done", ""
         elif j["control"] == "cancel":
             outcome, new, reason = "cancelled", "cancelled", "cancelled by you"

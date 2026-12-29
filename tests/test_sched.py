@@ -454,3 +454,38 @@ def test_e2e_split_run_side_by_side(sched):
     st = json.loads((Path(sched.job(4)["rundir"]) / "status.json").read_text())
     assert st["parts"]["p1"]["history"][0]["alloc"]["n_threads"] == 1  # each part's resources
     assert d.wait(60) == 0
+
+
+@pytest.mark.parametrize(
+    ("config", "env"),
+    [
+        ("a_t4l_l3_cavity_water1.yml", "mdbench-fe"),
+        ("a_t4l_l3_cavity_shift.yml", "mdbench-md"),
+        ("a_cb7_l3_abfe_s1_g1.yml", "mdbench-fe"),
+        ("a_t4l_l4_mlmm_benzene.yml", "mdbench-ml"),
+        ("d_ksi_l2_md.yml", "mdbench-md"),
+    ],
+)
+def test_env_for_each_kind_of_run(config, env):
+    from mdbench.config import load_config
+    from mdbench.sched.cli import _env_for
+
+    assert _env_for(load_config(REPO_ROOT / "configs" / config)) == env
+
+
+@pytest.mark.slow
+def test_e2e_job_already_running_by_hand_is_refused_once(sched):
+    """The other process owns status.json, so its "running" must not read as a crash."""
+    from mdbench import parts
+    from mdbench.config import load_config, run_dir
+
+    cfg = sched.config("busy", 77, n_steps=4)
+    sched.cli("submit", cfg, "--cpus", "1t", "--gpu", "0", "--mem", "1G")
+    rd = run_dir(load_config(cfg))
+    with parts.run_lock(rd):
+        (rd / "status.json").write_text(json.dumps({"state": "running"}))
+        sched.daemon()
+        j = sched.wait(1, ("paused", "failed"))
+    assert j["state"] == "paused" and "already running" in j["reason"]
+    sched.cli("resume", "1")
+    sched.wait(1, ("done",))
