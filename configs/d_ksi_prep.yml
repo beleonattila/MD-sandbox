@@ -30,3 +30,4 @@ prep:
   packmol_tolerance_nm: 0.2
   target_density_g_ml: 0.9
   restraint_ca_cutoff_nm: 0.8             # unused here (no alchemy); kept for build_guest
+  hydrogen_seed: 20261229                 # see prepare_protein: unseeded placement is random

@@ -58,46 +58,57 @@ Sage 2.3.0 + ff14SB, TIP3P, 0.05 M NaCl — the same builder branch A uses. Magn
 compared, not signed values: which direction a paper projects onto is rarely stated, and
 the signed value is kept as a diagnostic.
 
-| Variant | L0 null (bulk water) | L1 static crystal field | Measured |
+| Variant | L0 null (bulk water) | L1 static field | Measured |
 |---|---|---|---|
-| WT | 40 ± 10 | 70.6 ± 9.4 | 144 ± 6 |
-| Y16F | 40 ± 10 | 46.2 ± 9.6 | 60 ± 3 |
-| Tyr16 H-bond contribution | 0 | 24.4 | 84 ± 7 |
-| cost | seconds, no structure | seconds per variant | — |
+| WT | 40 ± 10 | 10.3 ± 10.7 | 144 ± 6 |
+| Y16F | 40 ± 10 | 50.2 ± 12.4 | 60 ± 3 |
+| cost | seconds, no structure | ~3 min per variant | — |
 
-- **Fixed point charges underestimate the field by about half** on the wild type
-  (70.6 against 144), and underestimate the Tyr16 hydrogen-bond contribution by a factor
-  of about 3.5 (24.4 against 84). This reproduces a negative result the source reports itself
-  (its text S4 and fig. S8: fields from classical MD of this complex do not agree with
-  its measurements), so L1 and L2 here are a reproduction, not an open question.
-- **The null is beaten, but only just, and only on the wild type.** L1 moves 31 MV/cm
-  towards the measurement on WT and 6 MV/cm on Y16F, leaving a gap of 73 and 14.
-- **Uncertainties are truncation-only.** The L1 error bar is half the spread of the
-  Coulomb sum across cutoffs of 12-16 A. It does not cover the much larger errors: one
-  configuration with unequilibrated packmol water, fixed charges with no polarisation,
-  and the missing dimer partner (below). Do not read it as an accuracy estimate.
-- **Two limitations are recorded, not excused.** Only the ligand-bearing subunit is
-  prepared, although the biological unit is a dimer and the source attributes about half
-  the field to the protein beyond the two active-site hydrogen bonds; and the mutant is
-  built by rebuilding a side chain on the wild-type backbone, not from its own structure.
-  Both are in `systems/ksi/prep.yml` under `decisions`.
-- **Two periodic-box errors, both fixed.** The prepared boxes are rhombic dodecahedra. Treating
-  one as orthorhombic gave 5331 MV/cm. Switching periodicity off instead looked fine but missed
-  54 charges stored in neighbouring cells, and gave 66.9 (WT) and 47.0 (Y16F). Every charge is
-  now taken at its nearest triclinic image, checked against a brute-force sum over neighbouring
-  cells. The old rows (`static_crystal_field`) stay in `results/` and are not scored; the
-  current ones are `static_crystal_field_pbc`.
-- **The sum has not converged with cutoff.** WT gives 58.6, 77.3, 60.0 and 70.6 MV/cm at 12, 14,
-  15 and 16 A, because a sharp cutoff splits charged groups. The error bar covers that spread.
-- **Only two variants have verified references.** The published correlation spans Y16S,
-  D103N, D103L, Y57F and D40N, whose frequencies and barriers are in the source's table S2
-  — supplementary material that was not retrieved. Until it is, the field-versus-barrier
-  line (`dG = 1.05|F| + 18.8`, R^2 = 0.98) cannot be scored, only quoted. D40N is excluded
-  from that line in the source itself: it kills the rate ~10^6-fold while shifting the
-  frequency by 6 cm^-1, because Asp40 is the general base rather than an electrostatic
-  stabiliser.
-- **Not done:** L2 (short MD, 3 replicates per variant, `configs/d_ksi_l2_md.yml`) is
-  configured and needs a GPU; L3 and L4 are not designed for KSI.
+- **L1 is worse than the null on the wild type.** The null predicts bulk water's 40 MV/cm for
+  every variant and is 104 MV/cm from the measurement; L1 is 134 MV/cm away. L1 beats the null
+  on Y16F (error 10 against 20) and not on WT, so on this observable the first rung of the
+  ladder does not pay. The source says the same of classical MD of this complex (its text S4
+  and fig. S8), so this is a reproduction, not a surprise.
+- **The computed ranking is inverted.** Experiment puts the wild type far above Y16F (144
+  against 60) because Tyr16 donates a hydrogen bond to the probe carbonyl. Fixed point charges
+  on one structure put the wild type *below* Y16F (10 against 50): the hydroxyl oxygen's lone
+  pairs and its proton nearly cancel at the bond midpoint, and nothing in a static structure
+  recovers the measured enhancement.
+- **What actually produced the earlier numbers was one hydrogen (2026-12-29).** L1 was first
+  reported as 66.9, then 70.6 after the periodic-image fix. Both came from a Tyr16 hydroxyl
+  left 57 kJ/mol above its own minimum, pointing away from the ligand. The cause is in the
+  preparation: the protein is protonated *before* the ligand is placed, so OpenMM orients the
+  hydrogen network in an empty pocket, and it does so from random starting offsets drawn from
+  Python's global `random`, unseeded. Two identical preparations of the same structure differed
+  by 85 MV/cm in the wild-type field, with opposite signs, against a quoted uncertainty of ±9.
+  A torsion scan of the Tyr16 hydroxyl is unambiguous: the minimum is at 135-150° from where
+  the preparation left it, and the field there is -5.8 to -14.3 MV/cm, not +70.
+  - `prep.hydrogen_seed` now makes placement reproducible (verified identical over repeats).
+  - `orient_polar_hydrogens` scans every -OH/-SH within 8 A of the ligand in the assembled
+    complex and takes the lowest-energy angle; `relax_hydrogens` then minimises the hydrogens
+    with the heavy atoms restrained. Only the `..._horient` methods do this, and only their rows
+    are scored. The ligand's own 17-hydroxyl was mis-oriented too, by 26 kJ/mol.
+  - Two preparations that disagreed by 85 MV/cm now agree: 10.3 (monomer) against the dimer's
+    value, and 50.2 against 50.0 for Y16F. That agreement is the check that the protocol is
+    defined at all.
+- **The missing dimer partner costs 0.4 MV/cm, not "about half the field".** `prep.yml` recorded
+  the single-subunit preparation as a bias of unknown size. Decomposing the field settles it:
+  the partner subunit contributes +0.4 MV/cm, the rest of the protein outside residue 16 a
+  steady +53, and residue 16 everything else. The dimer is now built anyway
+  (`configs/d_ksi_prep_dimer.yml`, chains A+B of REMARK 350), because an interfacial site should
+  not be guessed at, but it was not the error.
+- **Uncertainties are still truncation-only** and still do not cover polarisation, one
+  configuration, or the rebuilt mutant side chain. The cutoff spread grew to ±11-12 MV/cm once
+  the hydrogens were placed properly.
+- **Only two variants have verified references.** The published correlation spans Y16S, D103N,
+  D103L, Y57F and D40N, whose values are in the source's table S2 - supplementary material that
+  was not retrieved (Europe PMC returned HTTP 500). Until it is, the field-versus-barrier line
+  (`dG = 1.05|F| + 18.8`, R^2 = 0.98) cannot be scored, only quoted. D40N is excluded from that
+  line in the source itself: it kills the rate ~10^6-fold while shifting the frequency by
+  6 cm^-1, because Asp40 is the general base rather than an electrostatic stabiliser.
+- **Not done:** L2 (short MD, 3 replicates per variant, `configs/d_ksi_l2_md.yml`) is configured
+  and needs a GPU. It is the level that should matter here: a thermal average over hydrogen-bond
+  geometries is exactly what a single structure cannot give. L3 and L4 are not designed for KSI.
 
 Chorismate mutase. Surveyed, not built (`systems/cm/prep.yml`,
 `python -m mdbench.branch_d.cm_prep`). 2CHT holds four trimers with a transition-state

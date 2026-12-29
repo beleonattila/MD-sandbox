@@ -1,0 +1,11 @@
+# L1 with every -OH/-SH near the ligand turned to its lowest-energy angle, then the hydrogens
+# minimised. This is the only L1 protocol here that does not depend on how the structure was
+# protonated: see mdbench.branch_d.ksi.orient_polar_hydrogens.
+#   RUN make run CONFIG=configs/d_ksi_l1_static_horient.yml    (a few minutes per variant, CPU)
+extends: d_ksi_l1_static.yml
+method: static_crystal_field_pbc_horient
+
+field:
+  orient_polar_hydrogens: true
+  orient_within_A: 8.0
+  relax_hydrogens: true

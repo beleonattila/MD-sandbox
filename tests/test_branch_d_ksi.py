@@ -90,9 +90,10 @@ def test_superseded_l1_rows_are_not_scored():
 
     from mdbench.score import drop_superseded
 
-    df = pd.DataFrame({"method": ["static_crystal_field", "static_crystal_field_pbc"]})
-    assert drop_superseded(df, "d")["method"].tolist() == ["static_crystal_field_pbc"]
-    assert len(drop_superseded(df, "a")) == 2
+    old = ["static_crystal_field", "static_crystal_field_pbc", "static_crystal_field_pbc_hrelax"]
+    df = pd.DataFrame({"method": [*old, "static_crystal_field_pbc_horient"]})
+    assert drop_superseded(df, "d")["method"].tolist() == ["static_crystal_field_pbc_horient"]
+    assert len(drop_superseded(df, "a")) == 4  # branch A has none of these
 
 
 def test_reference_entries_are_either_verified_or_valueless(gt):
@@ -218,3 +219,76 @@ def test_field_magnitudes_are_physically_plausible():
     pos = np.array([[0.0, 0.0, 0.0], [1.23, 0.0, 0.0], [3.0, 0.0, 0.0]])
     out = efield.bond_field(pos, np.array([0.5, -0.5, -0.5]), [0, 1], 0, 1)
     assert 1.0 < out["magnitude_MV_cm"] < 1000.0
+
+
+def test_hydrogen_placement_is_seeded(tmp_path: Path):
+    """OpenMM adds hydrogens at random offsets; without a seed two preparations differ."""
+    import hashlib
+    import random
+
+    from mdbench.branch_a.t4l_prep import prepare_protein
+
+    prep = yaml.safe_load((CONFIGS / "d_ksi_prep.yml").read_text())["prep"]
+    raw = REPO_ROOT / prep["raw_pdb"]
+    digest = []
+    for i in range(2):
+        random.seed(1)  # a caller's own seeding must not leak in
+        out = tmp_path / f"p{i}.pdb"
+        rec = prepare_protein(raw, prep["chains"], prep, out)
+        digest.append(hashlib.sha256(out.read_bytes()).hexdigest())
+    assert rec["hydrogen_seed"] == prep["hydrogen_seed"]
+    assert digest[0] == digest[1]
+    random.seed(1)
+    other = prepare_protein(
+        raw, prep["chains"], {**prep, "hydrogen_seed": None}, tmp_path / "u.pdb"
+    )
+    assert other["hydrogen_seed"] is None
+
+
+def test_multi_chain_preparation_keeps_every_chain(tmp_path: Path):
+    """The KSI dimer and the chorismate mutase trimer both need this."""
+    from mdbench.branch_a.t4l_prep import prepare_protein
+
+    prep = yaml.safe_load((CONFIGS / "d_ksi_prep.yml").read_text())["prep"]
+    raw = REPO_ROOT / prep["raw_pdb"]
+    one = prepare_protein(raw, ["B"], prep, tmp_path / "one.pdb")
+    two = prepare_protein(raw, ["A", "B"], prep, tmp_path / "two.pdb")
+    assert (one["n_chains"], two["n_chains"]) == (1, 2)
+    assert two["n_residues"] > one["n_residues"]
+    assert two["chains_kept"] == ["A", "B"]
+    with pytest.raises(ValueError, match="distinct chains"):
+        prepare_protein(raw, ["B", "B"], prep, tmp_path / "dup.pdb")
+
+
+def test_polar_hydrogens_are_turned_to_the_lowest_energy_angle():
+    """A hydroxyl H starting away from an acceptor must be turned towards it."""
+    import openmm
+    from openmm import app
+
+    from mdbench.branch_d.ksi import orient_polar_hydrogens, rotatable_polar_hydrogens
+
+    # Methanol-like OH next to a bare negative charge: C, O, H, then the acceptor.
+    top = app.Topology()
+    chain = top.addChain()
+    res = top.addResidue("MOL", chain)
+    el = [app.element.carbon, app.element.oxygen, app.element.hydrogen]
+    a = [top.addAtom(n, e, res) for n, e in zip(("C", "O", "HO"), el, strict=True)]
+    top.addBond(a[0], a[1])
+    top.addBond(a[1], a[2])
+    lig_res = top.addResidue("LIG", top.addChain())
+    acc = top.addAtom("O1", app.element.oxygen, lig_res)
+    system = openmm.System()
+    for _ in range(4):
+        system.addParticle(12.0)
+    nb = openmm.NonbondedForce()
+    for q in (0.1, -0.6, 0.4, -1.0):
+        nb.addParticle(q, 0.3, 0.0)
+    system.addForce(nb)
+    # H starts pointing away from the acceptor, which sits beyond the oxygen.
+    x = np.array([[0.0, 0.0, 0.0], [1.4, 0.0, 0.0], [1.8, -0.95, 0.0], [3.2, 1.2, 0.0]])
+    assert rotatable_polar_hydrogens(top, [int(acc.index)], 8.0) == [(2, 1, 0)]
+    out, report = orient_polar_hydrogens(system, top, x, [int(acc.index)], within_A=8.0)
+    assert (out[:2] == x[:2]).all() and (out[3] == x[3]).all()  # only the hydrogen moved
+    before = np.linalg.norm(x[2] - x[3])
+    assert np.linalg.norm(out[2] - out[3]) < before
+    assert report[0]["gain_kj_mol"] > 0 and report[0]["atom"] == "HO"

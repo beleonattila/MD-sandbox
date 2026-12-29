@@ -1,0 +1,10 @@
+# L1 with the hydrogens minimised in the assembled complex before the field is read.
+#   RUN make run CONFIG=configs/d_ksi_l1_static_hrelax.yml    (a few minutes per variant, CPU)
+# Why: the protein is protonated before the ligand is placed, so the Tyr16 hydroxyl is oriented
+# in an empty pocket. Between two preparations of the same structure that one hydrogen moved the
+# wild-type field from +70.6 to -14.3 MV/cm. Heavy atoms are held still; only hydrogens move.
+extends: d_ksi_l1_static.yml
+method: static_crystal_field_pbc_hrelax
+
+field:
+  relax_hydrogens: true

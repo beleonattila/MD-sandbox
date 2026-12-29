@@ -212,19 +212,19 @@ def run_prep(config_path: str | Path, only: list[str] | None = None) -> Path:
         mutated = out / "mutated.pdb"
         rec["variant_build"] = apply_mutations(kept, chains, rec["mutations"], mutated)
         prot_pdb = out / "protein.pdb"
-        rec["protein"] = prepare_protein(mutated, chains[0], prep, prot_pdb)
-        if len(chains) > 1:
+        rec["protein"] = prepare_protein(mutated, chains, prep, prot_pdb)
+        subunits = list(Topology.from_pdb(str(prot_pdb)).molecules)
+        if len(subunits) != len(chains):
             raise ValueError(
-                "prepare_protein keeps a single chain; `chains` lists "
-                f"{chains}. Keeping the dimer needs a multi-chain preparation."
+                f"{vid}: {len(chains)} chains kept but the prepared PDB holds "
+                f"{len(subunits)} molecules; a chain break would split one"
             )
-
-        protein = Topology.from_pdb(str(prot_pdb)).molecule(0)
+        n_protein = sum(m.n_atoms for m in subunits)
         ligand = Molecule.from_rdkit(lig, allow_undefined_stereo=True)
-        rec["build"] = build_guest(vid, protein, ligand, prep, out)
+        rec["build"] = build_guest(vid, subunits, ligand, prep, out)
         rec["probe_bond_complex_indices"] = {
-            k: protein.n_atoms + v for k, v in bond.items()
-        }  # ligand atoms follow the protein in the complex topology
+            k: n_protein + v for k, v in bond.items()
+        }  # ligand atoms follow every protein chain in the complex topology
         rec["wall_clock_s"] = round(time.perf_counter() - t1, 1)
         records[vid] = rec
         print(
@@ -250,11 +250,11 @@ def run_prep(config_path: str | Path, only: list[str] | None = None) -> Path:
         "decisions": {
             "structure": "5KP4, pKSI with 19-nortestosterone bound (1.71 A). The ligand is "
             "present in chain B only; that copy is the vibrational probe.",
-            "oligomer": "the biological unit is a dimer, but only the ligand-bearing "
-            "subunit is prepared. The source attributes about half the field to the "
-            "protein beyond the two active-site hydrogen bonds, so omitting the partner "
-            "subunit biases the predicted field by an unknown amount. Recorded as a "
-            "limitation, not a justified approximation.",
+            "oligomer": f"chains {chains} of the A+B dimer that REMARK 350 gives as the "
+            "biological unit. The source attributes about half the field to the protein "
+            "beyond the two active-site hydrogen bonds, so a single subunit biases the "
+            "field by an unknown amount; compare the two preparations rather than "
+            "assuming either.",
             "mutants": "built from the wild-type structure with PDBFixer applyMutations "
             "(side chain rebuilt, backbone unrelaxed). No crystal structure of the mutant "
             "complexes was used, so a mutant's predicted field carries modelling error "

@@ -230,7 +230,8 @@ def build_guest(
 ) -> dict[str, Any]:
     """Parameterise and solvate one complex and its free guest; returns the record.
 
-    ``host`` may be a host molecule or a protein (OpenFF Molecule); ``prep["forcefield"]``
+    ``host`` may be one host molecule or protein (OpenFF Molecule), or several of them for an
+    oligomer, in which case ``host`` indices run over all of them in order. ``prep["forcefield"]``
     is one offxml name or a list of them. ``restraint_host`` (host atom indices) anchors
     the ABFE centre-of-mass restraint; default is every host heavy atom.
     """
@@ -253,10 +254,11 @@ def build_guest(
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     rec: dict[str, Any] = {"guest_formal_charge": int(guest.total_charge.m)}
-    n_host, n_guest = host.n_atoms, guest.n_atoms
+    hosts = [host] if hasattr(host, "n_atoms") else list(host)
+    n_host, n_guest = sum(h.n_atoms for h in hosts), guest.n_atoms
 
     legs = {
-        "complex": Topology.from_molecules([host, guest]),
+        "complex": Topology.from_molecules([*hosts, guest]),
         "solvent": Topology.from_molecules([guest]),
     }
     for leg, top in legs.items():
@@ -297,14 +299,14 @@ def build_guest(
         rec[leg]["indices"] = idx
 
     # Host + guest in vacuum (no cutoff, no constraints change): the MM/GBSA reference.
-    vac = Topology.from_molecules([host, guest])
+    vac = Topology.from_molecules([*hosts, guest])
     ic = ff.create_interchange(vac)
     vsys = ic.to_openmm_system(combine_nonbonded_forces=True)
     _write_system(vsys, out_dir / FILES["vacuum_system"])
     _write_pdb(ic.to_openmm_topology(), ic.positions.to_openmm(), out_dir / FILES["vacuum_pdb"])
     rec["vacuum"] = {"n_atoms": vsys.getNumParticles(), "net_charge_e": _net_charge(vsys)}
 
-    elements, neighbour = gb_atom_table([host, guest])
+    elements, neighbour = gb_atom_table([*hosts, guest])
     indices = {
         "host": list(range(n_host)),
         "guest": list(range(n_host, n_host + n_guest)),

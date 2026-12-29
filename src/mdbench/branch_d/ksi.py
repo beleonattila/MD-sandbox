@@ -9,7 +9,9 @@ values: see :mod:`mdbench.engines.efield` for why.
   The null hypothesis is that the active site is no better organised than water. Costs no
   simulation and uses a published number, so it fits nothing.
 - L1 ``static_crystal_field_pbc``: the force field's fixed point charges on the crystal
-  geometry, one structure, no sampling. Uncertainty from the cutoff spread.
+  geometry (with ``field.relax_hydrogens``, after minimising the hydrogens in the assembled
+  complex; see :func:`relax_hydrogens`), one structure, no sampling. Uncertainty from the
+  cutoff spread.
 - L2 ``md_mean_field``: the same sum averaged over short explicit-solvent MD, several
   replicates. Uncertainty from the replicate spread and the within-run block error.
 
@@ -22,6 +24,7 @@ so these levels are expected to fail; reproducing that failure is the point.
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import time
@@ -122,6 +125,138 @@ def ksi_l0_null(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------- field machinery
 
 
+def rotatable_polar_hydrogens(
+    topology: Any, near: Sequence[int], within_A: float
+) -> list[tuple[int, int, int]]:
+    """``(hydrogen, O/S, its heavy neighbour)`` for every -OH/-SH within ``within_A`` of ``near``.
+
+    These are the hydrogens whose orientation a preparation does not determine: the heavy
+    atoms fix everything else. Only those near the ligand are worth the scan.
+    """
+
+    bonds: dict[int, list[Any]] = {}
+    for a1, a2 in topology.bonds():
+        bonds.setdefault(a1.index, []).append(a2)
+        bonds.setdefault(a2.index, []).append(a1)
+    atoms = list(topology.atoms())
+    out = []
+    for at in atoms:
+        if at.element is None or at.element.symbol not in ("O", "S"):
+            continue
+        hs = [
+            b for b in bonds.get(at.index, []) if b.element is not None and b.element.symbol == "H"
+        ]
+        heavy = [
+            b for b in bonds.get(at.index, []) if b.element is not None and b.element.symbol != "H"
+        ]
+        if len(hs) == 1 and len(heavy) == 1 and at.residue.name != "HOH":
+            out.append((hs[0].index, at.index, heavy[0].index))
+    return out
+
+
+def _rotate_about(x: np.ndarray, h: int, pivot: int, anchor: int, theta: float) -> np.ndarray:
+    """``x`` with atom ``h`` rotated by ``theta`` about the ``anchor -> pivot`` axis."""
+    ax = x[pivot] - x[anchor]
+    ax = ax / np.linalg.norm(ax)
+    k = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
+    rot = np.eye(3) + np.sin(theta) * k + (1 - np.cos(theta)) * k @ k
+    out = x.copy()
+    out[h] = x[pivot] + rot @ (x[h] - x[pivot])
+    return out
+
+
+def orient_polar_hydrogens(
+    system: Any, topology: Any, positions_A: np.ndarray, ligand: Sequence[int],
+    within_A: float = 8.0, n_angles: int = 24,
+) -> tuple[np.ndarray, list[dict[str, Any]]]:  # fmt: skip
+    """Turn each -OH/-SH near the ligand to its lowest-energy angle, one at a time.
+
+    Hydrogens are added before the ligand is placed and then only locally minimised, which
+    leaves a hydroxyl in whatever rotamer the apo pocket gave it. In KSI the catalytic Tyr16
+    hydroxyl came out 54 kJ/mol above its own minimum, which put the wild-type field at
+    +70.6 MV/cm instead of -5.8: a local minimiser cannot cross a torsional barrier, so the
+    angle has to be scanned. Greedy and deterministic; the energy is the whole system's.
+    """
+    import openmm
+    from openmm import unit
+
+    ctx = openmm.Context(
+        system, openmm.VerletIntegrator(0.001), openmm.Platform.getPlatformByName("CPU")
+    )
+
+    def energy(x: np.ndarray) -> float:
+        ctx.setPositions(x / 10.0 * unit.nanometer)
+        return (
+            ctx.getState(getEnergy=True).getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole)
+        )
+
+    x = np.asarray(positions_A, float)
+    lig = np.asarray(sorted(set(int(i) for i in ligand)), int)
+    report = []
+    for h, pivot, anchor in rotatable_polar_hydrogens(topology, lig, within_A):
+        if np.min(np.linalg.norm(x[lig] - x[h], axis=1)) > within_A:
+            continue
+        angles = np.linspace(0.0, 2 * np.pi, int(n_angles), endpoint=False)
+        energies = [energy(_rotate_about(x, h, pivot, anchor, t)) for t in angles]
+        best = int(np.argmin(energies))
+        if best != 0:
+            x = _rotate_about(x, h, pivot, anchor, angles[best])
+        atoms = list(topology.atoms())
+        report.append({
+            "residue": f"{atoms[pivot].residue.name}{atoms[pivot].residue.id}",
+            "atom": atoms[h].name,
+            "turned_by_deg": round(float(np.degrees(angles[best])), 1),
+            "gain_kj_mol": round(float(energies[0] - energies[best]), 1),
+        })  # fmt: skip
+    return x, report
+
+
+def relax_hydrogens(
+    system: Any, topology: Any, positions_A: np.ndarray, k_kj_nm2: float = 1.0e7, max_iter: int = 0
+) -> np.ndarray:
+    """Positions with hydrogens minimised and heavy atoms held by strong restraints.
+
+    The protein is protonated before the ligand is placed, so OpenMM orients the hydrogen
+    network in the apo pocket; a hydroxyl that should donate to the ligand can end up pointing
+    away, and for a field read off fixed charges that is the largest error there is (branch D:
+    the Tyr16 rotamer moves the KSI wild-type field by 85 MV/cm and flips its sign). Minimising
+    only the hydrogens, in the assembled complex, replaces an arbitrary choice with the force
+    field's own answer, without moving a single heavy atom. Restraints, not zero masses: a
+    massless atom inside a constraint is an error in OpenMM, and the waters here are rigid.
+    The restraint has to be stiff: the packmol water starts with real clashes, and at
+    1e5 kJ/mol/nm2 a heavy atom moved 0.376 A. At 1e7 the largest movement seen is 0.03 A,
+    well inside the coordinate precision of a 1.7 A structure; more than 0.05 A is refused.
+    """
+    import openmm
+    from openmm import unit
+
+    s = copy.deepcopy(system)
+    heavy = [
+        a.index for a in topology.atoms() if a.element is None or a.element.mass > 2 * unit.dalton
+    ]
+    f = openmm.CustomExternalForce("0.5*k_hold*((x-x0)^2+(y-y0)^2+(z-z0)^2)")
+    f.addGlobalParameter("k_hold", float(k_kj_nm2))
+    for name in ("x0", "y0", "z0"):
+        f.addPerParticleParameter(name)
+    pos_nm = np.asarray(positions_A, float) / 10.0
+    for i in heavy:
+        f.addParticle(int(i), [float(v) for v in pos_nm[i]])
+    s.addForce(f)
+    ctx = openmm.Context(
+        s, openmm.VerletIntegrator(0.001), openmm.Platform.getPlatformByName("CPU")
+    )
+    ctx.setPositions(pos_nm * unit.nanometer)
+    openmm.LocalEnergyMinimizer.minimize(ctx, 1.0, int(max_iter))
+    out = np.asarray(
+        ctx.getState(getPositions=True).getPositions(asNumpy=True).value_in_unit(unit.angstrom),
+        float,
+    )
+    moved = np.linalg.norm(out[heavy] - np.asarray(positions_A, float)[heavy], axis=1)
+    if moved.max() > 0.05:
+        raise RuntimeError(f"a restrained heavy atom moved {moved.max():.3f} A")
+    return out
+
+
 def system_charges(system_xml: Path) -> np.ndarray:
     """Per-particle charges (e) of a serialised OpenMM system."""
     from openmm import NonbondedForce, unit
@@ -188,6 +323,11 @@ def _cutoff_spread(series: Mapping[str, Sequence[float]]) -> float:
 
 
 @register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_dimer")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_hrelax")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_dimer_hrelax")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_horient")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_dimer_horient")
 def ksi_l1_static(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """Field from fixed point charges on the prepared crystal geometry; no sampling.
 
@@ -212,12 +352,26 @@ def ksi_l1_static(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         charges = system_charges(d / FILES["complex_system"])
         if len(charges) != len(pos):
             raise ValueError(f"{vid}: {len(charges)} charges for {len(pos)} atoms")
+        relax: dict[str, Any] = {"relax_hydrogens": False, "orient_polar_hydrogens": False}
+        if cfg["field"].get("orient_polar_hydrogens") or cfg["field"].get("relax_hydrogens"):
+            t_rel = time.perf_counter()
+            sysm = read_system(d / FILES["complex_system"])
+            if cfg["field"].get("orient_polar_hydrogens"):
+                pos, turned = orient_polar_hydrogens(
+                    sysm, pdb.topology, pos, probe_indices(prep, prepared, vid)[0],
+                    float(cfg["field"].get("orient_within_A", 8.0)),
+                )  # fmt: skip
+                relax |= {"orient_polar_hydrogens": True, "turned": turned}
+            if cfg["field"].get("relax_hydrogens"):
+                pos = relax_hydrogens(sysm, pdb.topology, pos)
+                relax["relax_hydrogens"] = True
+            relax["relax_s"] = round(time.perf_counter() - t_rel, 1)
         box_A = efield.box_rows_A(pdb.topology.getPeriodicBoxVectors())
         guest, c_idx, o_idx = probe_indices(prep, prepared, vid)
         res = field_on_frame(pos, charges, guest, c_idx, o_idx, cutoffs, box_A)
         unc = _cutoff_spread(res["cutoff_series"])
         rows.append(row(gt, vid, abs(res["projection_MV_cm"]), unc))
-        diag[vid] = {**res, "wall_clock_s": round(time.perf_counter() - t0, 2),
+        diag[vid] = {**res, **relax, "wall_clock_s": round(time.perf_counter() - t0, 2),
                      "box_A": box_A.tolist()}  # fmt: skip
     _json({"cutoffs_A": cutoffs, "variants": diag, "rows": rows}, run_dir / "l1_static_field.json")
     return rows

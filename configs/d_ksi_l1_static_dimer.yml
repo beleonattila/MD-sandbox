@@ -1,0 +1,10 @@
+# L1 on the dimer preparation: the same static field, with the partner subunit present.
+#   RUN make run CONFIG=configs/d_ksi_l1_static_dimer.yml      (seconds per variant, CPU)
+# Needs `python -m mdbench.branch_d.ksi_prep configs/d_ksi_prep_dimer.yml` first.
+# Its own method name, because monomer and dimer are different protocols, not replicates.
+extends: d_ksi_l1_static.yml
+method: static_crystal_field_pbc_dimer
+
+ksi:
+  prep_record: systems/ksi/prep_dimer.yml
+  prepared_dir: systems/ksi/prepared_dimer

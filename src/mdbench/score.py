@@ -31,7 +31,19 @@ from mdbench.schema import read_results
 # (branch, method) -> why its rows are kept in results/ but neither scored nor plotted.
 SUPERSEDED = {
     ("d", "static_crystal_field"): "missed charges in neighbouring cells; see "
-    "static_crystal_field_pbc",
+    "static_crystal_field_pbc_horient",
+    # Every L1 below took the hydrogen network as the preparation left it. That network is not
+    # determined by the preparation: KSI's catalytic Tyr16 hydroxyl came out 57 kJ/mol above its
+    # own minimum, which moved the wild-type field by 81 MV/cm and flipped its sign. Only the
+    # ..._horient methods scan those angles, so only they are a defined quantity. See intent/D.
+    ("d", "static_crystal_field_pbc"): "hydroxyl rotamer taken from the preparation; see "
+    "static_crystal_field_pbc_horient",
+    ("d", "static_crystal_field_pbc_dimer"): "hydroxyl rotamer taken from the preparation; see "
+    "static_crystal_field_pbc_dimer_horient",
+    ("d", "static_crystal_field_pbc_hrelax"): "local minimisation cannot cross a torsional "
+    "barrier; see static_crystal_field_pbc_horient",
+    ("d", "static_crystal_field_pbc_dimer_hrelax"): "local minimisation cannot cross a torsional "
+    "barrier; see static_crystal_field_pbc_dimer_horient",
 }
 
 

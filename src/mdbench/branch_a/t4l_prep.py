@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import sys
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from importlib import metadata
 from pathlib import Path
@@ -125,21 +125,52 @@ def ligand_rdkit(heavy: list[dict], smiles: str, xyz: np.ndarray) -> Any:
     return m
 
 
-def prepare_protein(raw: Path, chain: str, prep: Mapping[str, Any], out: Path) -> dict[str, Any]:
-    """PDBFixer + Modeller hydrogens on one chain, everything else removed; writes ``out``."""
+def prepare_protein(
+    raw: Path, chain: str | Sequence[str], prep: Mapping[str, Any], out: Path
+) -> dict[str, Any]:
+    """PDBFixer + Modeller hydrogens on the named chain(s); writes ``out``.
+
+    ``chain`` is one chain id or several (an interfacial active site needs the whole
+    oligomer: KSI is a dimer, chorismate mutase a trimer). Only chains that hold a residue
+    outside ``prep["remove_hetero"]`` are considered, so a water-only chain of the same id
+    is skipped. Missing residues are modelled inside each chain; a gap at either terminus of
+    a chain is left open rather than built into the solvent.
+
+    ``prep["hydrogen_seed"]`` seeds hydrogen placement. OpenMM's ``Modeller.addHydrogens``
+    puts each added hydrogen at a random offset and then minimises, drawing from Python's
+    global ``random``, so without a seed two identical preparations differ: heavy atoms come
+    out bit-identical, but rotatable hydrogens move by up to 0.2 nm. That is harmless once a
+    structure is equilibrated and it is not harmless for a field computed from fixed charges
+    on the prepared coordinates (branch D L1). Systems prepared before this was seeded carry
+    ``hydrogen_seed: null`` in their record.
+    """
+    import random
+
     from openmm import Platform
     from openmm.app import ForceField, Modeller
     from pdbfixer import PDBFixer
 
     fixer = PDBFixer(filename=str(raw))
     drop = set(prep["remove_hetero"])
+    wanted = [chain] if isinstance(chain, str) else list(chain)
     chains = list(fixer.topology.chains())
-    keep = next(i for i, c in enumerate(chains)
-                if c.id == chain and any(r.name not in drop for r in c.residues()))  # fmt: skip
-    fixer.removeChains([i for i in range(len(chains)) if i != keep])
+    keep = [
+        next(
+            i
+            for i, c in enumerate(chains)
+            if c.id == cid and any(r.name not in drop for r in c.residues())
+        )
+        for cid in wanted
+    ]
+    if len(set(keep)) != len(wanted):
+        raise ValueError(f"{raw.name}: chains {wanted} do not resolve to distinct chains")
+    fixer.removeChains([i for i in range(len(chains)) if i not in keep])
     fixer.findMissingResidues()
-    n_res = len(list(fixer.topology.residues()))
-    fixer.missingResidues = {k: v for k, v in fixer.missingResidues.items() if 0 < k[1] < n_res}
+    # Keys are (chain index after removal, insertion point). Drop the two ends of each chain.
+    per_chain = [len(list(c.residues())) for c in fixer.topology.chains()]
+    fixer.missingResidues = {
+        k: v for k, v in fixer.missingResidues.items() if 0 < k[1] < per_chain[k[0]]
+    }
     missing_res = {str(k): v for k, v in fixer.missingResidues.items()}
     fixer.findNonstandardResidues()
     nonstd = [(r.name, r.id, rep) for r, rep in fixer.nonstandardResidues]
@@ -148,6 +179,9 @@ def prepare_protein(raw: Path, chain: str, prep: Mapping[str, Any], out: Path) -
     fixer.findMissingAtoms()
     missing_atoms = {f"{r.name}{r.id}": [a.name for a in v] for r, v in fixer.missingAtoms.items()}
     fixer.addMissingAtoms(seed=0)
+    seed = prep.get("hydrogen_seed")
+    if seed is not None:
+        random.seed(int(seed))
     mod = Modeller(fixer.topology, fixer.positions)
     used = mod.addHydrogens(ForceField("amber14-all.xml"), pH=float(prep["ph"]),
                             platform=Platform.getPlatformByName("Reference"))  # fmt: skip
@@ -161,6 +195,9 @@ def prepare_protein(raw: Path, chain: str, prep: Mapping[str, Any], out: Path) -
         "histidine_states": his,
         "n_residues": mod.topology.getNumResidues(),
         "n_atoms_with_H": mod.topology.getNumAtoms(),
+        "hydrogen_seed": None if seed is None else int(seed),
+        "chains_kept": wanted,
+        "n_chains": mod.topology.getNumChains(),
     }
 
 
