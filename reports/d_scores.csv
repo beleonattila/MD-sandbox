@@ -1,0 +1,7 @@
+system,level,method,scope,n,wall_clock_s,rmse,rmse_lo,rmse_hi,mue,mue_lo,mue_hi,spearman,spearman_lo,spearman_hi,pairwise,pairwise_lo,pairwise_hi
+ksi_WT,L0,null_bulk_water_field,per_system,1,0.011631581000983715,104.0,,,104.0,,,,,,,,
+ksi_WT,L1,static_crystal_field,per_system,1,2.781613421997463,77.06609126237211,,,77.06609126237211,,,,,,,,
+ksi_Y16F,L0,null_bulk_water_field,per_system,1,0.011631581000983715,20.0,,,20.0,,,,,,,,
+ksi_Y16F,L1,static_crystal_field,per_system,1,2.781613421997463,12.955528304031347,,,12.955528304031347,,,,,,,,
+,L0,null_bulk_water_field,across_systems,2,0.02326316200196743,74.88658090739622,20.0,104.0,62.0,20.0,104.0,,,,,,
+,L1,static_crystal_field,across_systems,2,5.563226843994926,55.258610804547125,12.955528304031347,77.06609126237211,45.01080978320173,12.955528304031347,77.06609126237211,0.9999999999999999,0.9999999999999999,0.9999999999999999,1.0,1.0,1.0
