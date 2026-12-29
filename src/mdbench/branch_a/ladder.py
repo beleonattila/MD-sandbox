@@ -1,4 +1,4 @@
-"""Branch A, the L0-L3 runners for both systems: CB7 host-guest and T4 lysozyme L99A.
+"""Branch A, the L0-L4 runners for both systems: CB7 host-guest and T4 lysozyme L99A.
 
 Inputs are the prepared files from :mod:`mdbench.branch_a.cb7_prep` and
 :mod:`mdbench.branch_a.t4l_prep` (identical force-field parameters at every level). The
@@ -18,6 +18,9 @@ Runners (``method``):
   Hamiltonian replica exchange and MBAR (runs in ``mdbench-fe``; see
   :mod:`mdbench.engines.abfe`). The two legs of each ligand can run as separate parts
   (:mod:`mdbench.parts`).
+- L4 ``mlmm_mace_off24m``: the L3 result plus the free energy of switching the ligand's
+  internal energy to MACE-OFF24(M), complex minus solvent (runs in ``mdbench-ml``; neutral
+  ligands only; see :mod:`mdbench.engines.mlmm`).
 """
 
 from __future__ import annotations
@@ -481,6 +484,103 @@ for _system in ("cb7", "t4l"):
     )  # fmt: skip
 
 
+# --------------------------------------------------------------------------- L4
+
+
+def l3_result(cfg: Mapping[str, Any], gid: str) -> dict[str, Any]:
+    """The L3 free energy that ``mlmm.l3_config`` produced for ``gid``: dG, sigma, cost.
+
+    Read from the run directory, or from the results row with the same config hash once the
+    run directory is gone (``runs/`` is disposable, ``results/`` is not).
+    """
+    from mdbench.config import config_hash, load_config
+    from mdbench.config import run_dir as config_run_dir
+    from mdbench.schema import read_results
+
+    src = load_config(repo_path(cfg["mlmm"]["l3_config"]))
+    if gid not in guest_ids(src):
+        raise ValueError(f"{cfg['mlmm']['l3_config']} does not run {gid}")
+    path = config_run_dir(src) / gid / "abfe_result.json"
+    if path.exists():
+        r = json.loads(path.read_text())["result"]
+        return {"dG_kcal": r["dG_kcal"], "sigma_kcal": r["sigma_kcal"],
+                "wall_clock_s": r["wall_clock_s"], "source": str(path)}  # fmt: skip
+    h = config_hash(src)
+    for r in read_results("a").to_pylist():
+        if r["config_hash"] == h and r["system"] == gid and r["method"] == src["method"]:
+            return {
+                "dG_kcal": r["prediction"],
+                "sigma_kcal": r["uncertainty"],
+                "wall_clock_s": r["wall_clock_s"],
+                "source": f"results row {h[:12]}",
+            }
+    raise FileNotFoundError(f"no L3 result for {gid}: run {cfg['mlmm']['l3_config']} first")
+
+
+@register(branch="a", system="cb7", level="L4", method="mlmm_mace_off24m", pausable=True)
+@register(branch="a", system="t4l", level="L4", method="mlmm_mace_off24m", pausable=True)
+def l4_mlmm(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
+    """L3 free energy plus the ML/MM correction for the ligand's internal energy.
+
+    The row's wall clock includes L3, which this level cannot do without. With
+    ``mlmm.correction_only`` the L3 result is not needed, the correction is written to
+    ``mlmm_result.json`` and no row is emitted (used by the smoke test).
+    """
+    from mdbench.branch_a.cb7_prep import read_system
+    from mdbench.branch_c.adk import read_pdb
+    from mdbench.engines import mlmm
+
+    p = cfg["mlmm"]
+    only = bool(p.get("correction_only", False))
+    gt = ground_truth(cfg)
+    gids = guest_ids(cfg)
+    index = {g: json.loads(prepared(cfg, g, "indices").read_text()) for g in gids}
+    # Everything that can fail cheaply fails here, before any sampling.
+    for gid in gids:
+        mlmm.check_potential(str(p["potential"]), int(index[gid]["guest_formal_charge"]))
+    l3 = {} if only else {g: l3_result(cfg, g) for g in gids}
+    rows = []
+    for gi, gid in enumerate(gids):
+        idx, legs = index[gid], {}
+        for li, leg in enumerate(("solvent", "complex")):
+            out = run_dir / gid / leg
+            progress.stage(f"{gid} {leg} leg", 2 * gi + li, 2 * len(gids))
+            done = out / "leg_result.json"
+            if done.exists():
+                legs[leg] = json.loads(done.read_text())
+                continue
+            if budget.stop_requested():
+                raise budget.RunPaused(f"{gid}/{leg}: not started, time budget used")
+            pdb = read_pdb(prepared(cfg, gid, f"{leg}_pdb"))
+            ligand = [int(i) for i in idx[leg]["guest"]]
+            atoms = list(pdb.topology.atoms())
+            force, info = mlmm.mace_force(
+                str(p["potential"]), [atoms[i].element.atomic_number for i in ligand], ligand,
+                int(idx["guest_formal_charge"]), str(p.get("precision", "single")),
+                p.get("weights_sha256"),
+            )  # fmt: skip
+            anchor = idx[leg].get("restraint_host") or idx[leg].get("host") or []
+            legs[leg] = mlmm.run_leg(
+                leg, read_system(prepared(cfg, gid, f"{leg}_system")), pdb.topology,
+                pdb.positions, ligand, anchor, force, p, {**cfg["md"], "seed": int(p["seed"])}, out,
+            )  # fmt: skip
+            legs[leg]["ml"] = info
+            _json(legs[leg], done)
+        res = mlmm.combine(legs, float(cfg["md"]["temperature_K"]))
+        if res["min_neighbour_overlap"] < 0.03:
+            log.warning("%s: smallest neighbour overlap %.3f, add lambda windows", gid,
+                        res["min_neighbour_overlap"])  # fmt: skip
+        _json({"legs": legs, "result": res, "l3": l3.get(gid)}, run_dir / gid / "mlmm_result.json")
+        log.info("%s: ML/MM correction %.2f +- %.2f kcal/mol", gid, res["ddG_kcal"],
+                 res["sigma_kcal"])  # fmt: skip
+        if not only:
+            rows.append(_row(gt, gid, l3[gid]["dG_kcal"] + res["ddG_kcal"],
+                             math.hypot(l3[gid]["sigma_kcal"], res["sigma_kcal"]),
+                             l3[gid]["wall_clock_s"] + res["wall_clock_s"],
+                             legs["complex"]["gpu"]))  # fmt: skip
+    return rows
+
+
 __all__ = [
     "SYSTEMS",
     "block",
@@ -489,6 +589,8 @@ __all__ = [
     "l1_vina",
     "l2_mmgbsa",
     "l3_abfe",
+    "l3_result",
+    "l4_mlmm",
     "min_image",
     "read_solute_frames",
 ]

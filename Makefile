@@ -25,7 +25,7 @@ help:
 
 # Creates $(ENV_NAME) (default mdbench-md) from its explicit lock file when present, else
 # from the YAML solve. `make env ENV_NAME=mdbench-fe` builds the L3 alchemy environment.
-# mdbench-ml is deferred (see CLAUDE.md) and has no spec yet.
+# `ENV_NAME=mdbench-ml` (L4) also installs env/mdbench-ml.pip.txt: mace-torch is not on conda.
 env:
 	@if $(MICROMAMBA) env list -r $(MAMBA_ROOT) | awk '{print $$1}' | grep -qx '$(ENV_NAME)'; then \
 		echo "env $(ENV_NAME) already exists under $(MAMBA_ROOT); remove it first to rebuild"; \
@@ -34,7 +34,9 @@ env:
 	else \
 		$(MICROMAMBA) create -y -r $(MAMBA_ROOT) -f env/$(ENV_NAME).yml; \
 	fi
-	@echo "mdbench-ml: deferred, not created"
+	@if [ -f env/$(ENV_NAME).pip.txt ]; then \
+		$(MICROMAMBA) run -r $(MAMBA_ROOT) -n $(ENV_NAME) python -m pip install --no-deps -r env/$(ENV_NAME).pip.txt; \
+	fi
 
 test:
 	$(PYTHON) -m pytest -q

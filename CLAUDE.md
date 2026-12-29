@@ -19,10 +19,10 @@ Never install into `base`. Three environments, activated per tier:
 ```bash
 micromamba activate mdbench-md    # L1–L3: openmm, openmm-plumed, ambertools, openff, mdanalysis
 micromamba activate mdbench-fe    # L3 alchemy only: openfe and its pinned ecosystem
-micromamba activate mdbench-ml    # L4 only: torch, mace-torch, openmm-ml, xtb  (build last)
+micromamba activate mdbench-ml    # L4 only: torch, mace-torch, openmm-ml, xtb
 ```
 
-`mdbench-ml` is deferred until L4 work actually starts. Do not add torch to
+`mdbench-ml` was built 2026-12-29. Do not add torch to
 `mdbench-md` — it drags in a second CUDA runtime and breaks the solve.
 
 ## Non-negotiable rules
@@ -74,5 +74,6 @@ OpenMM is 8.4, not 8.5.x, because openmm-plumed 2.1 (newest) is only built for O
 PLUMED 2.9. `cuda-version` must not exceed the driver's CUDA (`nvidia-smi`, currently 13.2):
 a newer NVRTC fails with `CUDA_ERROR_UNSUPPORTED_PTX_VERSION`. `mdbench-fe` was solved
 2026-10-17 (OpenFE 1.12.0, openmmtools 0.26.0, same OpenMM 8.4 and cuda-version 13.2);
-`mdbench-md` gained one leaf package that day (vina 1.2.7, branch A docking). The
-`mdbench-ml` pins are not yet solved. Exact builds are in `env/*.lock.txt`.
+`mdbench-md` gained one leaf package that day (vina 1.2.7, branch A docking). `mdbench-ml`
+was solved 2026-12-29: same OpenMM 8.4, but cuda-version 12.9, because no openmm-torch build
+pairs OpenMM 8.4 with CUDA 13; mace-torch 0.3.17 comes from pip (`env/mdbench-ml.pip.txt`). Exact builds are in `env/*.lock.txt`.

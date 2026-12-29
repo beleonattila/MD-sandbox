@@ -1,0 +1,7 @@
+# L4 ML/MM correction, T4L L99A + propylbenzene. NOT RUN; needs configs/a_t4l_l3_abfe_propylbenzene.yml first.
+#   RUN ~/.local/bin/micromamba run -r ~/micromamba -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_propylbenzene.yml
+extends: a_t4l_l4_mlmm.yml
+t4l:
+  guests: [t4l_propylbenzene]
+mlmm:
+  l3_config: configs/a_t4l_l3_abfe_propylbenzene.yml

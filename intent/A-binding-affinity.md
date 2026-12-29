@@ -119,6 +119,15 @@ Spearman rho with bootstrap 95 % CI; RMSE in kcal/mol; cost is median wall clock
 - **Two L3 rows for `cb7_s1_g23` (settled 2026-12-29).** The 24-state pilot is now method
   `abfe_hrex_mbar_pilot`; only the converged 30-state run counts as `abfe_hrex_mbar`.
 
+- **L4 built, not run (2026-12-29).** `mlmm_mace_off24m` (`src/mdbench/engines/mlmm.py`) switches
+  the ligand's internal energy from Sage to MACE-OFF24(M) in the complex and in water, and
+  adds the difference to the L3 result. It needs a finished L3 run for the same ligand, so it
+  waits for the T4L campaign. Two limits known in advance. It corrects ligand strain only,
+  because ligand-environment terms stay classical; for small rigid aromatics the correction
+  may well be smaller than its error. And it covers neutral ligands only: MACE-OFF has no
+  charge input, so of the 15 CB7 guests just g18 qualifies, and L4 cannot address the CB7
+  overbinding.
+
 ## Open questions
 
 - Does MM/GBSA (L2) beat docking (L1) on ranking for these sets, or only on absolute
