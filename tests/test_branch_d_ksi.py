@@ -90,10 +90,15 @@ def test_superseded_l1_rows_are_not_scored():
 
     from mdbench.score import drop_superseded
 
-    old = ["static_crystal_field", "static_crystal_field_pbc", "static_crystal_field_pbc_hrelax"]
-    df = pd.DataFrame({"method": [*old, "static_crystal_field_pbc_horient"]})
-    assert drop_superseded(df, "d")["method"].tolist() == ["static_crystal_field_pbc_horient"]
-    assert len(drop_superseded(df, "a")) == 4  # branch A has none of these
+    old = [
+        "static_crystal_field",
+        "static_crystal_field_pbc",
+        "static_crystal_field_pbc_hrelax",
+        "static_crystal_field_pbc_horient",
+    ]
+    df = pd.DataFrame({"method": [*old, "static_crystal_field_ewald_horient"]})
+    assert drop_superseded(df, "d")["method"].tolist() == ["static_crystal_field_ewald_horient"]
+    assert len(drop_superseded(df, "a")) == 5  # branch A has none of these
 
 
 def test_reference_entries_are_either_verified_or_valueless(gt):
@@ -296,3 +301,45 @@ def test_polar_hydrogens_are_turned_to_the_lowest_energy_angle():
     before = np.linalg.norm(x[2] - x[3])
     assert np.linalg.norm(out[2] - out[3]) < before
     assert report[0]["gain_kj_mol"] > 0 and report[0]["atom"] == "HO"
+
+
+def test_hydrogen_jitter_moves_only_hydrogens_and_is_seeded():
+    """The L1 uncertainty comes from re-drawing this; it must be reproducible and local."""
+    from openmm import app, unit
+
+    from mdbench.branch_d.ksi import jitter_hydrogens
+
+    top = app.Topology()
+    res = top.addResidue("MOL", top.addChain())
+    els = [app.element.carbon, app.element.hydrogen, app.element.oxygen, app.element.hydrogen]
+    for name, el in zip(("C", "H1", "O", "HO"), els, strict=True):
+        top.addAtom(name, el, res)
+    x = np.array([[0.0, 0.0, 0.0], [1.1, 0.0, 0.0], [0.0, 1.4, 0.0], [0.9, 1.9, 0.0]])
+    heavy = [a.index for a in top.atoms() if a.element.mass > 2 * unit.dalton]
+    a = jitter_hydrogens(top, x, 1, 0.1)
+    b = jitter_hydrogens(top, x, 1, 0.1)
+    c = jitter_hydrogens(top, x, 2, 0.1)
+    assert (a == b).all(), "same seed must give the same placement"
+    assert not np.allclose(a, c), "a different seed must give a different placement"
+    assert (a[heavy] == x[heavy]).all(), "heavy atoms must not move"
+    moved = np.linalg.norm(a - x, axis=1)
+    assert moved[1] > 0 and moved[3] > 0
+
+
+def test_ewald_l1_rows_carry_the_placement_spread_not_a_cutoff_spread():
+    """Branch D's L1 uncertainty used to be a truncation artifact; it is now physical."""
+    import pandas as pd
+
+    parquet = REPO_ROOT / "results" / "d.parquet"
+    if not parquet.exists():
+        pytest.skip("no branch D results yet")
+    df = pd.read_parquet(parquet)
+    ew = df[df.method.str.contains("ewald", na=False)]
+    if ew.empty:
+        pytest.skip("the Ewald L1 has not been run")
+    # Wild type carries the Tyr16 hydroxyl, whose orientation is the thing L1 cannot fix;
+    # Y16F has a phenylalanine with no hydroxyl, so its placement spread must be smaller.
+    wt = ew[ew.system == "ksi_WT"].uncertainty.max()
+    y16f = ew[ew.system == "ksi_Y16F"].uncertainty.max()
+    assert wt > y16f, f"WT spread {wt} should exceed Y16F's {y16f}"
+    assert (ew.uncertainty > 0).all()

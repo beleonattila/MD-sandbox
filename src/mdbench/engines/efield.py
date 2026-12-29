@@ -180,3 +180,115 @@ __all__ = [
     "field_vs_cutoff",
     "nearest_image",
 ]
+
+
+def ewald_field(
+    positions_A: np.ndarray,
+    charges_e: np.ndarray,
+    point_A: np.ndarray,
+    box_A: np.ndarray,
+    alpha_inv_A: float = 0.30,
+    k_max: int = 8,
+    real_cutoff_A: float | None = None,
+) -> np.ndarray:
+    """Electrostatic field at ``point_A`` from a periodic lattice of point charges, by Ewald.
+
+    A bare cutoff cannot give this quantity. Truncating at a radius leaves the sphere with a
+    spurious net charge (-5.7 e at 14 A for KSI), and truncating per *atom* also slices
+    through charged groups, which alone moved the KSI wild-type field by 19 MV/cm between
+    12 and 16 A. Summing whole residues removes that jitter but not the drift: the field
+    still climbs from 69 to 87 MV/cm between 16 and 24 A, because the remaining terms are
+    genuinely long-ranged. Ewald sums the whole lattice instead of guessing a radius.
+
+    Both parts are linear in the charges, so the field of a *subset* is this function called
+    with that subset's charges: the probe's own contribution is removed by subtracting its
+    own ``ewald_field``, not by masking, which would otherwise break the reciprocal sum.
+
+    ``alpha_inv_A`` is the splitting parameter in 1/A and ``k_max`` the reciprocal cut; the
+    answer must not depend on them, which :mod:`tests.test_efield` checks. Returns V/A.
+    """
+    from scipy.special import erfc
+
+    pos = np.asarray(positions_A, float)
+    q = np.asarray(charges_e, float)
+    box = np.asarray(box_A, float)
+    if pos.shape[0] != q.shape[0]:
+        raise ValueError(f"{pos.shape[0]} positions but {q.shape[0]} charges")
+    alpha = float(alpha_inv_A)
+    volume = float(abs(np.linalg.det(box)))
+    if volume <= 0:
+        raise ValueError("box has no volume")
+    cut = float(real_cutoff_A) if real_cutoff_A else 0.5 * float(np.min(np.diag(box)))
+
+    # Real space: the damped part, over every image inside the cutoff.
+    inv = np.linalg.inv(box)
+    d0 = np.asarray(point_A, float) - pos
+    frac = d0 @ inv
+    d0 = (frac - np.round(frac)) @ box  # nearest image of each charge
+    n_img = np.ceil(cut / np.diag(box)).astype(int)
+    field = np.zeros(3)
+    for i in range(-n_img[0], n_img[0] + 1):
+        for j in range(-n_img[1], n_img[1] + 1):
+            for k in range(-n_img[2], n_img[2] + 1):
+                d = d0 + np.array([i, j, k], float) @ box
+                r = np.linalg.norm(d, axis=1)
+                m = (r <= cut) & (r > 1e-9)
+                if not m.any():
+                    continue
+                ar = alpha * r[m]
+                damped = erfc(ar) + 2.0 * ar / np.sqrt(np.pi) * np.exp(-(ar**2))
+                field += np.sum((q[m] * damped / r[m] ** 3)[:, None] * d[m], axis=0)
+
+    # Reciprocal space: the smooth part, as a sum over lattice vectors.
+    recip = 2.0 * np.pi * inv.T  # rows are the reciprocal lattice vectors
+    rng = range(-int(k_max), int(k_max) + 1)
+    mesh = np.array([[i, j, k] for i in rng for j in rng for k in rng if (i, j, k) != (0, 0, 0)])
+    kvec = mesh @ recip
+    k2 = np.einsum("ij,ij->i", kvec, kvec)
+    weight = np.exp(-k2 / (4.0 * alpha**2)) / k2
+    keep = weight > 1e-12 * weight.max()  # the Gaussian, not k_max, sets the real cut
+    kvec, weight = kvec[keep], weight[keep]
+    # Chunked: the full sin() matrix would be k by N, ~1 GB for a protein and 25k charges.
+    for lo in range(0, len(kvec), 512):
+        kc, wc = kvec[lo : lo + 512], weight[lo : lo + 512]
+        phase = np.sin(kc @ d0.T) @ q  # sum_i q_i sin(k . (point - r_i))
+        field += (4.0 * np.pi / volume) * np.sum((wc * phase)[:, None] * kc, axis=0)
+    return COULOMB_V_A_PER_E * field
+
+
+def bond_field_ewald(
+    positions_A: np.ndarray,
+    charges_e: np.ndarray,
+    probe_indices: Sequence[int],
+    first: int,
+    second: int,
+    box_A: np.ndarray,
+    alpha_inv_A: float = 0.15,
+    k_max: int = 13,
+) -> dict[str, float]:
+    """:func:`bond_field` with the lattice summed by Ewald instead of truncated.
+
+    The probe's own charges are removed by subtracting their Ewald field, not by masking
+    them out of the sum: the reciprocal part is a single sum over the whole cell, so a
+    masked charge would still be present in it. Both parts are linear in the charges, so
+    the difference of two Ewald sums is exactly the field of the remaining charges.
+    """
+    pos = np.asarray(positions_A, float)
+    q = np.asarray(charges_e, float)
+    probe = np.asarray(sorted(set(int(i) for i in probe_indices)), dtype=int)
+    for idx in (first, second):
+        if idx not in probe:
+            raise ValueError(f"bond atom {idx} is not in probe_indices")
+    midpoint = 0.5 * (pos[first] + pos[second])
+    total = ewald_field(pos, q, midpoint, box_A, alpha_inv_A, k_max)
+    own = ewald_field(pos[probe], q[probe], midpoint, box_A, alpha_inv_A, k_max)
+    field = (total - own) * MV_CM_PER_V_A
+    axis = bond_unit_vector(pos, first, second)
+    proj = float(np.dot(field, axis))
+    return {
+        "projection_MV_cm": proj,
+        "magnitude_MV_cm": abs(proj),
+        "total_field_MV_cm": float(np.linalg.norm(field)),
+        "bond_length_A": float(np.linalg.norm(pos[second] - pos[first])),
+        "net_charge_summed_e": float(q.sum() - q[probe].sum()),
+    }

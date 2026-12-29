@@ -102,3 +102,103 @@ def test_rejects_malformed_input():
         efield.coulomb_field(np.zeros((1, 3)), np.zeros(1), np.ones(3), box_A=[1.0, -2.0, 3.0])
     with pytest.raises(ValueError, match="not in probe_indices"):
         efield.bond_field(np.zeros((3, 3)), np.zeros(3), probe_indices=[0], first=0, second=2)
+
+
+def _dipole_free_cell(box, seed=3, n=6):
+    """A neutral, dipole-free set of charges, so a direct lattice sum is unconditionally
+    comparable with Ewald's conducting-boundary convention."""
+    rng = np.random.default_rng(seed)
+    centre = 0.5 * np.asarray(box, float).sum(0)
+    half = rng.uniform(1.0, 14.0, (n, 3))
+    q = rng.normal(0.0, 1.0, n)
+    q -= q.mean()
+    return np.vstack([half, 2 * centre - half]), np.concatenate([q, q])
+
+
+def _direct_lattice_field(pos, q, point, box, n_shell):
+    """Field at ``point`` by summing images directly, over a sphere of ``n_shell`` cells."""
+    from mdbench.engines.efield import COULOMB_V_A_PER_E
+
+    box = np.asarray(box, float)
+    out = np.zeros(3)
+    for i in range(-n_shell, n_shell + 1):
+        for j in range(-n_shell, n_shell + 1):
+            for k in range(-n_shell, n_shell + 1):
+                if i * i + j * j + k * k > n_shell * n_shell:
+                    continue
+                d = point - (pos + np.array([i, j, k], float) @ box)
+                r = np.linalg.norm(d, axis=1)
+                out += np.sum((q / r**3)[:, None] * d, axis=0)
+    return COULOMB_V_A_PER_E * out
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        np.diag([20.0, 20.0, 20.0]),
+        np.array([[20.0, 0.0, 0.0], [3.0, 19.0, 0.0], [-2.0, 4.0, 18.0]]),  # triclinic
+    ],
+    ids=["cubic", "triclinic"],
+)
+def test_ewald_field_matches_a_direct_lattice_sum(box):
+    """The whole point of Ewald here: no cutoff, and it must equal the explicit sum."""
+    from mdbench.engines.efield import ewald_field
+
+    pos, q = _dipole_free_cell(box, seed=11, n=5)
+    point = np.array([6.3, 12.7, 8.1])
+    got = ewald_field(pos, q, point, box, alpha_inv_A=0.35, k_max=14)
+    want = _direct_lattice_field(pos, q, point, box, 20)
+    assert np.allclose(got, want, atol=2e-5), f"{got} != {want}"
+
+
+def test_ewald_field_does_not_depend_on_its_splitting_parameters():
+    """alpha and k_max divide the sum between real and reciprocal space; the total is fixed.
+
+    alpha has a floor: the real-space part is cut at half the box, so the damped tail has to
+    have died by then. At alpha = 0.2 with this 20 A box, erfc(0.2 * 10) = 4.7e-3 of that part
+    is still being thrown away, and the answer moves - which the last assertion pins down, so
+    that a future default cannot drift below the floor unnoticed.
+    """
+    from mdbench.engines.efield import ewald_field
+
+    box = np.diag([20.0, 20.0, 20.0])
+    pos, q = _dipole_free_cell(box)
+    point = np.array([7.0, 9.0, 11.0])
+    ref = ewald_field(pos, q, point, box, 0.35, 14)
+    for alpha, k_max in ((0.30, 12), (0.40, 16), (0.45, 18)):
+        got = ewald_field(pos, q, point, box, alpha, k_max)
+        assert np.allclose(got, ref, atol=1e-4), f"alpha={alpha}: {got} != {ref}"
+    too_soft = ewald_field(pos, q, point, box, 0.20, 10)
+    assert not np.allclose(too_soft, ref, atol=1e-4)
+
+
+def test_ewald_field_of_a_charged_cell_is_rejected_by_neutrality_of_the_remainder():
+    """A probe's own charges leave the sum by subtraction, not by masking.
+
+    Masking would be wrong: the reciprocal part is one sum over the cell, so a masked charge
+    is still inside it. With only probe charges present the two sums cancel exactly.
+    """
+    from mdbench.engines.efield import bond_field_ewald
+
+    box = np.diag([20.0, 20.0, 20.0])
+    pos = np.array([[8.0, 10.0, 10.0], [9.2, 10.0, 10.0], [10.4, 10.0, 10.0]])
+    q = np.array([0.5, -0.5, 0.0])
+    out = bond_field_ewald(pos, q, [0, 1, 2], 0, 1, box)
+    assert abs(out["projection_MV_cm"]) < 1e-6
+    assert abs(out["net_charge_summed_e"]) < 1e-9
+
+
+def test_bond_field_ewald_excludes_only_the_probe():
+    """With the probe removed by subtraction, what is left must match a direct sum."""
+    from mdbench.engines.efield import MV_CM_PER_V_A, bond_field_ewald, bond_unit_vector
+
+    box = np.diag([24.0, 24.0, 24.0])
+    rest, q_rest = _dipole_free_cell(box, seed=5, n=4)
+    probe = np.array([[11.0, 12.0, 12.0], [12.2, 12.0, 12.0]])
+    pos = np.vstack([probe, rest])
+    q = np.concatenate([[0.4, -0.4], q_rest])
+    got = bond_field_ewald(pos, q, [0, 1], 0, 1, box, 0.35, 14)
+    mid = 0.5 * (pos[0] + pos[1])
+    want = _direct_lattice_field(rest, q_rest, mid, box, 20) * MV_CM_PER_V_A
+    axis = bond_unit_vector(pos, 0, 1)
+    assert got["projection_MV_cm"] == pytest.approx(float(np.dot(want, axis)), abs=2e-4)

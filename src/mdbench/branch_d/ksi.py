@@ -319,6 +319,70 @@ def _cutoff_spread(series: Mapping[str, Sequence[float]]) -> float:
     return float(0.5 * (v.max() - v.min())) if v.size > 1 else 0.0
 
 
+def _l1_geometry(
+    x: np.ndarray,
+    info: dict[str, Any],
+    cfg: Mapping[str, Any],
+    system: Any,
+    topology: Any,
+    guest: Sequence[int],
+) -> np.ndarray:
+    """Orient and relax the hydrogens of one placement, recording what moved."""
+    if cfg["field"].get("orient_polar_hydrogens"):
+        x, turned = orient_polar_hydrogens(
+            system, topology, x, guest, float(cfg["field"].get("orient_within_A", 8.0))
+        )
+        info |= {"orient_polar_hydrogens": True, "turned": turned}
+    if cfg["field"].get("relax_hydrogens"):
+        x = relax_hydrogens(system, topology, x)
+        info["relax_hydrogens"] = True
+    return x
+
+
+def _l1_projection(
+    x: np.ndarray,
+    cfg: Mapping[str, Any],
+    charges: np.ndarray,
+    guest: Sequence[int],
+    c_idx: int,
+    o_idx: int,
+    cutoffs: Sequence[float],
+    box_A: np.ndarray,
+) -> dict[str, Any]:
+    """The projected field of one geometry, by Ewald or by the cutoff series."""
+    if str(cfg["field"].get("summation", "cutoff")) == "ewald":
+        return efield.bond_field_ewald(
+            x, charges, guest, c_idx, o_idx, box_A,
+            float(cfg["field"].get("ewald_alpha_inv_A", 0.15)),
+            int(cfg["field"].get("ewald_k_max", 13)),
+        )  # fmt: skip
+    return field_on_frame(x, charges, guest, c_idx, o_idx, cutoffs, box_A)
+
+
+def jitter_hydrogens(
+    topology: Any, positions_A: np.ndarray, seed: int, sigma_A: float
+) -> np.ndarray:
+    """``positions_A`` with every hydrogen displaced by a seeded Gaussian offset.
+
+    OpenMM places added hydrogens at random offsets and then minimises, so the network it
+    produces is one draw, not the structure's own answer. Seeding makes a run reproducible
+    but does not make that draw right. Re-drawing it, then re-orienting and re-minimising,
+    measures how much of the field the placement decides - which at L1 is the uncertainty
+    that matters, the cutoff having been removed by the Ewald sum.
+    """
+    from openmm import unit
+
+    rng = np.random.default_rng(int(seed))
+    out = np.array(positions_A, float)
+    h = [
+        a.index
+        for a in topology.atoms()
+        if a.element is not None and a.element.mass < 2 * unit.dalton
+    ]
+    out[h] += rng.normal(0.0, float(sigma_A), (len(h), 3))
+    return out
+
+
 # ----------------------------------------------------------------------- L1 static
 
 
@@ -328,6 +392,8 @@ def _cutoff_spread(series: Mapping[str, Sequence[float]]) -> float:
 @register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_dimer_hrelax")
 @register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_horient")
 @register(branch="d", system="ksi", level="L1", method="static_crystal_field_pbc_dimer_horient")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_ewald_horient")
+@register(branch="d", system="ksi", level="L1", method="static_crystal_field_ewald_dimer_horient")
 def ksi_l1_static(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     """Field from fixed point charges on the prepared crystal geometry; no sampling.
 
@@ -352,26 +418,35 @@ def ksi_l1_static(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
         charges = system_charges(d / FILES["complex_system"])
         if len(charges) != len(pos):
             raise ValueError(f"{vid}: {len(charges)} charges for {len(pos)} atoms")
-        relax: dict[str, Any] = {"relax_hydrogens": False, "orient_polar_hydrogens": False}
-        if cfg["field"].get("orient_polar_hydrogens") or cfg["field"].get("relax_hydrogens"):
-            t_rel = time.perf_counter()
-            sysm = read_system(d / FILES["complex_system"])
-            if cfg["field"].get("orient_polar_hydrogens"):
-                pos, turned = orient_polar_hydrogens(
-                    sysm, pdb.topology, pos, probe_indices(prep, prepared, vid)[0],
-                    float(cfg["field"].get("orient_within_A", 8.0)),
-                )  # fmt: skip
-                relax |= {"orient_polar_hydrogens": True, "turned": turned}
-            if cfg["field"].get("relax_hydrogens"):
-                pos = relax_hydrogens(sysm, pdb.topology, pos)
-                relax["relax_hydrogens"] = True
-            relax["relax_s"] = round(time.perf_counter() - t_rel, 1)
         box_A = efield.box_rows_A(pdb.topology.getPeriodicBoxVectors())
         guest, c_idx, o_idx = probe_indices(prep, prepared, vid)
-        res = field_on_frame(pos, charges, guest, c_idx, o_idx, cutoffs, box_A)
-        unc = _cutoff_spread(res["cutoff_series"])
-        rows.append(row(gt, vid, abs(res["projection_MV_cm"]), unc))
-        diag[vid] = {**res, **relax, "wall_clock_s": round(time.perf_counter() - t0, 2),
+        sysm = None
+        if cfg["field"].get("orient_polar_hydrogens") or cfg["field"].get("relax_hydrogens"):
+            sysm = read_system(d / FILES["complex_system"])
+
+        info: dict[str, Any] = {"relax_hydrogens": False, "orient_polar_hydrogens": False}
+        geo = (cfg, sysm, pdb.topology, guest)
+        proj = (cfg, charges, guest, c_idx, o_idx, cutoffs, box_A)
+        res = _l1_projection(_l1_geometry(pos, info, *geo), *proj)
+        n_rep = int(cfg["field"].get("hydrogen_replicates", 0))
+        jitter = float(cfg["field"].get("hydrogen_jitter_A", 0.10))
+        repl = [res["projection_MV_cm"]]
+        for seed in range(1, n_rep):
+            x = jitter_hydrogens(pdb.topology, pos, seed, jitter)
+            repl.append(_l1_projection(_l1_geometry(x, {}, *geo), *proj)["projection_MV_cm"])
+        if n_rep > 1:
+            # The spread over hydrogen placements, which is what L1 cannot pin down. With a
+            # cutoff the truncation spread is added in quadrature; with Ewald there is none.
+            unc = float(np.std(repl, ddof=1))
+            if "cutoff_series" in res:
+                unc = float(np.hypot(unc, _cutoff_spread(res["cutoff_series"])))
+            value = float(np.mean(np.abs(repl)))
+        else:
+            unc = _cutoff_spread(res["cutoff_series"]) if "cutoff_series" in res else 0.0
+            value = abs(res["projection_MV_cm"])
+        rows.append(row(gt, vid, value, unc))
+        diag[vid] = {**res, **info, "hydrogen_replicates": repl,
+                     "wall_clock_s": round(time.perf_counter() - t0, 2),
                      "box_A": box_A.tolist()}  # fmt: skip
     _json({"cutoffs_A": cutoffs, "variants": diag, "rows": rows}, run_dir / "l1_static_field.json")
     return rows

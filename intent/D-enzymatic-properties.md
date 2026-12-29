@@ -60,9 +60,9 @@ the signed value is kept as a diagnostic.
 
 | Variant | L0 null (bulk water) | L1, monomer | L1, A+B dimer | Measured |
 |---|---|---|---|---|
-| WT | 40 ± 10 | 10.3 ± 10.7 | 17.4 ± 7.6 | 144 ± 6 |
-| Y16F | 40 ± 10 | 50.2 ± 12.4 | 50.0 ± 8.7 | 60 ± 3 |
-| cost | seconds, no structure | ~3 min | ~5 min | — |
+| WT | 40 ± 10 | 12.2 ± 2.5 | 10.7 ± 0.8 | 144 ± 6 |
+| Y16F | 40 ± 10 | 48.4 ± 0.7 | 49.2 ± 0.5 | 60 ± 3 |
+| cost | seconds, no structure | ~7 min | ~19 min | — |
 
 - **L1 is worse than the null on the wild type.** The null predicts bulk water's 40 MV/cm for
   every variant and is 104 MV/cm from the measurement; L1 is 134 MV/cm away. L1 beats the null
@@ -98,9 +98,27 @@ the signed value is kept as a diagnostic.
   steady +53, and residue 16 everything else. The dimer is now built anyway
   (`configs/d_ksi_prep_dimer.yml`, chains A+B of REMARK 350), because an interfacial site should
   not be guessed at, but it was not the error.
-- **Uncertainties are still truncation-only** and still do not cover polarisation, one
-  configuration, or the rebuilt mutant side chain. The cutoff spread grew to ±11-12 MV/cm once
-  the hydrogens were placed properly.
+- **The error bars were measuring a numerical artifact, and no longer are (2026-12-29).** L1
+  summed the lattice to a cutoff and took the spread across cutoff radii as the uncertainty.
+  Both halves of that were wrong. Truncating per *atom* slices through charged groups: the
+  sphere carries -5.7 e of spurious net charge at 14 A, and the wild-type field jumped 19 MV/cm
+  between 12 and 16 A. Summing whole residues instead removes that jitter (spread 18.7 -> 2.1
+  MV/cm over 10-16 A), and an Ewald sum removes the cutoff altogether.
+  - `efield.ewald_field` sums the whole periodic lattice. It agrees with a direct lattice sum
+    to 1e-6 in a cubic box and 3e-7 in a triclinic one, and is independent of its own splitting
+    parameters to 0.01 MV/cm. The probe's own charges leave by subtracting their Ewald field,
+    not by masking, because the reciprocal part is one sum over the cell.
+  - The converged field is 69.7 MV/cm for the wild type **on the as-prepared geometry**, which
+    matches the whole-residue plateau at 10-16 A, *not* the 86.8 MV/cm that the atom-based sum
+    reached at 24 A. The apparent climb beyond 16 A was itself an artifact of a growing,
+    uncompensated sphere - there is no missing long-range contribution.
+  - With no truncation left, the uncertainty now comes from re-drawing the hydrogen placement
+    five times and re-orienting and re-minimising each (`jitter_hydrogens`), which is what L1
+    genuinely cannot determine. The wild type's spread is 2.5 MV/cm and Y16F's 0.7, and that
+    ordering is the point: only the wild type has the Tyr16 hydroxyl whose angle is in question.
+    In the dimer, where that hydroxyl is held by its hydrogen bond, the spread falls to 0.8.
+  - Still **not** covered: polarisation, a single configuration, the rebuilt mutant side chain.
+    Those are what L2 exists to test, and L2 needs a GPU.
 - **Only two variants have verified references.** The published correlation spans Y16S, D103N,
   D103L, Y57F and D40N, whose values are in the source's table S2 - supplementary material that
   was not retrieved (Europe PMC returned HTTP 500). Until it is, the field-versus-barrier line

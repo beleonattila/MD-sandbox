@@ -44,6 +44,13 @@ SUPERSEDED = {
     "barrier; see static_crystal_field_pbc_horient",
     ("d", "static_crystal_field_pbc_dimer_hrelax"): "local minimisation cannot cross a torsional "
     "barrier; see static_crystal_field_pbc_dimer_horient",
+    # The ..._horient predictions stand, but their uncertainty was the spread of a truncated
+    # lattice sum, which is a numerical artifact and not an error bar. The Ewald methods sum
+    # the whole lattice and take the uncertainty from the hydrogen placement instead.
+    ("d", "static_crystal_field_pbc_horient"): "cutoff truncation, and a truncation spread for "
+    "an uncertainty; see static_crystal_field_ewald_horient",
+    ("d", "static_crystal_field_pbc_dimer_horient"): "cutoff truncation, and a truncation spread "
+    "for an uncertainty; see static_crystal_field_ewald_dimer_horient",
 }
 
 
