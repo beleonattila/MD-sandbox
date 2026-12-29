@@ -154,3 +154,33 @@ user's own uncommitted edits.
 artifact https://claude.ai/artifact/WBd49c5ghQHLmJn9yWjZ2P with the same three header
 lines as the overview prepended. Update both when a decision is made or a run changes the
 estimates.
+
+## Branch D — enzymatic properties (`results/d.parquet`, staged)
+
+Rows are **not** in `results/d.parquet` yet: this session's runs were written to a staging
+directory for the parent session to merge (`runs/_staged/branch_d/d.parquet`, 4 rows).
+
+```bash
+MM="~/.local/bin/micromamba run -r ~/micromamba"
+# Build the two KSI variants that have a verified reference (CPU, ~45 s each)
+$MM -n mdbench-md python -m mdbench.branch_d.ksi_prep configs/d_ksi_prep.yml
+# L0 null and L1 static field (CPU, seconds)
+for c in d_ksi_l0_null d_ksi_l1_static; do $MM -n mdbench-md make run CONFIG=configs/$c.yml; done
+# Chorismate mutase: structure survey only, no system is built (CPU, seconds)
+$MM -n mdbench-md python -m mdbench.branch_d.cm_prep configs/d_cm_prep.yml
+```
+
+### Configured, not yet run
+
+```bash
+# L2: field from short MD, 2 variants x 3 replicates of 2 ns, ~25k atoms.
+# GPU, well under the 6 h ask-first threshold; ~1 GB VRAM. Writes full-system frames
+# (md.xtc_selection: all), so expect a few hundred MB under runs/d/ksi.
+$MM -n mdbench-md make run CONFIG=configs/d_ksi_l2_md.yml
+```
+
+Branch D cannot be scored beyond these two variants: the rest of the published variant
+series needs table S2 of doi:10.1126/science.1259802, which has not been retrieved. The
+chorismate mutase half is blocked on a multi-chain protein preparation, because the BsCM
+active site sits at a subunit interface (`systems/cm/prep.yml`).
+

@@ -1,7 +1,7 @@
 # Intent: branch D — enzymatic properties
 
 - **Author:** Attila Beleon
-- **Status:** draft
+- **Status:** in progress — KSI L0/L1 run and staged (`src/mdbench/branch_d/`, `configs/d_*.yml`); L2 configured, not run; chorismate mutase surveyed but not built
 - **Created:** 2026-09-27
 - **Ladder:** `docs/LADDER.md` · **Systems:** `docs/SYSTEMS.md`
 
@@ -47,6 +47,71 @@ hardware and it is enough.
 3. Where the distal-mutation effects are not reproduced, that is written up as a
    result — with which of the four ensemble mechanisms could account for it, and
    which the method used is structurally unable to see.
+
+## Progress (2026-12-29)
+
+Ketosteroid isomerase. The scored observable is the ensemble-average electric field the
+active site exerts on the C=O bond of bound 19-nortestosterone, which vibrational Stark
+effect spectroscopy measures directly (`data/experimental/ksi_field_vs_barrier.yml`,
+doi:10.1126/science.1259802). Systems are built from 5KP4 (pKSI + 19-NT, 1.71 A) with
+Sage 2.3.0 + ff14SB, TIP3P, 0.05 M NaCl — the same builder branch A uses. Magnitudes are
+compared, not signed values: which direction a paper projects onto is rarely stated, and
+the signed value is kept as a diagnostic.
+
+| Variant | L0 null (bulk water) | L1 static crystal field | Measured |
+|---|---|---|---|
+| WT | 40 ± 10 | 66.9 ± 7.5 | 144 ± 6 |
+| Y16F | 40 ± 10 | 47.0 ± 5.9 | 60 ± 3 |
+| Tyr16 H-bond contribution | 0 | 19.9 | 84 ± 7 |
+| cost | seconds, no structure | seconds per variant | — |
+
+- **Fixed point charges underestimate the field by about half** on the wild type
+  (66.9 against 144), and underestimate the Tyr16 hydrogen-bond contribution by a factor
+  of four (19.9 against 84). This reproduces a negative result the source reports itself
+  (its text S4 and fig. S8: fields from classical MD of this complex do not agree with
+  its measurements), so L1 and L2 here are a reproduction, not an open question.
+- **The null is beaten, but only just, and only on the wild type.** L1 moves 27 MV/cm
+  towards the measurement on WT and 7 MV/cm on Y16F, against a gap of 77 and 13.
+- **Uncertainties are truncation-only.** The L1 error bar is half the spread of the
+  Coulomb sum across cutoffs of 12-16 A. It does not cover the much larger errors: one
+  configuration with unequilibrated packmol water, fixed charges with no polarisation,
+  and the missing dimer partner (below). Do not read it as an accuracy estimate.
+- **Two limitations are recorded, not excused.** Only the ligand-bearing subunit is
+  prepared, although the biological unit is a dimer and the source attributes about half
+  the field to the protein beyond the two active-site hydrogen bonds; and the mutant is
+  built by rebuilding a side chain on the wild-type backbone, not from its own structure.
+  Both are in `systems/ksi/prep.yml` under `decisions`.
+- **A sign-convention and box trap, recorded because it nearly passed as a result.** The
+  prepared boxes are rhombic dodecahedra. Applying an orthorhombic minimum image to one
+  maps distant atoms to within a fraction of an Angstrom of the probe and gave 5331 MV/cm.
+  `engines/efield.orthorhombic_box_A` now refuses a triclinic box, and the configs keep
+  `field.minimum_image: false` with a cutoff below the probe-to-boundary distance (16 A).
+- **Only two variants have verified references.** The published correlation spans Y16S,
+  D103N, D103L, Y57F and D40N, whose frequencies and barriers are in the source's table S2
+  — supplementary material that was not retrieved. Until it is, the field-versus-barrier
+  line (`dG = 1.05|F| + 18.8`, R^2 = 0.98) cannot be scored, only quoted. D40N is excluded
+  from that line in the source itself: it kills the rate ~10^6-fold while shifting the
+  frequency by 6 cm^-1, because Asp40 is the general base rather than an electrostatic
+  stabiliser.
+- **Not done:** L2 (short MD, 3 replicates per variant, `configs/d_ksi_l2_md.yml`) is
+  configured and needs a GPU; L3 and L4 are not designed for KSI.
+
+Chorismate mutase. Surveyed, not built (`systems/cm/prep.yml`,
+`python -m mdbench.branch_d.cm_prep`). 2CHT holds four trimers with a transition-state
+analogue (TSA) in all twelve sites; 1DBF is one trimer at 1.30 A with no ligand. Arg7 and
+Arg90 are resolved in every chain surveyed.
+
+- **Blocked on a multi-chain preparation.** Every one of the twelve TSA sites in 2CHT is
+  lined by two chains, confirming from the coordinates that the active site is
+  interfacial. The repo's protein preparation keeps a single chain, so no chorismate
+  mutase level can run until that is extended. This is the next piece of work on this
+  branch and it is not started.
+- **The reaction coordinate is undesigned.** The Claisen rearrangement makes and breaks
+  bonds, so a fixed-charge force field cannot follow it: an L3 "classical PMF" needs a
+  reactive treatment or it is not a reaction path. Barriers to compare against are in
+  `data/experimental/cm_activation_parameters.yml` (uncatalysed 24.5, BsCM 15.4 kcal/mol),
+  but every one of those numbers was read in a third paper's table rather than in the
+  primary experimental papers, and is marked `secondary_source: true` until that is fixed.
 
 ## Open questions and one live wire
 
