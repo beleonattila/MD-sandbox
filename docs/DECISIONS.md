@@ -32,6 +32,8 @@ None of the open questions may be acted on until the user answers it.
 | 2026-12-29 | C | Item 8: corrected rows are appended under new method names (`msm_deeptime_trajboot`, `umbrella_mbar_phi_psi`); the old rows stay and are listed as superseded. | `results/` is never discarded. |
 | 2026-12-29 | C | Item 9: ala2 is scored against measured αR populations (Grdadolnik 2011, 0.11; 0.04–0.18 over all sources). | It tests the force field, not the sampling. No simulation reference for ff14SB + TIP3P was found. |
 | 2026-12-29 | all | Item 11: rows keep raw `wall_clock_s`; scores and plots scale throttled sessions to full GPU speed and flag them (`src/mdbench/cost.py`, `results/<branch>.sessions.jsonl`). | The cost axis compares methods, not how much of the laptop was free. |
+| 2026-12-29 | all | ABFE legs and umbrella windows can run as separate scheduler jobs with a combine step: `mdbench submit --split`, `mdbench run --part / --combine` (`docs/SCHEDULER.md`). Was open item 12. The one-job path is unchanged: re-analysing the stored amantadine ABFE and ala2 umbrella runs reproduces their rows. | Lets parts share the GPU. AdK windows are chained by default, so they gain nothing until `chain_starts` is off, which is a different calculation. |
+| 2026-12-29 | C | Fixed the AdK umbrella runner before its first use: it crashed when reading the first window's COLVAR, and the equilibration rows PLUMED prints before the clock reset would have been analysed. | No result is affected; the run has never been started. |
 
 The 2026-12-29 entries: the user asked for the whole TODO list to be implemented; the option
 taken in each was Claude's recommendation.
@@ -66,7 +68,4 @@ The same questions, with options and their consequences, are laid out in
 
 ### Scheduler (2026-11-28)
 11. Settled 2026-12-29 (`wall_clock_s` of a throttled run).
-12. **ABFE legs as separate tasks.** Running the complex and solvent legs (and umbrella
-    windows) as independent scheduler tasks would let them run side by side at partial GPU
-    shares. It changes `branch_a/ladder.py` and the umbrella runner; not started.
-
+12. Settled 2026-12-29 (ABFE legs and umbrella windows as separate jobs).

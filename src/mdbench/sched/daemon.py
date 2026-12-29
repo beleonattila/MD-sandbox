@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from mdbench import REPO_ROOT, progress
+from mdbench import REPO_ROOT, parts, progress
 from mdbench.sched import db
 from mdbench.sched.planner import Item, estimate, plan
 from mdbench.sched.resources import (
@@ -530,10 +530,14 @@ class Daemon:
             Path.home() / "micromamba" / "envs" / j["env"]
         )
         n_sess = len(db.sessions(self.con, j["id"])) + 1
-        unit = f"mdbench-job{j['id']}-s{n_sess}"
+        # Job ids restart in every queue (tests, a recreated sched.db), and systemd refuses a
+        # scope name that is in use, so the name also says which daemon started it and when.
+        unit = f"mdbench-job{j['id']}-s{n_sess}-{os.getpid():x}-{int(time.time()):x}"
         alloc.scope = self.use_scope
         cmd = launch_prefix(alloc, unit, self.use_scope)
         cmd += [f"{py}/bin/python", "-m", "mdbench", "run", j["config"]]
+        if j["part"]:
+            cmd += ["--combine"] if j["part"] == parts.COMBINE else ["--part", j["part"]]
         if limit is not None:
             cmd += ["--minutes", f"{limit:.2f}"]
         if req.grace_min:

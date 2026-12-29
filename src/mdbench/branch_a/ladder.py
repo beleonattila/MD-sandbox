@@ -16,7 +16,8 @@ Runners (``method``):
 - L2 ``mmgbsa_obc2``: explicit-solvent MD of the complex, frames rescored by MM/GBSA.
 - L3 ``abfe_hrex_mbar``: absolute binding free energy, alchemical decoupling with
   Hamiltonian replica exchange and MBAR (runs in ``mdbench-fe``; see
-  :mod:`mdbench.engines.abfe`).
+  :mod:`mdbench.engines.abfe`). The two legs of each ligand can run as separate parts
+  (:mod:`mdbench.parts`).
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ from mdbench.branch_a.common import (
     reference_fields,
 )
 from mdbench.branch_c.adk import repo_path
-from mdbench.registry import register
+from mdbench.registry import PartSpec, register, register_parts
 
 log = logging.getLogger(__name__)
 
@@ -411,6 +412,34 @@ def l2_mmgbsa_ie(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- L3
 
 
+ABFE_LEGS = ("solvent", "complex")
+
+
+def _abfe_leg(cfg: Mapping[str, Any], run_dir: Path, gid: str, leg: str) -> dict[str, Any]:
+    """One leg's result: read back if finished, otherwise sampled, analysed and stored."""
+    from mdbench.engines import abfe
+
+    out = run_dir / gid / leg
+    done = out / "leg_result.json"
+    if done.exists():
+        return json.loads(done.read_text())
+    if budget.stop_requested():  # do not start a leg (minutes of set-up) past the budget
+        raise budget.RunPaused(f"{gid}/{leg}: not started, time budget used")
+    idx = json.loads(prepared(cfg, gid, "indices").read_text())
+    res = abfe.run_leg(
+        leg=leg,
+        system_xml=prepared(cfg, gid, f"{leg}_system"),
+        pdb=prepared(cfg, gid, f"{leg}_pdb"),
+        indices=idx[leg],
+        guest_charge=int(idx["guest_formal_charge"]),
+        cfg=cfg["abfe"],
+        md=cfg["md"],
+        out=out,
+    )
+    _json(res, done)
+    return res
+
+
 @register(branch="a", system="cb7", level="L3", method="abfe_hrex_mbar", pausable=True)
 @register(branch="a", system="cb7", level="L3", method="abfe_hrex_mbar_pilot", pausable=True)
 @register(branch="a", system="t4l", level="L3", method="abfe_hrex_mbar", pausable=True)
@@ -422,33 +451,34 @@ def l3_abfe(cfg: dict[str, Any], run_dir: Path) -> list[dict[str, Any]]:
     rows = []
     gids = list(guest_ids(cfg))
     for gi, gid in enumerate(gids):
-        idx = json.loads(prepared(cfg, gid, "indices").read_text())
         legs = {}
-        for li, leg in enumerate(("solvent", "complex")):
-            out = run_dir / gid / leg
+        for li, leg in enumerate(ABFE_LEGS):
             progress.stage(f"{gid} {leg} leg", 2 * gi + li, 2 * len(gids))
-            done = out / "leg_result.json"
-            if done.exists():
-                legs[leg] = json.loads(done.read_text())
-                continue
-            if budget.stop_requested():  # do not start a leg (minutes of set-up) past the budget
-                raise budget.RunPaused(f"{gid}/{leg}: not started, time budget used")
-            legs[leg] = abfe.run_leg(
-                leg=leg,
-                system_xml=prepared(cfg, gid, f"{leg}_system"),
-                pdb=prepared(cfg, gid, f"{leg}_pdb"),
-                indices=idx[leg],
-                guest_charge=int(idx["guest_formal_charge"]),
-                cfg=cfg["abfe"],
-                md=cfg["md"],
-                out=out,
-            )
-            _json(legs[leg], done)
+            legs[leg] = _abfe_leg(cfg, run_dir, gid, leg)
         res = abfe.combine(legs, cfg["abfe"], float(cfg["md"]["temperature_K"]))
         _json({"legs": legs, "result": res}, run_dir / gid / "abfe_result.json")
         rows.append(_row(gt, gid, res["dG_kcal"], res["sigma_kcal"], res["wall_clock_s"],
                          legs["complex"]["gpu"]))  # fmt: skip
     return rows
+
+
+def _abfe_run_part(cfg: dict[str, Any], run_dir: Path, part: str) -> None:
+    gid, leg = part.rsplit(".", 1)
+    progress.stage(f"{gid} {leg} leg", 0, 1)
+    _abfe_leg(cfg, run_dir, gid, leg)
+
+
+for _system in ("cb7", "t4l"):
+    register_parts(
+        "a", _system, "L3", "abfe_hrex_mbar",
+        PartSpec(
+            names=lambda cfg: [f"{g}.{leg}" for g in guest_ids(cfg) for leg in ABFE_LEGS],
+            run=_abfe_run_part,
+            done=lambda cfg, rd, part: (
+                rd.joinpath(*part.rsplit(".", 1), "leg_result.json").exists()
+            ),
+        ),
+    )  # fmt: skip
 
 
 __all__ = [

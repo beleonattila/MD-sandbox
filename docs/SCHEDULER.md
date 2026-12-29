@@ -67,6 +67,38 @@ Notes:
 - Several jobs can run at once if their threads are disjoint and their GPU shares, VRAM caps
   and memory fit. A running job is never moved or resized.
 
+## Splitting one run into several jobs
+
+ABFE legs and umbrella windows can run as separate jobs, side by side at partial GPU shares:
+
+```bash
+mdbench parts configs/a_cb7_l3_abfe_s1_g1.yml          # the parts, and which are done
+mdbench submit configs/a_cb7_l3_abfe_s1_g1.yml --split --cpus 4t --gpu 50 --mem 4G --start
+```
+
+This queues one job per unfinished part, plus a combine job (no GPU, minutes) that waits for all
+of them and appends the rows. The config, its hash, the run directory and the numbers are the
+same as for one job. Without the scheduler: `mdbench run CONFIG --part NAME` for each part, then
+`mdbench run CONFIG --combine`. `mdbench run CONFIG` alone still does everything, and also
+finishes a run that was split halfway.
+
+| runner | parts | side by side? |
+|---|---|---|
+| ABFE (`abfe_hrex_mbar`) | `<ligand>.solvent`, `<ligand>.complex` | yes |
+| ala2 umbrella (`umbrella_mbar_phi`) | `win_000` … | yes; a part cannot pause |
+| AdK umbrella (`umbrella_theta_lid`) | `w00` … | only with `umbrella.chain_starts: false`. By default each window starts from the end of the one before, so the jobs queue behind each other. Turning chaining off is a different calculation (new `config_hash`) |
+
+- Resources are per part; `--est` is for the whole run. Use `--mem`, not `--mem-leave`: the
+  latter hands the first job all the memory that is left, so the parts would run in turn.
+- Each part keeps its own `status.json` and `progress.json` in `<run dir>/parts/<part>/`.
+- `wall_clock_s` is the summed time of the parts, not the shorter time you waited. Parts that
+  shared the GPU each ran slower, so the sum overstates the cost (`docs/DECISIONS.md` item 11).
+  Each part's allocations are kept in the combined `status.json` (`parts`).
+- A failed part leaves the combine job `held`: resume the part, then `mdbench release` the
+  combine job.
+- Two processes never work on the same part, nor on a whole run and its parts: the second is
+  refused.
+
 ## Stopping, limits and what is lost
 
 | event | what happens | lost |
@@ -136,9 +168,12 @@ unless `MDBENCH_RESULTS_DIR` points to a scratch dir) and one short AdK MD job:
 - [x] dependencies (`--after`); a failed dependency holds the dependants
 - [x] session budget: the plan finishes what fits, the rest pauses at the end
 - [x] concurrent result writes lose nothing (lock in `schema.append_rows`; the bug was real)
+- [x] split run: three parts side by side, one stopped and resumed, combine gives the same number
+      as one process (self-test job, 2026-12-29)
+- [ ] two ABFE legs side by side on the GPU
 - [ ] a real overnight session under the scheduler, with `watch` checked in the morning
 - [ ] battery pause (unplug the charger during a self-test job)
 - [ ] a reboot in the middle of a job
 
 `make test` runs the fast checks; `pytest -m slow tests/test_sched.py` runs the end-to-end
-ones (~3 min). Open questions: `docs/DECISIONS.md` items 11–12.
+ones (~3 min). Open question: `docs/DECISIONS.md` item 11.

@@ -222,7 +222,7 @@ def test_progress_stages_and_carry_over(tmp_path):
 PY = sys.executable
 
 
-def _chain(n: int, replicate: int) -> float:
+def _chain(n: int, replicate: int | str) -> float:
     state = hashlib.sha256(str(replicate).encode()).hexdigest()
     for step in range(n):
         state = hashlib.sha256(f"{state}:{step}".encode()).hexdigest()
@@ -427,3 +427,30 @@ def test_e2e_session_budget_plan(sched):
     j = sched.job(2)
     assert j["state"] == "pending" and j["reason"] == "session budget used"
     assert 0.0 < sched.progress(2) < 1.0
+
+
+@pytest.mark.slow
+def test_e2e_split_run_side_by_side(sched):
+    """`submit --split`: parts run at once, one is stopped and resumed, combine adds the row."""
+    cfg = Path(sched.config("split", 11, n_steps=24, n_parts=3))
+    cfg.write_text(cfg.read_text().replace("method: steps", "method: split_steps"))
+    out = sched.cli("submit", str(cfg), "--split", "--cpus", "1t", "--gpu", "0", "--mem", "1G")
+    assert "3 part job(s) and a combine job" in out
+    d = sched.daemon("--exit-when-idle")
+    for jid in (1, 2, 3):
+        sched.wait(jid, ("running",))
+    assert "waiting for job(s) 1,2,3" in sched.job(4)["reason"]
+    _until(lambda: sched.progress(2) > 0.2)
+    sched.cli("stop", "2")
+    sched.wait(2, ("paused",))
+    for jid in (1, 3):
+        sched.wait(jid, ("done",))
+    assert sched.job(4)["state"] == "pending"  # a paused part holds the combine step back
+    sched.cli("resume", "2")
+    if d.poll() is not None:  # it was idle for a moment while job 2 was paused
+        d = sched.daemon("--exit-when-idle")
+    sched.wait(4, ("done",))
+    assert sched.prediction(11) == sum(_chain(24, f"11.p{i}") for i in range(3))
+    st = json.loads((Path(sched.job(4)["rundir"]) / "status.json").read_text())
+    assert st["parts"]["p1"]["history"][0]["alloc"]["n_threads"] == 1  # each part's resources
+    assert d.wait(60) == 0
