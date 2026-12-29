@@ -1,0 +1,55 @@
+# Ground truth for branch C on alanine dipeptide (Ac-Ala-NHMe) in water: backbone
+# conformer populations from vibrational spectroscopy. Adopted as published, not curated
+# (docs/GROUND_TRUTH.md). Not attached to results/c.parquet yet: see ala2_reference_status.md.
+system: ala2
+observable: basin_population
+value: per basin, see `basins`
+data_file: null
+uncertainty: per basin, see `basins`
+uncertainty_kind: range        # agreement between the two spectroscopies, as estimated by the authors
+units: fraction
+temperature_K: 303.15          # 30 C, Table 2 (infrared). Table 1 does not state it for the Raman column
+buffer: null                   # aqueous solution; sample details are in the SI, which was not read
+pH: null                       # not given for Ala in the main text (neutral, non-titratable)
+doi: 10.1073/pnas.1017317108
+location: Table 1, row Ala, infrared columns (same values at 30 C in Table 2)
+method: amide III band fitting, ATR infrared; Raman as the paper's independent check
+citation: >-
+  Grdadolnik, Mohacek-Grosev, Baldwin & Avbelj (2011) PNAS 108:1794-1798, "Populations of the
+  three major backbone conformations in 19 amino acid dipeptides" (full text: PMC3033284)
+published:                     # exactly as printed: f(PII), f(alphaR), f(beta)
+  infrared: {PII: 0.60, alphaR: 0.11, beta: 0.29}
+  raman: {PII: 0.62, alphaR: 0.09, beta: 0.29}
+basins:                        # mapped to the rectangles of configs/c_ala2_base.yml
+  C7eq_beta:
+    value: 0.89                # sum PII + beta (Raman: 0.91); both centres lie in this rectangle
+    uncertainty: 0.02          # 0.01 per conformer, added linearly
+  alphaR:
+    value: 0.11                # Raman: 0.09
+    uncertainty: 0.01
+  alphaL_C7ax: null            # not resolved: the paper normalises to three phi < 0 conformers
+band_centres_deg:              # (phi, psi) given in the paper
+  PII: [-75, 145]
+  beta: [-120, 120]
+  alphaR: [-60, -40]
+derived:                       # computed here from `published`, not printed in the paper
+  dG_alphaR_vs_C7eq_beta_kcal_mol: 1.26   # -RT ln(0.11 / 0.89) at 303.15 K
+other_measurements:            # same molecule; the spread is the realistic uncertainty
+  - source: Raman skeletal bands (810-950 cm-1), two laboratories
+    doi: 10.1073/pnas.1017317108           # quoted there (its refs 13 and 19); originals not read
+    populations: {PII: [0.76, 0.79], alphaR: [0.18, 0.17], beta: [0.06, 0.06]}
+  - source: Toal et al. (2013) J. Phys. Chem. B 117:3689-3706, amide I' profiles + 3J(HN,Ha), D2O
+    doi: 10.1021/jp310466b                 # Table 1, column AdP (full text: PMC3728831)
+    populations: {PII: 0.74, beta: 0.16, alphaR: 0.04, beta_turn_II: 0.03, beta_turn_I_prime: 0.03}
+notes: >-
+  alphaR is 0.04-0.18 depending on the spectroscopy, far wider than the 0.01 quoted by the
+  authors for their own two fits; score against that range, not against 0.11 +- 0.01. In dG
+  the range is roughly 0.9-1.9 kcal/mol. The populations are model-dependent: they come from
+  fitting overlapping bands and assume equal absorptivity per conformer. Spectroscopic
+  conformers are not integrals over Ramachandran rectangles; the band centres fall inside the
+  mapped rectangles but the bridge region (psi about 0 to 50) has no spectroscopic
+  counterpart. This tests the force field (ff14SB + TIP3P), not whether a sampling method has
+  converged. Leakage: alanine peptide NMR couplings were used to tune Amber backbone terms;
+  whether these data entered ff14SB was not checked.
+added_by: Claude (TODO 5), for Attila Beleon
+verified_on: 2026-12-29
