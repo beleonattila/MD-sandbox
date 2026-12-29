@@ -32,7 +32,12 @@ def test_nve_energy_conservation(tiny_water, tmp_path: Path):
 
     Threshold: |linear drift| < 0.05 kT per degree of freedom per ns, and peak-to-peak
     total energy < 0.005 kT/dof over the run. Measured on this box with CPU PME
-    (tolerance 1e-5), SETTLE and a 0.7-0.8 nm LJ switch: ~0.01 and ~0.0002.
+    (tolerance 1e-5), SETTLE and a 0.7-0.8 nm LJ switch: ~0.004 and ~0.0002.
+
+    10 ps, not 2: over 2 ps the slope is fitted across 40 points of a thermostat-free walk,
+    which gave 0.006-0.038 kT/dof/ns over six seeds and failed the threshold now and then.
+    Over 10 ps it is 0.0033-0.0043 (four seeds, measured 2026-12-29), so a failure here is
+    a real drift and not the fit's noise.
     """
     top, system, pos = tiny_water
     import copy
@@ -43,7 +48,7 @@ def test_nve_energy_conservation(tiny_water, tmp_path: Path):
         timestep_fs=1.0,
         constraint_tolerance=1e-8,
         equilibration_steps=200,
-        n_steps=2000,
+        n_steps=10000,
         log_interval_steps=50,
         traj_interval_steps=0,
         checkpoint_interval_steps=0,
