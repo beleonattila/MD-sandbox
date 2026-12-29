@@ -107,7 +107,7 @@ L4, the ML/MM correction to the T4L ABFE (`mdbench-ml`; not run on the GPU yet).
 test first: it measures ms per step and writes no row. Each ligand needs its L3 result.
 
 ```bash
-$MM -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_smoke.yml
+$MM -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_smoke.yml   # done 2026-12-29: 7.8 ms/step
 for c in benzene toluene ethylbenzene p_xylene propylbenzene butylbenzene benzofuran; do
   $MM -n mdbench-ml make run CONFIG=configs/a_t4l_l4_mlmm_$c.yml; done
 ```

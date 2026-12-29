@@ -68,6 +68,10 @@ Spearman rho with bootstrap 95 % CI; RMSE in kcal/mol; cost is median wall clock
   error beats the null on ρ in 99 % of trials, one with 3 kcal/mol in 81 %. On T4L (n = 7,
   range 2.0 kcal/mol) even a perfect ranking never does. T4L L3 can test absolute accuracy,
   not whether rigour improves ranking.
+- **L4 measured on the GPU (2026-12-29).** The ML/MM correction runs at 7.8 ms/step (complex)
+  and 6.9 ms/step (solvent) for T4L benzene, so a ligand's 660k steps take about 1.4 h, not the
+  1.8-3.7 h estimated from CPU timings. At lambda = 0 the ML/MM system reproduces the classical
+  energy to 0.015 kJ/mol (complex) and 0.0002 (solvent). Peak VRAM is still unmeasured.
 - **MM/GBSA absolute values are meaningless here** (no entropy term): CB7 overbinds by
   ~30 kcal/mol, T4L by ~18. Only its ranking is compared. Worst CB7 case: g17
   (adamantane-1,3-diamine), −82.6 vs −11.3.
