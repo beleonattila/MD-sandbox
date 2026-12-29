@@ -77,12 +77,20 @@ held fixed, so any rented run records its GPU on the row.
 ## Status
 
 Branch C is in progress. Alanine dipeptide has run through L0–L3. Adenylate kinase
-is prepared, with L0–L1 run and the L2/L3 production runs configured but not started.
-Experimental references are not yet attached, so nothing is scored against experiment.
+has run through L0–L1 plus one L2 replicate (100 ns, which never closed); the other four
+L2 replicates and the L3 runs are configured but not started. Branch C has no
+experimental references attached yet, so it is not scored against experiment.
+
 Branch B is in progress: adenylate kinase has run through L0–L2 (ANM, all-atom normal
 modes, 3 × 10 ns MD) and is scored against the crystal open→closed displacement; the
 ten softest ANM modes already capture 97 % of it, and none of the three MD replicates
-closed. Branch A is in progress: CB7 host–guest (15 guests) and T4 lysozyme L99A (7
+closed.
+
+Branch A is in progress: CB7 host–guest (15 guests) and T4 lysozyme L99A (7
 ligands) have run through L0–L2 (heavy-atom null, Vina, MM/GBSA) and are scored
-against experiment; no level yet beats the null outside its 95 % CI, and one CB7 ABFE
-pilot (L3) ran but did not converge. Branch D is at the planning stage.
+against experiment; none of these levels beats the null outside its 95 % CI. At L3 only
+one CB7 guest, amantadine, has run: the ABFE pilot did not converge, and a rerun with a
+denser electrostatics schedule did, giving −20.6 ± 0.6 kcal/mol against −17.19 measured.
+The remaining L3 campaigns are configured but not started.
+
+Branch D is at the planning stage.
