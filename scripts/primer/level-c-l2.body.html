@@ -1,0 +1,114 @@
+<title>Branch C · L2 — Just Watch It</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-c.html">C · Shapes</a>
+</nav>
+<nav class="set" aria-label="Levels in branch C">
+  <span class="lab">Branch C levels</span>
+  <a class="lv" href="level-c-l0.html">L0 · null</a><a class="lv" href="level-c-l1.html">L1 · harmonic</a><span class="here lv">L2 · plain MD</span><a class="lv" href="level-c-l3.html">L3 · enhanced sampling</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">C</span><span class="eyebrow">Branch C · level 2 · no approximations left, and still wrong</span></div>
+  <h1>Just Watch It</h1>
+  <p class="subtitle">Simulate the molecule, count where it goes, and divide. No assumptions at all — and the answer barely moves.</p>
+  <p class="lede">Stop approximating. Put the molecule in water, simulate it, record its two backbone angles every few steps, and count how often it is in each region. For a molecule this small the transitions happen often enough that this actually works — no harmonic assumption, no minimisation, nothing to get wrong but the force field. The answer: <strong>0.307</strong>, against L0's 0.325 and the measured 0.11.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I simulate the molecule and just count where it spends its time. For something this small that's genuinely enough — it flips between shapes constantly. There are no approximations left to blame, and it still says 0.31 where the experiment says 0.11.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Direct histogram estimation from unbiased molecular dynamics</h2>
+    <p><strong>Unbiased</strong> means nothing drives the molecule — it explores by thermal motion alone, so the time it spends somewhere <em>is</em> the probability of being there. Counting occupancies on a grid of the two angles is <strong>histogram estimation</strong>. It is valid only if the run is long enough for many <strong>transitions</strong> between basins, which makes <strong>convergence</strong> the one thing that must be checked. The underlying justification is the <strong>ergodic hypothesis</strong>: a long enough time average equals the ensemble average.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>nothing pushing it</dt><dd>unbiased dynamics</dd><dt>counting where it goes</dt><dd>histogram estimation</dd><dt>time spent = probability</dt><dd>the ergodic hypothesis</dd><dt>hops between shapes</dt><dd>transitions, barrier crossings</dd><dt>has it seen enough hops?</dt><dd>convergence</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>0.307</b>predicted αR population</div>
+    <div><b>±0.030</b>its own uncertainty</div>
+    <div><b data-md="branches.c.levels.L2.methods.md_histogram.wall_clock_h" data-md-fmt="1">—</b>hours of compute</div>
+    <div><b>0.19</b>the gap to the measurement</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · Why this works here</span><h2>Small molecule, low barriers, many crossings</h2></div>
+  <div class="two">
+    <div>
+      <p>Plain simulation is usually hopeless for population estimates, for the reason <a href="level-b-l3.html">branch B's L3</a> describes: the interesting transitions are far too rare to see. Branch B's simulations never crossed once.</p>
+      <p>Alanine dipeptide is different, and that is precisely why it was chosen. The barriers between its backbone basins are only a few kT high, so at room temperature the molecule hops across them constantly — many times per nanosecond. A run of a few nanoseconds therefore contains hundreds of crossings, which is plenty to estimate the populations directly.</p>
+      <p>So this is the rare case where the brute-force approach is legitimate. No bias, no reweighting, no reaction coordinate to choose, no harmonic assumption. Simply: where did it go, and for how long.</p>
+      <div class="callout"><h3>What makes this the branch's anchor</h3><p>Because it needs no methodological choices, L2 is the result the fancier methods above must reproduce. If a biased calculation disagrees with a converged unbiased one on this molecule, the biased calculation is wrong. That is exactly how the broken method at <a href="level-c-l3.html">L3</a> was identified.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="A trajectory hopping repeatedly between two basins on the angle map">
+        <rect x="52" y="26" width="300" height="200" fill="var(--panel)" stroke="var(--rule)"/>
+        <ellipse cx="124" cy="76" rx="42" ry="30" fill="var(--Ctint)" stroke="var(--C)"/>
+        <text x="124" y="80" text-anchor="middle" font-size="10" class="svgink3">C7eq / β</text>
+        <ellipse cx="132" cy="172" rx="36" ry="26" fill="var(--Atint)" stroke="var(--A)"/>
+        <text x="132" y="176" text-anchor="middle" font-size="10" class="svgink3">αR</text>
+        <path id="hop" d="M124 76 Q104 124 132 172 Q156 126 124 76 Q140 128 132 172 Q110 122 124 76" fill="none" stroke="var(--ink3)" stroke-width="1.2" opacity=".55"/>
+        <circle r="5" fill="var(--A)">
+          <animateMotion dur="4s" repeatCount="indefinite"><mpath href="#hop"/></animateMotion>
+        </circle>
+        <text x="202" y="252" text-anchor="middle" font-size="11" class="svgink2">hundreds of crossings in a few nanoseconds</text>
+        <text x="202" y="274" text-anchor="middle" font-size="10" class="svgink3">so the time spent in each basin is a genuine measure of its population</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The result</span><h2>Nothing left to blame but the force field</h2></div>
+  <div class="two">
+    <div>
+      <p>0.307 ± 0.030. The uncertainty is a real statistical one, estimated from the trajectory itself, and it is small enough to matter: the measured 0.11 is more than six standard deviations away.</p>
+      <p>Consider what has been eliminated. There is no harmonic approximation here, so <a href="level-c-l1.html">L1</a>'s problem is gone. There is no minimisation, so no question of which minimum was found. There is no bias and therefore no unbiasing to get wrong. There is no reaction coordinate, so no possibility of having chosen a bad one. The molecule has 22 atoms and crosses its barriers hundreds of times.</p>
+      <p>What remains is the force field. The energies that drive this simulation say the helical basin is more favourable than the measurements say it is, and every method that faithfully samples those energies will report the same thing. Which is what <a href="level-c-l3.html">L3</a> then confirms, four separate ways.</p>
+    </div>
+    <div>
+      <div class="verdict lose">
+        <h3>A converged answer that disagrees with reality</h3>
+        <p>This is the same lesson branch A's L3 teaches with binding energies, arriving from a different direction: convergence is a statement about a calculation's internal consistency, not about its truth. A well-converged simulation of a slightly wrong energy function gives a precise, reproducible, confidently wrong answer.</p>
+      </div>
+      <div class="callout"><h3>Which force field, and why it matters</h3><p>The protein force field used throughout this project. Its backbone preferences were fitted largely to reproduce protein structures, where the helical region genuinely is well populated. A single capped amino acid in water is a different situation, and the fit does not transfer perfectly. That this is a known, documented tendency makes the result a reproduction rather than a discovery — which is what a benchmark should mostly produce.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The limit</span><h2>What L2 cannot do, and why L3 exists anyway</h2></div>
+  <div class="two">
+    <div>
+      <p>If plain simulation works here, why run anything more expensive?</p>
+      <p>Because it works here <em>only</em>. The same approach applied to the second system on this branch — a real enzyme's domain motion — fails completely, for branch B's reason: the barriers are tens of kT and nothing crosses them in any affordable run. Alanine dipeptide is the easy case chosen as a control.</p>
+      <p>The purpose of L3 on this branch is therefore not to beat L2 on this molecule. It is to <strong>validate the enhanced-sampling machinery against a case where the answer is independently known</strong>, so that the same machinery can be trusted on the enzyme, where no unbiased answer exists.</p>
+      <p>That validation is what turned up the most interesting failure in the project — a method that matched the experiment for entirely the wrong reason.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>Where plain MD suffices</h3><p>Low barriers, small molecules, many crossings in an affordable run. Alanine dipeptide, and little else in this project.</p></article>
+        <article><h3>Where it fails</h3><p>Anything with barriers much above a few kT. Branch B's enzyme never crossed once in sixteen hours of simulation.</p></article>
+        <article><h3>What L3 is for</h3><p>Crossing barriers deliberately, then removing the bias mathematically. Validated here, used in anger on the enzyme. <a href="level-c-l3.html">L3 · enhanced sampling →</a></p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Unbiased dynamics</dt><dd>Simulation with no artificial driving force, so time spent in a state directly measures its probability.</dd>
+    <dt>Histogram estimation</dt><dd>Counting how often a simulation visits each region of a coordinate. The simplest possible population estimate, and valid whenever enough transitions occur.</dd>
+    <dt>Ergodic hypothesis</dt><dd>That a long enough time average equals an average over all states. The justification for counting occupancies, and the thing that fails when barriers are high.</dd>
+    <dt>Convergence</dt><dd>Whether enough independent transitions have been observed for the statistics to mean anything. The single check this level depends on.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch C · level 2 · populations and uncertainties from <span class="mono">results/c.parquet</span>.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-c.html">Branch C primer</a> · <a href="level-c-l1.html">← L1</a> · <a href="level-c-l3.html">L3 →</a></p>
+</footer>
+
+</div>

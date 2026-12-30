@@ -1,0 +1,146 @@
+<title>Branch C · L3 — Forcing It Everywhere</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-c.html">C · Shapes</a>
+</nav>
+<nav class="set" aria-label="Levels in branch C">
+  <span class="lab">Branch C levels</span>
+  <a class="lv" href="level-c-l0.html">L0 · null</a><a class="lv" href="level-c-l1.html">L1 · harmonic</a><a class="lv" href="level-c-l2.html">L2 · plain MD</a><span class="here lv">L3 · enhanced sampling</span>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">C</span><span class="eyebrow">Branch C · level 3 · four methods, one trap</span></div>
+  <h1>Forcing It Everywhere</h1>
+  <p class="subtitle">Push the molecule into places it would rather not go, then mathematically subtract the push.</p>
+  <p class="lede">Four independent heavyweight methods, ninety hours of computing, and they agree with each other to within 0.016 — and with the cheapest method on the branch to within 0.022. One of them disagrees, lands almost exactly on the measured value, and is <strong>the only broken calculation of the four</strong>. This page is about how that was caught, and about what it would have cost to believe it.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I force the molecule to visit every shape, including the ones it avoids, then subtract the forcing. Four ways of doing it all agree. A fifth matched the experiment beautifully — and it was the broken one. Agreeing with the measurement is not the same as being right.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Umbrella sampling with MBAR, well-tempered metadynamics, and a Markov state model</h2>
+    <p><strong>Umbrella sampling</strong> pins the molecule at a series of positions along a <strong>collective variable</strong> with <strong>harmonic restraints</strong>, then stitches the windows together with <strong>MBAR</strong>. <strong>Well-tempered metadynamics</strong> instead deposits a growing bias that fills basins as they are visited, and the bias is removed by <strong>reweighting</strong>. A <strong>Markov state model (MSM)</strong> takes a different route entirely: many short unbiased runs, clustered into states, with the transition rates between them giving the equilibrium populations.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>the coordinate you push along</dt><dd>collective variable (CV)</dd><dt>pinning it at each position</dt><dd>umbrella sampling, harmonic restraint</dd><dt>filling the valleys as it goes</dt><dd>well-tempered metadynamics</dd><dt>stitching the pieces together</dt><dd>MBAR, reweighting</dd><dt>short runs plus bookkeeping</dt><dd>Markov state model</dd><dt>pushed along the wrong coordinate</dt><dd>a poor CV, orthogonal relaxation</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>0.303</b>metadynamics</div>
+    <div><b>0.310</b>Markov state model</div>
+    <div><b>0.294</b>two-angle umbrella</div>
+    <div><b>0.113</b>one-angle umbrella — broken</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The idea</span><h2>Pay the molecule to go where it will not</h2></div>
+  <div class="two">
+    <div>
+      <p>The problem with plain simulation is that rare things are rare. The fix is to stop waiting and start pushing: add an artificial force that drives the molecule into the regions it avoids, record what it does there, then remove the artificial force's contribution arithmetically. Done correctly, the result is the <em>unbiased</em> answer, obtained in hours rather than years.</p>
+      <p>The three families used here push in different ways, and that is the point of running all of them — they fail differently, so agreement between them is meaningful:</p>
+      <ul class="plain">
+        <li><b>Umbrella sampling</b> runs many separate simulations, each with the molecule tethered near a different value of the chosen coordinate, then combines them.</li>
+        <li><b>Metadynamics</b> runs one simulation and progressively drops "sand" into whatever basin the molecule is in, until the landscape is level and it wanders freely.</li>
+        <li><b>Markov state models</b> add no bias at all. They run many short simulations, cluster the structures into states, count the hops between them, and solve for the populations those rates imply.</li>
+      </ul>
+      <p>Three different mathematics, three different failure modes, one answer.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 320" role="img" aria-label="Umbrella windows pinning a molecule along a coordinate, and metadynamics filling a basin">
+        <text x="200" y="20" text-anchor="middle" font-size="11" class="svgink3">umbrella sampling: pin it at each position</text>
+        <path d="M40 110 C80 110 86 70 120 66 C156 62 162 104 200 108 C240 112 244 64 282 60 C318 56 330 100 364 104" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+        <g stroke="var(--C)" stroke-width="1.6" opacity=".8">
+          <path d="M66 112 Q76 92 86 112"/><path d="M106 86 Q116 66 126 86"/><path d="M146 86 Q156 66 166 86"/>
+          <path d="M186 112 Q196 92 206 112"/><path d="M226 92 Q236 72 246 92"/><path d="M266 76 Q276 56 286 76"/>
+          <path d="M306 84 Q316 64 326 84"/>
+        </g>
+        <text x="200" y="140" text-anchor="middle" font-size="10" class="svgink3">each window samples its own patch; MBAR stitches them</text>
+        <text x="200" y="178" text-anchor="middle" font-size="11" class="svgink3">metadynamics: fill the basin until it is level</text>
+        <path d="M40 290 C80 290 86 226 120 220 C156 214 162 282 200 288 C240 294 244 220 282 214 C318 208 330 280 364 286" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+        <path d="M96 288 L96 250 L148 250 L148 288 Z" fill="var(--A)" opacity=".2">
+          <animate attributeName="d" values="M96 288 L96 282 L148 282 L148 288 Z;M96 288 L96 232 L148 232 L148 288 Z;M96 288 L96 282 L148 282 L148 288 Z" dur="4s" repeatCount="indefinite"/>
+        </path>
+        <circle cx="122" cy="242" r="5" fill="var(--A)">
+          <animate attributeName="cy" values="242;228;242" dur="4s" repeatCount="indefinite"/>
+        </circle>
+        <text x="200" y="312" text-anchor="middle" font-size="10" class="svgink3">the sand that was poured in is subtracted afterwards</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The trap</span><h2>The method that matched the experiment was the broken one</h2></div>
+  <div class="two">
+    <div>
+      <p>Among these calculations is a one-dimensional umbrella run: pushed along φ only, with ψ left to look after itself. It reports the helical population as <strong>0.113 ± 0.087</strong>.</p>
+      <p>The measured value is 0.11.</p>
+      <p>Had the branch been scored against experiment at that moment, this calculation would have ranked first by a wide margin — the only method in the project to hit a measurement on the nose, and an expensive, rigorous-sounding one at that. It would have been extremely easy to accept.</p>
+      <p>It is wrong. Its own uncertainty, ±0.087, is nearly as large as the value, which is the first clue. The cause is that pushing along φ alone leaves ψ to relax on its own, and within each window ψ does not have time to explore both of its states. The calculation samples a slice of the landscape and reports it as the whole.</p>
+      <div class="callout"><h3>How it was caught</h3><p>By the two-dimensional version, which pushes along both angles and reports 0.294 — agreeing with metadynamics, with the Markov state model, and with plain simulation. Four methods agreeing against one, with the outlier carrying an error bar the size of its own answer, is not a close call. Without the cheap L2 result as an anchor it would have been much harder to tell which camp was right.</p></div>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="Helical population from each L3 method, with the broken one marked">
+        <div class="row"><span class="lab">umbrella φ only</span><span class="track"><span class="fill bad" style="width:28%"></span></span><span class="val">0.113</span></div>
+        <div class="row"><span class="lab">umbrella φ and ψ</span><span class="track"><span class="fill" style="width:73.5%"></span></span><span class="val">0.294</span></div>
+        <div class="row"><span class="lab">metadynamics</span><span class="track"><span class="fill" style="width:75.8%"></span></span><span class="val">0.303</span></div>
+        <div class="row"><span class="lab">Markov state model</span><span class="track"><span class="fill" style="width:77.5%"></span></span><span class="val">0.310</span></div>
+        <div class="row"><span class="lab">plain MD (L2)</span><span class="track"><span class="fill null" style="width:76.8%"></span></span><span class="val">0.307</span></div>
+        <div class="row"><span class="lab">measured</span><span class="track"><span class="fill good" style="width:27.5%"></span></span><span class="val">0.11</span></div>
+      </div>
+      <p class="note">The top bar and the bottom bar nearly coincide. They have nothing to do with each other.</p>
+      <div class="verdict lose">
+        <h3>Why this is the most valuable result on the branch</h3>
+        <p>It is a worked example of how a benchmark goes wrong. Agreement with a measurement is <em>weak</em> evidence when a method has a free parameter — here, the choice of which coordinate to push along — and a broken calculation can land on the right number by coincidence as easily as a correct one. The defence is not better judgement; it is independent methods and a convergence check kept separate from the score.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · What it cost to get right</span><h2>Three failed attempts, honestly recorded</h2></div>
+  <div class="two">
+    <div>
+      <p>The two-dimensional umbrella calculation did not work first time, and the record of its failures is kept in the project's history rather than tidied away.</p>
+      <ol class="steps">
+        <li><div><b>First diagnosis: not enough sampling</b><p>The windows disagreed, so each was run five times longer. The disagreement got <em>worse</em>. Running longer cannot fix a problem that is not about length.</p></div></li>
+        <li><div><b>Second: the windows were too narrow</b><p>Widening them did not fix it either. Two wrong diagnoses, both publicly corrected.</p></div></li>
+        <li><div><b>The actual cause: the restraints never held</b><p>Six of the 225 windows had slipped across a barrier in φ and were sampling a different basin from the one they were assigned to. The other 219 agreed perfectly. A handful of escaped windows was quietly poisoning the combined estimate.</p></div></li>
+      </ol>
+      <p>The giveaway in the results is a population of <strong>exactly 0.000</strong> for the third basin — not small, but precisely zero, which no real sampling produces. An exact zero in a statistical estimate almost always means a region was never visited rather than never occupied.</p>
+    </div>
+    <div>
+      <div class="callout"><h3>Why the failures are kept</h3><p>Because the sequence — wrong diagnosis, more compute, still wrong, second wrong diagnosis, then the real cause — is the normal shape of this work, and a record that showed only the final working version would misrepresent what it takes. The two incorrect diagnoses are corrected in place rather than deleted.</p></div>
+      <div class="callout"><h3>The honest uncertainty</h3><p>The Markov state model reports ±0.009 from its own statistics, which is implausibly tight. Re-running the analysis on resampled trajectories instead gives ±0.023 — nearly three times larger and far more believable, because it accounts for whole trajectories being correlated rather than treating every frame as independent. Both numbers are recorded; the larger one is the honest one.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · The conclusion</span><h2>Four methods, six orders of magnitude, one answer</h2></div>
+  <p>Collecting the whole branch: valley depths alone say 0.325. Depths plus widths say 0.379. Plain simulation says 0.307. Metadynamics says 0.303, a Markov state model says 0.310, and a properly converged two-dimensional umbrella calculation says 0.294. Every measurement of this molecule ever made says between 0.04 and 0.18, with the two most direct giving 0.11 and 0.09.</p>
+  <div class="verdict win">
+    <h3>What the agreement proves</h3>
+    <p>Not that the methods are right — they agree with each other and disagree with reality. It proves that <strong>the sampling is not the problem</strong>. Six independent ways of extracting populations from one force field all extract the same populations. The error is in the force field's description of this molecule's backbone, and no improvement in sampling can touch it.</p>
+  </div>
+  <p>That is the conclusion branch E was built to test on a different observable, and the reason this branch's methods are considered validated even though their answers are wrong: the machinery does what it claims. It faithfully reports what the force field believes. The force field is mistaken.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Collective variable</dt><dd>The coordinate a biased method pushes along. Choosing it badly is the dominant failure mode of every method on this page, and the cause of the trap.</dd>
+    <dt>Umbrella sampling</dt><dd>Many simulations, each restrained near a different value of the coordinate, combined afterwards. Fails silently if a restraint lets a window escape its assigned region.</dd>
+    <dt>Well-tempered metadynamics</dt><dd>Depositing a diminishing bias that fills basins as they are visited, flattening the landscape until the molecule wanders freely.</dd>
+    <dt>Markov state model</dt><dd>Populations inferred from transition rates between clustered states, built from many short unbiased runs. Adds no bias, and its naive error bars are usually too small.</dd>
+    <dt>Reweighting</dt><dd>Mathematically removing a bias's effect to recover the unbiased distribution. Exact in principle, and only as good as the sampling it is applied to.</dd>
+    <dt>Orthogonal relaxation</dt><dd>The need for every coordinate you are <em>not</em> biasing to equilibrate on its own. Its failure is exactly what broke the one-dimensional calculation.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch C · level 3 · populations and uncertainties from <span class="mono">results/c.parquet</span>; the unconverged row is flagged in <span class="mono">data/experimental/ala2_reference_status.md</span>.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-c.html">Branch C primer</a> · <a href="level-c-l2.html">← L2</a> · <a href="branch-e.html">branch E, which tests the force field directly →</a></p>
+</footer>
+
+</div>

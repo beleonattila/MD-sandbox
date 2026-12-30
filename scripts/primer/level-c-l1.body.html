@@ -1,0 +1,119 @@
+<title>Branch C · L1 — Measuring the Width of Each Valley</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-c.html">C · Shapes</a>
+</nav>
+<nav class="set" aria-label="Levels in branch C">
+  <span class="lab">Branch C levels</span>
+  <a class="lv" href="level-c-l0.html">L0 · null</a><span class="here lv">L1 · harmonic</span><a class="lv" href="level-c-l2.html">L2 · plain MD</a><a class="lv" href="level-c-l3.html">L3 · enhanced sampling</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">C</span><span class="eyebrow">Branch C · level 1 · a correct fix that made things worse</span></div>
+  <h1>Measuring the Width of Each Valley</h1>
+  <p class="subtitle">Add the thing L0 was missing — and move further from the measurement.</p>
+  <p class="lede">The previous level compared the depths of the valleys and ignored their widths, which is a real and well-understood omission. This level fixes it: it measures the curvature at the bottom of each valley and reweights the populations accordingly. The fix is correct, standard, and textbook. It moves the predicted helical population from 0.325 to <strong>0.379</strong> — <em>away</em> from the measured 0.11. This page is about what that means.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“L0 forgot that wide valleys hold more molecules than narrow ones, so I added that. It's the right correction and it's in every textbook. It made the answer worse. When fixing a genuine approximation moves you further from the truth, the thing you fixed wasn't what was wrong.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>The harmonic approximation to the conformational free energy</h2>
+    <p>Treating each basin as a parabola and computing its <strong>vibrational partition function</strong> from the curvature gives the <strong>harmonic</strong> estimate of its free energy, including <strong>conformational entropy</strong>. The curvature comes from the <strong>Hessian</strong> of the energy. The approximation fails where the landscape is <strong>anharmonic</strong> — flat-bottomed, lopsided, or connected to its neighbours by low passes — which is precisely the character of a real Ramachandran surface.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>how wide the valley is</dt><dd>conformational entropy</dd><dt>treating each valley as a parabola</dt><dd>the harmonic approximation</dd><dt>the curvature at the bottom</dt><dd>the Hessian</dd><dt>valleys that aren't parabolas</dt><dd>anharmonicity</dd><dt>counting arrangements</dt><dd>the partition function</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>0.379</b>predicted αR population</div>
+    <div><b>0.325</b>what L0 said, more cheaply</div>
+    <div><b>0.11</b>what the experiment says</div>
+    <div><b>Worse</b>the correction moved it away</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The correction</span><h2>Why width belongs in the calculation</h2></div>
+  <div class="two">
+    <div>
+      <p>Probability is not about energy alone; it is about energy <em>and</em> how many ways there are to be in a state. A valley with a flat, broad floor offers a molecule many arrangements that all count as being in it. A narrow cleft offers few. At room temperature that difference can outweigh a respectable difference in depth.</p>
+      <p>The harmonic estimate makes this concrete. Fit a parabola to the bottom of each valley; a gentle curvature means a wide valley, a sharp one means narrow. From the curvatures you get each basin's free energy including its entropy, and the populations follow.</p>
+      <p>This is not an optional refinement. It is the standard way of turning energies into populations, it appears in every statistical-mechanics course, and leaving it out — as L0 does — is a known deficiency.</p>
+      <p>So when adding it makes the agreement with experiment worse, that needs explaining rather than explaining away.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 290" role="img" aria-label="Parabolas fitted to valleys of different widths">
+        <line x1="30" y1="212" x2="370" y2="212" stroke="var(--rule2)"/>
+        <path d="M56 96 C86 96 92 188 116 188 C140 188 146 96 176 96" fill="none" stroke="var(--ink3)" stroke-width="2"/>
+        <path d="M80 188 Q116 118 152 188" fill="none" stroke="var(--C)" stroke-width="2.4" stroke-dasharray="4 3"/>
+        <text x="116" y="238" text-anchor="middle" font-size="10" class="svgink3">sharp curvature</text>
+        <text x="116" y="254" text-anchor="middle" font-size="9" class="svgink3">narrow → low entropy</text>
+        <path d="M222 128 C258 128 258 190 296 190 C334 190 334 128 366 128" fill="none" stroke="var(--ink3)" stroke-width="2"/>
+        <path d="M242 190 Q296 150 350 190" fill="none" stroke="var(--A)" stroke-width="2.4" stroke-dasharray="4 3"/>
+        <text x="296" y="238" text-anchor="middle" font-size="10" class="svgink3">gentle curvature</text>
+        <text x="296" y="254" text-anchor="middle" font-size="9" class="svgink3">wide → high entropy</text>
+        <text x="200" y="52" text-anchor="middle" font-size="11" class="svgink2">the dashed parabolas are what this level actually uses</text>
+        <text x="200" y="72" text-anchor="middle" font-size="10" class="svgink3">notice how poorly they match the real valleys away from the bottom</text>
+      </svg>
+      <p class="note">The fit is good near the minimum and poor everywhere else. At room temperature a molecule spends much of its time away from the minimum, in the region where the parabola is wrong.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The result</span><h2>A step in the wrong direction</h2></div>
+  <div class="bars" role="img" aria-label="Helical population across levels, showing L1 moving away from the measurement">
+    <div class="row"><span class="lab">measured</span><span class="track"><span class="fill good" style="width:27.5%"></span></span><span class="val">0.11</span></div>
+    <div class="row"><span class="lab">L0 depths only</span><span class="track"><span class="fill null" style="width:81%"></span></span><span class="val">0.325</span></div>
+    <div class="row"><span class="lab">L1 + widths</span><span class="track"><span class="fill bad" style="width:95%"></span></span><span class="val">0.379</span></div>
+    <div class="row"><span class="lab">L3 best sampling</span><span class="track"><span class="fill" style="width:76%"></span></span><span class="val">0.303</span></div>
+  </div>
+  <div class="verdict lose">
+    <h3>The most instructive failure on the branch</h3>
+    <p>L1 is the <em>furthest</em> of all four computed levels from the measurement, and it got there by correctly adding a term that L0 was wrong to omit. There is no bug here to find. The correction is right; it is simply small compared with an error that lies somewhere else entirely, and it happened to point the wrong way.</p>
+  </div>
+  <div class="two">
+    <div>
+      <p>The useful generalisation: <strong>improving an approximation only improves the answer if that approximation was the dominant error.</strong> Otherwise you are refining a term that does not matter while the real problem goes untouched — and because your correction is genuinely more rigorous, the result is easy to present as progress.</p>
+      <p>Here the dominant error is the force field's description of this molecule's backbone preferences, which is common to every level. No amount of care in converting that force field's energies into populations can repair the energies themselves.</p>
+    </div>
+    <div>
+      <div class="callout"><h3>How this was diagnosed rather than assumed</h3><p>By having four levels. L0 and L1 are both harmonic and disagree with each other by 0.054. L2 and L3 use real sampling and agree with each other at 0.307 and 0.303. The harmonic pair brackets the sampled pair, which tells you the harmonic approximation contributes a few hundredths — and the gap to the measurement is 0.19. A single level could not have separated those.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The deeper problem</span><h2>A Ramachandran surface is not a set of parabolas</h2></div>
+  <div class="two">
+    <div>
+      <p>The harmonic picture assumes each basin is a tidy bowl, separated from its neighbours by high walls. The actual surface is nothing like that.</p>
+      <p>The extended and helical regions are connected by a <strong>low pass</strong> — the molecule can slide between them without ever climbing far. Some basins are long curved channels rather than round bowls. The floors are flat over wide areas and then rise sharply. Fitting a parabola at the bottom of each captures the first wiggle and misses the shape.</p>
+      <p>This is why the levels above abandon the harmonic idea entirely and sample the surface instead: <a href="level-c-l2.html">L2</a> by simulating and histogramming where the molecule actually goes, <a href="level-c-l3.html">L3</a> by forcing it to visit everywhere, including the passes.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>What L1 does give you</h3><p>The angles at the bottom of each basin, with spreads — roughly −71°, −15° for the helical one. Those are sensible and useful, and they are the most trustworthy thing this level produces.</p></article>
+        <article><h3>What it cannot give you</h3><p>Reliable populations, because those depend on the whole basin and the passes between basins, not on the curvature at one point.</p></article>
+        <article><h3>Why it is still recorded</h3><p>Because its disagreement with L0 measures how much the harmonic approximation is worth — a few hundredths. That is a useful number, and it is only available because both were run.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Harmonic approximation</dt><dd>Treating each energy basin as a parabola. Accurate near the bottom, increasingly wrong away from it — and at room temperature molecules spend much of their time away from it.</dd>
+    <dt>Conformational entropy</dt><dd>The contribution from how many arrangements count as a given state. The term this level adds and the previous one omits.</dd>
+    <dt>Partition function</dt><dd>The sum over all states weighted by their Boltzmann factors; everything thermodynamic follows from it.</dd>
+    <dt>Anharmonicity</dt><dd>Departure from parabolic shape. Characteristic of real conformational landscapes, which have flat floors, curved channels and low passes.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch C · level 1 · populations from <span class="mono">results/c.parquet</span>; no row on this branch carries a measurement yet, for the reason given on the <a href="level-c-l0.html">L0 page</a>.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-c.html">Branch C primer</a> · <a href="level-c-l0.html">← L0</a> · <a href="level-c-l2.html">L2 →</a></p>
+</footer>
+
+</div>

@@ -1,0 +1,153 @@
+<title>Branch C · L0 — Counting the Valleys</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-c.html">C · Shapes</a>
+</nav>
+<nav class="set" aria-label="Levels in branch C">
+  <span class="lab">Branch C levels</span>
+  <span class="here lv">L0 · null</span><a class="lv" href="level-c-l1.html">L1 · harmonic</a><a class="lv" href="level-c-l2.html">L2 · plain MD</a><a class="lv" href="level-c-l3.html">L3 · enhanced sampling</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">C</span><span class="eyebrow">Branch C · level 0 · and it lands within 0.02 of the best method</span></div>
+  <h1>Counting the Valleys</h1>
+  <p class="subtitle">Find the bottom of each valley, compare their depths, and assume the molecule spends its time accordingly.</p>
+  <p class="lede">A molecule flips between a handful of preferred shapes. The cheapest possible estimate of how much time it spends in each: find the lowest point of each shape's valley, compare the energies, and apply the rule that lower energy means more time. Seconds of work. It predicts the key population as <strong>0.325</strong> — and the most expensive method on this branch, after ninety hours of computing, says <strong>0.303</strong>.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I find the bottom of each valley on the energy landscape and assume the molecule spends time in each according to how deep it is. It takes seconds and gets within two percentage points of what ninety hours of serious sampling says. The catch is that all of them disagree with the experiment.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Boltzmann weighting of minimised conformers</h2>
+    <p>The rule that a state's probability falls exponentially with its energy is the <strong>Boltzmann distribution</strong>, the foundation of statistical mechanics. Applying it to the energies of <strong>minimised conformers</strong> ignores everything else: it assumes each valley's occupancy depends only on its depth, not on its width. The quantity predicted is a <strong>state population</strong> — the fraction of molecules in one basin of the <strong>Ramachandran</strong> map of backbone angles.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>lower energy means more time</dt><dd>the Boltzmann distribution</dd><dt>the bottom of a valley</dt><dd>a minimised conformer</dd><dt>the fraction of time in a shape</dt><dd>state population</dd><dt>the map of backbone angles</dt><dd>the Ramachandran plot</dd><dt>how wide the valley is</dt><dd>conformational entropy</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>0.325</b>predicted αR population</div>
+    <div><b>0.303</b>what L3 says, after 90 h</div>
+    <div><b>0.11</b>what the experiment says</div>
+    <div><b data-md="branches.c.levels.L0.methods.boltzmann_minima.wall_clock_h" data-md-fmt="2">—</b>hours of compute</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The system</span><h2>The simplest molecule with a real choice to make</h2></div>
+  <div class="two">
+    <div>
+      <p>Alanine dipeptide is twenty-two atoms: one amino acid with caps on both ends. It is the standard test case for conformational methods, and it was chosen here as a correctness check — the reasoning being that if a method gets this wrong, nothing it says about a protein can be believed.</p>
+      <p>It has two rotatable backbone angles, called φ and ψ, and almost all of its behaviour is a story about those two numbers. Plot one against the other and you get a map with a few distinct valleys:</p>
+      <ul class="plain">
+        <li><b>C7eq/β</b> — the extended region, the most populated, the shape a strand in a β-sheet would have.</li>
+        <li><b>αR</b> — the right-handed helical region, the shape a residue in an α-helix has. <strong>This is the number everything on this branch argues about.</strong></li>
+        <li><b>αL/C7ax</b> — a small, rarely visited left-handed region.</li>
+      </ul>
+      <p>So the question of this branch, in its simplest form: what fraction of the time does this molecule spend in the helical shape? There is a measured answer, and every method here disagrees with it.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 320" role="img" aria-label="The Ramachandran map with its three basins and their populations">
+        <rect x="56" y="30" width="300" height="240" fill="var(--panel)" stroke="var(--rule)"/>
+        <line x1="206" y1="30" x2="206" y2="270" stroke="var(--rule2)" stroke-dasharray="3 3"/>
+        <line x1="56" y1="150" x2="356" y2="150" stroke="var(--rule2)" stroke-dasharray="3 3"/>
+        <text x="206" y="294" text-anchor="middle" font-size="11" class="svgink3">φ (phi) →</text>
+        <text x="30" y="150" text-anchor="middle" font-size="11" class="svgink3" transform="rotate(-90 30 150)">ψ (psi) →</text>
+        <ellipse cx="128" cy="78" rx="44" ry="32" fill="var(--Ctint)" stroke="var(--C)" stroke-width="2"/>
+        <text x="128" y="74" text-anchor="middle" font-size="11" class="svgink">C7eq / β</text>
+        <text x="128" y="90" text-anchor="middle" font-size="10" class="svgink3">0.64</text>
+        <ellipse cx="136" cy="196" rx="38" ry="28" fill="var(--Atint)" stroke="var(--A)" stroke-width="2.5"/>
+        <text x="136" y="192" text-anchor="middle" font-size="11" class="svgink">αR</text>
+        <text x="136" y="208" text-anchor="middle" font-size="10" fill="var(--A)">0.325</text>
+        <ellipse cx="286" cy="170" rx="30" ry="22" fill="var(--panel)" stroke="var(--rule2)" stroke-width="1.5"/>
+        <text x="286" y="167" text-anchor="middle" font-size="10" class="svgink3">αL</text>
+        <text x="286" y="181" text-anchor="middle" font-size="9" class="svgink3">0.04</text>
+        <circle cx="136" cy="196" r="4" fill="var(--A)">
+          <animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <text x="206" y="314" text-anchor="middle" font-size="10" class="svgink3">the whole branch is an argument about the number in the orange basin</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The method</span><h2>Depth only, and nothing about width</h2></div>
+  <div class="two">
+    <div>
+      <p>The Boltzmann rule says a state with energy <i>E</i> is occupied in proportion to e<sup>−E/kT</sup>. Find the minimum energy of each basin, apply that formula, normalise so the fractions add to one, and you have a prediction.</p>
+      <div class="formula">p<sub>i</sub> ∝ exp(−E<sub>i</sub> / kT)</div>
+      <p>What this leaves out is <strong>width</strong>. A broad, shallow valley can hold a molecule more of the time than a narrow, deep one, because there are simply more arrangements that count as being in it. That contribution is conformational entropy, and this level ignores it entirely — it weighs depth and is blind to breadth.</p>
+      <p>It is a genuine omission, not a technicality, and it is exactly what <a href="level-c-l1.html">L1</a> exists to repair: L1 measures how wide each valley is and reweights accordingly.</p>
+      <div class="callout"><h3>Why the omission matters less than expected</h3><p>L1 adds the widths and moves the αR population from 0.325 to <strong>0.379</strong> — in the <em>wrong</em> direction, further from the measurement. So on this branch, fixing a real approximation made the answer worse. That can happen whenever the dominant error lies elsewhere, and here it does.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 280" role="img" aria-label="A deep narrow valley and a shallow wide one, with the wide one holding more molecules">
+        <line x1="30" y1="210" x2="370" y2="210" stroke="var(--rule2)"/>
+        <path d="M60 110 C84 110 92 190 110 190 C128 190 136 110 160 110" fill="none" stroke="var(--C)" stroke-width="2.4"/>
+        <path d="M220 140 C250 140 250 184 290 184 C330 184 330 140 356 140" fill="none" stroke="var(--A)" stroke-width="2.4"/>
+        <g fill="var(--C)"><circle cx="110" cy="182" r="4"/><circle cx="104" cy="186" r="4"/><circle cx="116" cy="186" r="4"/></g>
+        <g fill="var(--A)">
+          <circle cx="258" cy="176" r="4"/><circle cx="272" cy="179" r="4"/><circle cx="286" cy="177" r="4"/>
+          <circle cx="300" cy="179" r="4"/><circle cx="314" cy="176" r="4"/><circle cx="266" cy="170" r="4"/>
+          <circle cx="294" cy="170" r="4"/>
+        </g>
+        <text x="110" y="238" text-anchor="middle" font-size="10" class="svgink3">deep and narrow</text>
+        <text x="110" y="254" text-anchor="middle" font-size="9" class="svgink3">3 molecules</text>
+        <text x="288" y="238" text-anchor="middle" font-size="10" class="svgink3">shallow and wide</text>
+        <text x="288" y="254" text-anchor="middle" font-size="9" class="svgink3">7 molecules</text>
+        <text x="200" y="56" text-anchor="middle" font-size="11" class="svgink2">this level compares the depths and never measures the widths</text>
+        <text x="200" y="76" text-anchor="middle" font-size="10" class="svgink3">so it can get the ordering of populations wrong in principle</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The result</span><h2>Within 0.02 of the most expensive answer</h2></div>
+  <div class="bars" role="img" aria-label="Predicted helical population by level, against the measured value">
+    <div class="row"><span class="lab">L0 valley depths</span><span class="track"><span class="fill null" style="width:81%"></span></span><span class="val">0.325</span></div>
+    <div class="row"><span class="lab">L1 + valley widths</span><span class="track"><span class="fill bad" style="width:95%"></span></span><span class="val">0.379</span></div>
+    <div class="row"><span class="lab">L2 plain simulation</span><span class="track"><span class="fill" style="width:77%"></span></span><span class="val">0.307</span></div>
+    <div class="row"><span class="lab">L3 enhanced sampling</span><span class="track"><span class="fill" style="width:76%"></span></span><span class="val">0.303</span></div>
+    <div class="row"><span class="lab">measured (infrared)</span><span class="track"><span class="fill good" style="width:27.5%"></span></span><span class="val">0.11</span></div>
+  </div>
+  <p class="note">Population of the helical basin. The four computed bars agree with each other to within about 0.08; the measurement sits far below all of them.</p>
+  <div class="verdict open">
+    <h3>The null is not beaten, and that is not the headline</h3>
+    <p>Seconds of arithmetic lands within 0.02 of ninety hours of enhanced sampling. On any other branch that would be the story. Here it is a footnote, because <strong>all four computed numbers are wrong in the same direction</strong> — and when every method agrees and the experiment disagrees, the methods are not the problem. The force field is.</p>
+  </div>
+  <p>That is the finding this branch exists to establish, and the null model is what makes it legible. If only the expensive method had been run, its disagreement with experiment could be blamed on sampling. With four methods spanning six orders of magnitude in cost all landing in the same place, that explanation is unavailable.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · A note on the reference</span><h2>Why no row on this branch carries a measurement yet</h2></div>
+  <div class="two">
+    <div>
+      <p>Every row in this branch's results file has an empty reference column, deliberately. The measured value exists, it is documented with its source, and it is <em>not</em> attached — for a specific and instructive reason.</p>
+      <p>One method on this branch, a one-dimensional umbrella calculation, predicts 0.113, which is almost exactly the measured 0.11. If the rows were scored against the experiment today, that method would rank first by a wide margin.</p>
+      <p>It is also the only clearly broken calculation on the branch. Its uncertainty is ±0.087 — comparable to the value itself — and it is unconverged in the second angle. It gets the right answer by accident.</p>
+      <p>So the reference stays unattached until that row can be excluded or flagged, because a scoring table that crowned the broken method would be worse than no scoring table.</p>
+    </div>
+    <div>
+      <div class="callout"><h3>What the experiment can and cannot settle</h3><p>It scores the <strong>force field</strong>, since every level here uses the same one and a converged method inherits its error. It cannot say which sampling method is best, because they all agree. And the third basin has no measured value at all — the spectroscopy resolves only three conformers.</p></div>
+      <div class="callout"><h3>What is still missing</h3><p>A published simulation of this molecule with <em>this same</em> force field and water model, which is what a pure check of the machinery would need. Several candidate sources were checked and none matched; the ones that exist use different force fields. That gap is recorded rather than papered over.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Boltzmann distribution</dt><dd>The rule that a state's probability falls exponentially with its energy. Exact, and useless if you do not also know how many arrangements each state contains.</dd>
+    <dt>Ramachandran plot</dt><dd>The map of a backbone's two rotatable angles, φ and ψ. Its basins are the distinct shapes the backbone can adopt.</dd>
+    <dt>State population</dt><dd>The fraction of molecules in a given basin at equilibrium. The observable this branch computes five different ways.</dd>
+    <dt>Conformational entropy</dt><dd>The contribution from how many arrangements count as being in a state — the width of the valley. Omitted entirely at this level.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch C · level 0 · populations from <span class="mono">results/c.parquet</span>; the measured value is in <span class="mono">data/experimental/ala2_populations.yml</span> and is not yet attached to any row.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-c.html">Branch C primer</a> · <a href="level-c-l1.html">L1 →</a></p>
+</footer>
+
+</div>
