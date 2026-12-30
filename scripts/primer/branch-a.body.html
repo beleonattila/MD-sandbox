@@ -1,13 +1,22 @@
 <title>Binding Affinity Primer</title>
 <div class="wrap">
 
-<nav class="set" aria-label="Primer pages">
-  <span class="lab">mdbench primers</span>
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span>
+  <a href="overview.html">Project</a>
   <span class="here">A · Binding</span>
-  <a href="https://claude.ai/artifact/XNDd4zyRj3H5yvGzaAENW8">B · Motion</a>
-  <a href="https://claude.ai/artifact/ADhKFkw4SkafLsPqee92CU">C · Distributions</a>
-  <a href="https://claude.ai/artifact/MaBBMZYnR6LhufPcbmpqKq">D · Enzymes</a>
-  <a href="https://claude.ai/artifact/U1e6wFWzYmd9GYasn36moq">Overview</a>
+  <a href="branch-b.html">B · Motion</a>
+  <a href="branch-c.html">C · Distributions</a>
+  <a href="branch-d.html">D · Enzymes</a>
+  <a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in this branch">
+  <span class="lab">Branch A levels</span>
+  <a class="lv" href="level-a-l0.html">L0 · null</a>
+  <a class="lv" href="level-a-l1.html">L1 · docking</a>
+  <a class="lv" href="level-a-l2.html">L2 · MM/GBSA</a>
+  <a class="lv" href="level-a-l3.html">L3 · alchemy</a>
+  <a class="lv" href="level-a-l4.html">L4 · ML/MM</a>
 </nav>
 
 <header class="hero">
@@ -425,7 +434,7 @@
     <div class="hyp"><span class="n">H2</span><div>
       <h3>Rigorous alchemy (L3) is needed for correct absolute values, but adds little to ranking</h3>
       <div class="grid"><div><h4>Reasoning</h4>Endpoint methods leave out entropy and use a crude solvent, so their absolute numbers are off by tens of kcal/mol. Ranking depends only on differences, so some of that error cancels between molecules.</div><div><h4>Would be wrong if</h4>L3's ρ clearly exceeds L2's at a cost of roughly 100×, or L3's absolute error is not much smaller.</div></div>
-      <p class="status"><b>Half tested.</b> On amantadine L3 is off by 3.4 kcal/mol, against 35 for MM/GBSA. Ranking cannot be tested until the other 14 guests run (≈38 h, needs approval).</p>
+      <p class="status"><b>Now testable, and the answer is split.</b> Ten of the fourteen guests have finished and the remaining runs are under way. On <em>ranking</em> L3 wins clearly: rank correlation 0.95, where the null model manages −0.13 on the same ten. On <em>absolute values</em> it does not: nine of the ten are predicted too tightly bound, by about 3 kcal/mol on average, with reported precision several times smaller than the actual error. See the <a href="level-a-l3.html">L3 page</a>.</p>
     </div></div>
     <div class="hyp"><span class="n">H3</span><div>
       <h3>The null model is hard to beat on small, narrow sets</h3>

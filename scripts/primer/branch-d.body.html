@@ -1,20 +1,27 @@
 <title>Enzyme Catalysis Primer</title>
 <div class="wrap">
 
-<nav class="set" aria-label="Primer pages">
-  <span class="lab">mdbench primers</span>
-  <a href="https://claude.ai/artifact/DYuVuZnw85HhG8Nqit8kRp">A · Binding</a>
-  <a href="https://claude.ai/artifact/XNDd4zyRj3H5yvGzaAENW8">B · Motion</a>
-  <a href="https://claude.ai/artifact/ADhKFkw4SkafLsPqee92CU">C · Distributions</a>
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span>
+  <a href="overview.html">Project</a>
+  <a href="branch-a.html">A · Binding</a>
+  <a href="branch-b.html">B · Motion</a>
+  <a href="branch-c.html">C · Distributions</a>
   <span class="here">D · Enzymes</span>
-  <a href="https://claude.ai/artifact/U1e6wFWzYmd9GYasn36moq">Overview</a>
+  <a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in this branch">
+  <span class="lab">Branch D levels</span>
+  <a class="lv" href="level-d-l0.html">L0 · null</a>
+  <a class="lv" href="level-d-l1.html">L1 · one structure</a>
+  <a class="lv" href="level-d-l2.html">L2 · short MD</a>
 </nav>
 
 <header class="hero">
-  <div class="top"><span class="tag">D</span><span class="eyebrow">Branch D · enzymatic properties · a primer for newcomers · planning stage</span></div>
+  <div class="top"><span class="tag">D</span><span class="eyebrow">Branch D · enzymatic properties · a primer for newcomers · L0 and L1 scored</span></div>
   <h1>Enzyme Catalysis</h1>
   <p class="subtitle">What makes one enzyme faster than another?</p>
-  <p class="lede">Enzymes speed up chemical reactions by factors of millions or more, and a single mutation far from the active site can change that speed. Predicting it from structure is not solved, and this branch will not solve it. What it can do is reproduce two measured relationships and find out exactly which part of the problem a computer can reach.</p>
+  <p class="lede">Enzymes speed up chemical reactions by factors of millions or more, and a single mutation far from the active site can change that speed. Predicting it from structure is not solved, and this branch will not solve it. What it can do is reproduce two measured relationships and find out exactly which part of the problem a computer can reach. Two levels have now run, and the first one that does real chemistry is <strong>worse than doing none at all</strong> — the full story is on the <a href="level-d-l1.html">L1 page</a>.</p>
   <div class="breath">
     <span class="eyebrow">In one breath, for someone outside the field</span>
     <p>“Enzymes are nature's catalysts. One reason they work is that they hold a strong electric field right where the chemistry happens. For one enzyme, experimenters have measured that field and the enzyme's speed across many mutants, and the two line up. I test whether computer models reproduce that link, and how far up the ladder of methods I have to go before they do.”</p>
@@ -27,7 +34,7 @@
   </aside>
   <div class="facts">
     <div><b>2 enzymes</b>ketosteroid isomerase (KSI), chorismate mutase (CM)</div>
-    <div><b>Not started</b>configs, structures and references still to verify</div>
+    <div><b data-md="branches.d.totals.n_rows">—</b>rows scored, at L0 and L1</div>
     <div><b>L4 ceiling</b>one GFN2-xTB QM/MM free-energy profile</div>
     <div><b>Scope</b>reproduce published relationships; no kcat prediction for unknown enzymes</div>
   </div>
@@ -116,12 +123,12 @@
     <div class="hyp"><span class="n">H1</span><div>
       <h3>A fixed-charge force field ranks the KSI fields correctly but gets their size wrong</h3>
       <div class="grid"><div><h4>Reasoning</h4>Classical charges cannot polarise. The real active site concentrates field by polarising, so absolute fields should come out too small, while trends across mutants may survive.</div><div><h4>Would be wrong if</h4>Computed vs measured fields show no rank correlation, or the absolute values match without polarisation.</div></div>
-      <p class="status"><b>Not tested.</b> It needs KSI structures, the field calculation at L2, and the Boxer values with DOIs.</p>
+      <p class="status"><b>Tested at L1, and it fails.</b> The computed field puts the two variants in the <em>wrong order</em> — 12.2 MV/cm for the wild type against 48.4 for the mutant, where the measurements say 144 and 60. The <a href="level-d-l1.html">L1 page</a> shows why a frozen snapshot cannot recover the hydrogen bond that makes the difference. The thermal average at <a href="level-d-l2.html">L2</a> is the next test and needs the GPU.</p>
     </div></div>
     <div class="hyp"><span class="n">H2</span><div>
       <h3>QM/MM (L4) gets the chorismate mutase barrier closer than any classical level</h3>
       <div class="grid"><div><h4>Reasoning</h4>Bond breaking and forming need electrons. A classical force field can only reach the reactive geometry, not cross the barrier.</div><div><h4>Would be wrong if</h4>A classical L3 profile is as close to the measured ΔG‡, or xTB's own error (semi-empirical QM) cancels the gain.</div></div>
-      <p class="status"><b>Not tested.</b> The intent asks for the gap to be explained, not excused.</p>
+      <p class="status"><b>Partly answered, and the gap is being explained rather than excused.</b> Two causes were found and fixed before any conclusion was drawn: a distance cutoff that sliced through charged groups, and a catalytic hydroxyl hydrogen placed in an empty active site from an unseeded random offset, which alone moved the answer by 85 MV/cm and flipped its sign. What survives both fixes is a real failure of fixed charges, not an artefact.</p>
     </div></div>
     <div class="hyp"><span class="n">H3</span><div>
       <h3>Neither L3 nor L4 ranks the distal mutations</h3>

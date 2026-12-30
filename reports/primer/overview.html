@@ -244,6 +244,7 @@ nav.set .lv{font-family:var(--mono);font-size:.78rem}
   <a href="branch-b.html">B · Motion</a>
   <a href="branch-c.html">C · Distributions</a>
   <a href="branch-d.html">D · Enzymes</a>
+  <a href="branch-e.html">E · Hydration</a>
 </nav>
 
 <header class="hero">
@@ -318,7 +319,7 @@ nav.set .lv{font-family:var(--mono);font-size:.78rem}
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">3 · The four branches</span><h2>Four questions, four kinds of answer</h2></div>
+  <div class="sechead"><span class="eyebrow">3 · The five branches</span><h2>Five questions, five kinds of answer</h2></div>
   <p>Each branch asks one question about molecules for which somebody has already measured the answer. They were chosen to be different <em>kinds</em> of question, because a method that shines on one can fail badly on another.</p>
   <div class="mols">
     <article class="mol">
@@ -345,6 +346,12 @@ nav.set .lv{font-family:var(--mono);font-size:.78rem}
       <p class="note">Molecules: ketosteroid isomerase, where the field was measured directly, and chorismate mutase.</p>
       <p><a href="branch-d.html">Branch D →</a></p>
     </article>
+    <article class="mol">
+      <div class="top"><span class="tag" style="background:var(--good)">E</span><h3>How hard does water hold a molecule?</h3></div>
+      <p>The newest branch, and the only one built to settle an argument the others started. Branches A, C and D all ended up blaming the force field without being able to prove it. This one measures that error on its own, where sampling cannot be the excuse.</p>
+      <p class="note">Molecules: 16 small organic compounds with measured hydration free energies, chosen by a fixed rule from a database of 642.</p>
+      <p><a href="branch-e.html">Branch E →</a></p>
+    </article>
   </div>
 </section>
 
@@ -361,8 +368,13 @@ nav.set .lv{font-family:var(--mono);font-size:.78rem}
     <p>On branch A, counting the heavy atoms in a guest molecule predicts its binding strength better than docking software does. This is not because atom-counting is clever — it is because the guests in this test set happen to get steadily more sticky as they get bigger, and the null model rides that trend. It is a warning about test sets as much as about methods, and it is precisely why the null model is mandatory.</p>
   </div>
   <div class="verdict open">
-    <h3>The most careful level is not yet winning either</h3>
-    <p>Branch A's L3, the expensive one, has so far been run on two guest molecules. It was off by −3.4 and +5.9 kcal/mol — errors in <em>opposite</em> directions, which rules out a simple correctable bias. Twelve more are running. Two molecules is far too few to conclude anything, and establishing whether the pattern holds is what the remaining runs are for.</p>
+    <h3>The most careful level is precise, correctly ordered, and systematically too strong</h3>
+    <p>Branch A's L3, the expensive one, has now finished ten guest molecules, and the picture that two molecules could not show has appeared. Nine of the ten are predicted <em>too tightly bound</em>, by an average of about 3 kcal/mol — a systematic offset rather than random scatter, and removing it would cut the average error by a third. Its reported precision is 0.5–1.1 kcal/mol while its actual errors run 2–7, so it has converged confidently onto the wrong answer, which points at the force field rather than the sampling.</p>
+    <p>But it is also the only method on that branch that puts the molecules in the <strong>right order</strong>: rank correlation 0.95, against a null model that manages −0.13 on the same ten — slightly worse than random. For choosing between candidate molecules, which is what the method would be used for, the ordering matters more than the absolute value.</p>
+  </div>
+  <div class="verdict win">
+    <h3>And one rung of one ladder clearly works</h3>
+    <p>Branch E's first real level beats its null model convincingly: rank correlation rises from 0.24 to <strong>0.95</strong> and the share of correctly ordered pairs from a coin-flip 0.58 to 0.92. After three branches where cheap methods were hard to beat, this is what a working ladder rung looks like — and it took eleven seconds. <a href="level-e-l1.html">See how →</a></p>
   </div>
 </section>
 
@@ -416,7 +428,13 @@ nav.set .lv{font-family:var(--mono);font-size:.78rem}
 
 <footer>
   <p>mdbench · a method-ladder benchmark run on one laptop GPU · numbers on this page are read from the project's own results files at build time.</p>
-  <p>Branch pages: <a href="branch-a.html">A binding</a> · <a href="branch-b.html">B motion</a> · <a href="branch-c.html">C distributions</a> · <a href="branch-d.html">D enzymes</a></p>
+  <p>Branch pages: <a href="branch-a.html">A binding</a> · <a href="branch-b.html">B motion</a> · <a href="branch-c.html">C distributions</a> · <a href="branch-d.html">D enzymes</a> · <a href="branch-e.html">E hydration</a></p>
+  <p>Every level, in order of how much you can trust it:
+    <a href="level-a-l0.html">A·L0</a> <a href="level-a-l1.html">A·L1</a> <a href="level-a-l2.html">A·L2</a> <a href="level-a-l3.html">A·L3</a> <a href="level-a-l4.html">A·L4</a> ·
+    <a href="level-b-l0.html">B·L0</a> <a href="level-b-l1.html">B·L1</a> <a href="level-b-l2.html">B·L2</a> <a href="level-b-l3.html">B·L3</a> ·
+    <a href="level-c-l0.html">C·L0</a> <a href="level-c-l1.html">C·L1</a> <a href="level-c-l2.html">C·L2</a> <a href="level-c-l3.html">C·L3</a> ·
+    <a href="level-d-l0.html">D·L0</a> <a href="level-d-l1.html">D·L1</a> <a href="level-d-l2.html">D·L2</a> ·
+    <a href="level-e-l0.html">E·L0</a> <a href="level-e-l1.html">E·L1</a> <a href="level-e-l2.html">E·L2</a> <a href="level-e-l3.html">E·L3</a> <a href="level-e-l4.html">E·L4</a></p>
 </footer>
 
 </div>
