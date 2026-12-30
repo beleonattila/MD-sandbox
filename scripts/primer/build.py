@@ -169,6 +169,14 @@ for body in sorted(HERE.glob("*.body.html")):
     if crossed:
         notes += f"  [{len(crossed)} markup problem(s)]"
     print(f"  {out}  {len(page) // 1024} KB{notes}")
+# Internal links, checked once every page is on disk: a link to a page that was renamed or
+# never written is as broken as a dead data path, and just as invisible until someone clicks.
+written = {path.name for path in OUT.glob("*.html")}
+for path in sorted(OUT.glob("*.html")):
+    for href in sorted(set(re.findall(r'href="([^"#:]+\.html)[^"]*"', path.read_text()))):
+        if href not in written:
+            problems.append(f"{path.name}: links to {href}, which does not exist")
+
 for extra in sorted(HERE.glob("branch-*.structures.json")):
     (OUT / extra.name).write_bytes(extra.read_bytes())
     print(f"  {OUT / extra.name}  {extra.stat().st_size // 1024} KB")
