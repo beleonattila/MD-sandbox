@@ -1,0 +1,169 @@
+<title>Branch A · L2 — Simulate, Then Rescore</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-a.html">A · Binding</a>
+</nav>
+<nav class="set" aria-label="Levels in branch A">
+  <span class="lab">Branch A levels</span>
+  <a class="lv" href="level-a-l0.html">L0 · null</a><a class="lv" href="level-a-l1.html">L1 · docking</a><span class="here lv">L2 · MM/GBSA</span><a class="lv" href="level-a-l3.html">L3 · alchemy</a><a class="lv" href="level-a-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">A</span><span class="eyebrow">Branch A · level 2 · the project's worst result</span></div>
+  <h1>Simulate, Then Rescore</h1>
+  <p class="subtitle">Real water, real motion, and an average error of <span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span> kcal/mol.</p>
+  <p class="lede">This level does everything the previous one could not. It simulates the complex in a box of real water, lets the protein and ligand move, collects thousands of frames, and averages a proper energy over them. It costs about a hundred times more than docking. It is, by a wide margin, <strong>the least accurate method in the entire project</strong> — roughly ten times worse than counting atoms. This page is about how adding physics can make things dramatically worse.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I simulate the complex properly, then estimate binding by subtracting energies: bound, minus free protein, minus free ligand. The simulation is fine. The subtraction is the problem — I'm taking a small difference between three enormous numbers.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>MM/GBSA endpoint rescoring with the interaction-entropy correction</h2>
+    <p><strong>MM/GBSA</strong> means molecular-mechanics energies plus a <strong>generalized Born</strong> electrostatic solvation term and a <strong>surface-area</strong> term for the rest. It is an <strong>endpoint method</strong>: it looks only at bound and unbound states, never the path between. The <strong>single-trajectory</strong> variant takes all three energies from frames of the complex, which cancels much of the noise. <strong>Interaction entropy (IE)</strong> estimates the entropy loss from the fluctuation of the interaction energy itself.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>energy from the force field</dt><dd>molecular mechanics (MM)</dd><dt>water as a smooth continuum</dt><dd>implicit solvent, generalized Born (GB)</dd><dt>only the start and end states</dt><dd>endpoint method</dd><dt>all energies from one simulation</dt><dd>single-trajectory approach</dd><dt>the entropy guess</dt><dd>interaction entropy (IE)</dd><dt>small difference of huge numbers</dt><dd>catastrophic cancellation</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</b>kcal/mol error, plain MM/GBSA</div>
+    <div><b data-md="branches.a.levels.L2.methods.mmgbsa_obc2_ie.mue" data-md-fmt="1">—</b>kcal/mol error, with the entropy term</div>
+    <div><b data-md="branches.a.levels.L2.methods.mmgbsa_obc2.wall_clock_h" data-md-fmt="1">—</b>hours of GPU time</div>
+    <div><b>≈10×</b>worse than counting atoms</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The arithmetic problem</span><h2>A small difference between three enormous numbers</h2></div>
+  <div class="two">
+    <div>
+      <p>Binding free energy is computed here as a subtraction:</p>
+      <div class="formula">ΔG = G(complex) − G(protein) − G(ligand)</div>
+      <p>Each of those three terms is an energy of a large solvated system, with a magnitude in the thousands of kcal/mol. The answer you want is around −10. So you are computing a number near 10 by subtracting numbers near 10,000 — and <strong>a relative error of one part in a thousand in any one of them swamps the answer completely</strong>.</p>
+      <p>This is the oldest trap in numerical work. It has a name, catastrophic cancellation, and it does not go away by simulating longer: the fluctuations of a 10,000 kcal/mol energy are themselves tens of kcal/mol, so the standard error of the mean shrinks slowly while the systematic parts do not shrink at all.</p>
+      <div class="callout"><h3>Why the single-trajectory trick exists</h3><p>Taking all three energies from frames of the <em>same</em> simulation makes the protein's internal energy cancel almost exactly, because it is literally the same conformations in both terms. This helps enormously — and it also means the method cannot see the protein reorganising on binding, because it has assumed it does not.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="Three large energy bars whose difference is a tiny quantity, with noise bars comparable to the result">
+        <line x1="40" y1="250" x2="380" y2="250" stroke="var(--rule2)"/>
+        <g>
+          <rect x="66" y="40" width="54" height="210" fill="var(--ink3)" opacity=".5"/>
+          <text x="93" y="268" text-anchor="middle" font-size="10" class="svgink3">complex</text>
+          <text x="93" y="32" text-anchor="middle" font-size="10" class="svgink3">−9840</text>
+          <line x1="93" y1="30" x2="93" y2="56" stroke="var(--bad)" stroke-width="3"/>
+        </g>
+        <g>
+          <rect x="150" y="52" width="54" height="198" fill="var(--ink3)" opacity=".5"/>
+          <text x="177" y="268" text-anchor="middle" font-size="10" class="svgink3">protein</text>
+          <text x="177" y="44" text-anchor="middle" font-size="10" class="svgink3">−9290</text>
+          <line x1="177" y1="42" x2="177" y2="68" stroke="var(--bad)" stroke-width="3"/>
+        </g>
+        <g>
+          <rect x="234" y="196" width="54" height="54" fill="var(--ink3)" opacity=".5"/>
+          <text x="261" y="268" text-anchor="middle" font-size="10" class="svgink3">ligand</text>
+          <text x="261" y="188" text-anchor="middle" font-size="10" class="svgink3">−540</text>
+        </g>
+        <g>
+          <rect x="324" y="238" width="36" height="12" fill="var(--A)"/>
+          <text x="342" y="268" text-anchor="middle" font-size="10" fill="var(--A)">answer</text>
+          <text x="342" y="230" text-anchor="middle" font-size="10" fill="var(--A)">−10</text>
+          <line x1="342" y1="214" x2="342" y2="250" stroke="var(--bad)" stroke-width="3">
+            <animate attributeName="opacity" values="1;.35;1" dur="1.8s" repeatCount="indefinite"/>
+          </line>
+        </g>
+        <text x="200" y="118" text-anchor="middle" font-size="11" class="svgink2">red bars: the noise on each term</text>
+        <text x="200" y="136" text-anchor="middle" font-size="11" class="svgink2">the noise is as big as the answer</text>
+      </svg>
+      <p class="note">Illustrative magnitudes. The quantity being extracted is smaller than the uncertainty on each of the three terms it is extracted from.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The deeper problem</span><h2>Two different waters in one calculation</h2></div>
+  <div class="two">
+    <div>
+      <p>There is a second, subtler inconsistency, and it is the one worth carrying away from this page.</p>
+      <p>The simulation runs in <strong>explicit water</strong>: thousands of individual water molecules, each with its own position, forming and breaking hydrogen bonds. That is where the frames come from, and it is the right way to model water.</p>
+      <p>The rescoring then <em>throws every one of those waters away</em> and replaces them with a smooth continuum — the generalized Born model. So the geometry comes from one description of water and the energy from a different, cruder one. Any water molecule doing something specific, such as bridging the ligand to the pocket, is sampled and then deleted.</p>
+      <p>For the host–guest systems here this matters a great deal. A charged guest inside a small host is surrounded by water whose behaviour is anything but continuum-like, and the implicit model misses it.</p>
+      <div class="callout"><h3>This exact worry has its own branch</h3><p>Branch E was built partly to settle it: it measures the same implicit-solvent model against <em>measured</em> hydration free energies, where there is no cancellation problem and no second water model to confuse things. There, OBC2 does respectably. So the model is not hopeless — it is being used outside its range here. <a href="level-e-l1.html">See branch E's L1 →</a></p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 320" role="img" aria-label="Explicit water molecules in the simulation being replaced by a smooth continuum for scoring">
+        <text x="100" y="22" text-anchor="middle" font-size="11" class="svgink3">simulated with</text>
+        <text x="300" y="22" text-anchor="middle" font-size="11" class="svgink3">scored with</text>
+        <g transform="translate(16 40)">
+          <rect x="0" y="0" width="168" height="200" rx="8" fill="var(--panel)" stroke="var(--rule)"/>
+          <g fill="var(--C)" opacity=".75">
+            <circle cx="28" cy="30" r="6"/><circle cx="62" cy="52" r="6"/><circle cx="100" cy="26" r="6"/>
+            <circle cx="138" cy="48" r="6"/><circle cx="34" cy="86" r="6"/><circle cx="126" cy="96" r="6"/>
+            <circle cx="24" cy="150" r="6"/><circle cx="66" cy="172" r="6"/><circle cx="110" cy="158" r="6"/>
+            <circle cx="146" cy="134" r="6"/><circle cx="84" cy="120" r="6"/>
+          </g>
+          <circle cx="84" cy="100" r="26" fill="var(--A)" opacity=".9"/>
+          <text x="84" y="226" text-anchor="middle" font-size="10" class="svgink3">individual molecules</text>
+        </g>
+        <g transform="translate(216 40)">
+          <rect x="0" y="0" width="168" height="200" rx="8" fill="var(--Atint)" stroke="var(--rule)"/>
+          <circle cx="84" cy="100" r="26" fill="var(--A)" opacity=".9"/>
+          <text x="84" y="226" text-anchor="middle" font-size="10" class="svgink3">a smooth dielectric</text>
+        </g>
+        <g stroke="var(--bad)" stroke-width="2" fill="none" marker-end="url(#ax)">
+          <line x1="190" y1="140" x2="210" y2="140"/>
+        </g>
+        <defs><marker id="ax" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--bad)"/></marker></defs>
+        <text x="200" y="296" text-anchor="middle" font-size="11" class="svgink2">the waters are sampled, then discarded before the energy is computed</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The entropy term</span><h2>A correction that helps, and still does not save it</h2></div>
+  <div class="two">
+    <div>
+      <p>Plain MM/GBSA leaves out the entropy of binding altogether — the freedom lost when two molecules become one. The usual fix is expensive and unreliable. Interaction entropy is a cheaper idea: estimate the entropy from how much the interaction energy <em>fluctuates</em> over the trajectory, since a loosely bound complex has a jumpier interaction energy than a tightly held one.</p>
+      <p>It helps substantially here, nearly halving the error from <span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span> to <span data-md="branches.a.levels.L2.methods.mmgbsa_obc2_ie.mue" data-md-fmt="1">—</span> kcal/mol. And it is still about six times the null model's error.</p>
+      <p>That pattern — a correction that genuinely improves things while leaving the method far behind a trivial baseline — is the most useful thing on this page. It is how a research direction can absorb years of effort while never becoming useful: each refinement is a real improvement on the last, and the comparison that would reveal the problem is never made.</p>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="MM/GBSA with and without the entropy correction, against the null model">
+        <div class="row"><span class="lab">MM/GBSA</span><span class="track"><span class="fill bad" style="width:100%"></span></span><span class="val"><span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span></span></div>
+        <div class="row"><span class="lab">+ entropy</span><span class="track"><span class="fill bad" style="width:57%"></span></span><span class="val"><span data-md="branches.a.levels.L2.methods.mmgbsa_obc2_ie.mue" data-md-fmt="1">—</span></span></div>
+        <div class="row"><span class="lab">counting atoms</span><span class="track"><span class="fill null" style="width:10%"></span></span><span class="val"><span data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span></div>
+      </div>
+      <div class="verdict lose">
+        <h3>Recorded, not hidden</h3>
+        <p>Both variants stay in the results file with their scores. The project's rule is that a level which fails stays visible: deleting the worse number would make the ladder look like it rises smoothly, which on this branch it emphatically does not.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Climbing</span><h2>What L3 does differently</h2></div>
+  <p>The next level abandons the subtraction entirely. Instead of computing the bound and free states and taking a difference, it computes the <em>work of getting from one to the other</em>, in many small steps, each of which can be converged on its own. The large energies never appear, so there is nothing to cancel catastrophically, and the water stays explicit throughout.</p>
+  <div class="cards">
+    <article><h3>L2's failure mode</h3><p>Small difference of huge numbers, with the water model swapped halfway through.</p></article>
+    <article><h3>L3's answer to it</h3><p>Never form the difference. Accumulate small, individually converged steps along a path, in explicit water the whole way.</p></article>
+    <article><h3>The cost</h3><p>About three hours of GPU time per molecule, against twenty minutes for L2. <a href="level-a-l3.html">L3 · alchemy →</a></p></article>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Endpoint method</dt><dd>One that compares only the initial and final states. Cheap, and vulnerable to cancellation because each endpoint's energy is enormous compared with their difference.</dd>
+    <dt>Generalized Born</dt><dd>An approximation treating water as a smooth polarisable continuum. Fast, respectable for small-molecule solvation, and poor where individual waters matter.</dd>
+    <dt>Catastrophic cancellation</dt><dd>Loss of precision when subtracting nearly equal large numbers. The defining weakness of this level.</dd>
+    <dt>Single-trajectory approach</dt><dd>Taking all three energies from one simulation of the complex. Cancels the protein's internal energy, and assumes away reorganisation on binding.</dd>
+    <dt>Interaction entropy</dt><dd>Estimating the binding entropy from fluctuations of the interaction energy. Cheap, helps here, insufficient here.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch A · level 2 · numbers read from <span class="mono">results/a.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-a.html">Branch A primer</a> · <a href="level-a-l1.html">← L1</a> · <a href="level-a-l3.html">L3 →</a></p>
+</footer>
+
+</div>

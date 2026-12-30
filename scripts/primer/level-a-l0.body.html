@@ -1,0 +1,140 @@
+<title>Branch A · L0 — Counting Atoms</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-a.html">A · Binding</a>
+</nav>
+<nav class="set" aria-label="Levels in branch A">
+  <span class="lab">Branch A levels</span>
+  <span class="here lv">L0 · null</span><a class="lv" href="level-a-l1.html">L1 · docking</a><a class="lv" href="level-a-l2.html">L2 · MM/GBSA</a><a class="lv" href="level-a-l3.html">L3 · alchemy</a><a class="lv" href="level-a-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">A</span><span class="eyebrow">Branch A · level 0 · the thing to beat</span></div>
+  <h1>Counting Atoms</h1>
+  <p class="subtitle">How well can you predict binding strength if you refuse to do any chemistry at all?</p>
+  <p class="lede">Bigger molecules stick more tightly. That is almost the whole of what this level knows. Count the non-hydrogen atoms in each molecule, fit a straight line, and read off a prediction. It takes less than a second and uses no structure, no physics and no computer worth the name. It is also, as it turns out, <strong>better than docking and better than MM/GBSA</strong> — which is why every expensive method in this project has to be measured against it.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I count how many heavy atoms a molecule has and guess its binding strength from a straight line through the other molecules. It's deliberately stupid. The point is that if a method costing ten thousand times more can't beat it, that method isn't earning its keep.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>A null model with leave-one-out cross-validation</h2>
+    <p>A deliberately uninformative baseline is a <strong>null model</strong>. Because its straight line is fitted to the same data it predicts, it would cheat unless each molecule is predicted by a line fitted to <em>all the others</em> — <strong>leave-one-out cross-validation</strong>. The quantity predicted is the <strong>binding free energy</strong>, ΔG, and the size measure is the <strong>heavy-atom count</strong>, which is a crude stand-in for <strong>buried surface area</strong>.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>a deliberately stupid baseline</dt><dd>null model</dd><dt>how tightly it sticks</dt><dd>binding free energy, ΔG</dd><dt>non-hydrogen atoms</dt><dd>heavy atoms</dd><dt>predict each one from all the others</dt><dd>leave-one-out cross-validation</dd><dt>typical size of the mistake</dt><dd>mean unsigned error (MUE)</dd><dt>does it get the order right?</dt><dd>rank correlation (Spearman's ρ)</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.a.levels.L0.methods.null_heavy_atom_count.n_rows">—</b>molecules predicted</div>
+    <div><b data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</b>kcal/mol average error</div>
+    <div><b>&lt;1 s</b>total compute</div>
+    <div><b>0 Å</b>of structure used</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The point</span><h2>Why build something you know is wrong?</h2></div>
+  <div class="two">
+    <div>
+      <p>Suppose a new method predicts binding strength with an average error of 2 kcal/mol. Is that good? The question is meaningless on its own. It depends entirely on how hard the test set is — and test sets vary enormously. A set of molecules spanning 15 kcal/mol is easy to look good on; a set spanning 2 kcal/mol is nearly impossible.</p>
+      <p>The null model calibrates that. It extracts the <em>trivially available</em> signal — in this case, that bigger things bind better — and leaves everything else on the table. Any error smaller than the null's comes from real chemistry. Any error larger means the method has <strong>added noise to a trivial baseline</strong>.</p>
+      <div class="callout"><h3>This is not a straw man</h3><p>Heavy-atom count is genuinely informative. More atoms means more contact area, and contact area really does drive binding. Published scoring functions are sometimes barely better than molecular weight. The null is weak, but it is not <em>empty</em>, and that is what makes it a fair bar.</p></div>
+      <p>In this project it is the bar that <strong>two of the four methods above it fail to clear</strong>.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 320" role="img" aria-label="Binding strength plotted against heavy-atom count, with a fitted line and visible scatter">
+        <line x1="54" y1="276" x2="382" y2="276" stroke="var(--rule2)"/><line x1="54" y1="24" x2="54" y2="276" stroke="var(--rule2)"/>
+        <text x="218" y="304" text-anchor="middle" font-size="11" class="svgink3">heavy atoms in the molecule →</text>
+        <text x="20" y="150" text-anchor="middle" font-size="11" class="svgink3" transform="rotate(-90 20 150)">binds more tightly →</text>
+        <line x1="70" y1="70" x2="366" y2="234" stroke="var(--A)" stroke-width="2.5"/>
+        <g fill="var(--ink2)">
+          <circle cx="96" cy="104" r="4"/><circle cx="112" cy="62" r="4"/><circle cx="134" cy="128" r="4"/>
+          <circle cx="152" cy="96" r="4"/><circle cx="168" cy="160" r="4"/><circle cx="186" cy="118" r="4"/>
+          <circle cx="204" cy="178" r="4"/><circle cx="222" cy="136" r="4"/><circle cx="240" cy="196" r="4"/>
+          <circle cx="258" cy="150" r="4"/><circle cx="276" cy="214" r="4"/><circle cx="294" cy="168" r="4"/>
+          <circle cx="312" cy="238" r="4"/><circle cx="330" cy="190" r="4"/><circle cx="348" cy="246" r="4"/>
+        </g>
+        <circle cx="204" cy="178" r="8" fill="none" stroke="var(--D)" stroke-width="2.5">
+          <animate attributeName="r" values="7;11;7" dur="2.4s" repeatCount="indefinite"/>
+        </circle>
+        <line x1="204" y1="178" x2="204" y2="140" stroke="var(--D)" stroke-width="2" stroke-dasharray="3 2"/>
+        <text x="212" y="136" font-size="10" fill="var(--D)">the error on this one</text>
+        <text x="218" y="46" text-anchor="middle" font-size="11" class="svgink2">the trend is real — the scatter about it is what chemistry has to explain</text>
+      </svg>
+      <p class="note">Each dot is one molecule. The line is the null model. The vertical gap is the error it makes, and closing that gap is the entire job of every level above.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The honesty mechanism</span><h2>Leave one out, or you are cheating</h2></div>
+  <div class="two">
+    <div>
+      <p>There is a subtle trap here, and it is the single most common way a baseline gets quietly rigged. If the line is fitted to all 22 molecules and then used to predict those same 22, it has already seen every answer. Its error will look artificially small — not because it predicts, but because it <em>memorised</em>.</p>
+      <p>The fix is simple and strict. To predict molecule 7, throw molecule 7 away, fit the line to the remaining 21, and predict molecule 7 from that line. Then put it back and repeat for molecule 8. Twenty-two molecules means twenty-two separate fits, each blind to the one it is predicting.</p>
+      <div class="formula">for each molecule i:&nbsp;&nbsp;fit on all except i&nbsp;&nbsp;→&nbsp;&nbsp;predict i</div>
+      <p>This is why the null's error of <span data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span> kcal/mol can be trusted as a bar. It is an <em>out-of-sample</em> number, the same kind of number the expensive methods produce, because they too never see the answer they are predicting.</p>
+    </div>
+    <div>
+      <ol class="steps">
+        <li><div><b>Hide one molecule</b><p>Set aside molecule <i>i</i> and its measured binding strength. Pretend you have never seen it.</p></div></li>
+        <li><div><b>Fit the line to the rest</b><p>A straight line through the other 21 points: slope and intercept, nothing more.</p></div></li>
+        <li><div><b>Predict the hidden one</b><p>Feed its heavy-atom count into that line. This is a genuine prediction.</p></div></li>
+        <li><div><b>Put it back and repeat</b><p>Twenty-two times, so every molecule gets predicted exactly once by a line that never saw it.</p></div></li>
+      </ol>
+      <div class="verdict win"><h3>Where the error bar comes from</h3><p>Each prediction also gets an uncertainty: the scatter of the 21 points about their own fitted line. So even the null model reports an honest error bar on every row — a rule this project applies to every level without exception.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The result</span><h2><span data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span> kcal/mol, and it humbles two methods above it</h2></div>
+  <div class="bars" role="img" aria-label="Average error of each method on branch A, with the null model marked">
+    <div class="row"><span class="lab">L0 atom count</span><span class="track"><span class="fill null" style="width:10%"></span></span><span class="val"><span data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span></div>
+    <div class="row"><span class="lab">L1 docking</span><span class="track"><span class="fill bad" style="width:15%"></span></span><span class="val"><span data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.mue" data-md-fmt="2">—</span></span></div>
+    <div class="row"><span class="lab">L2 MM/GBSA</span><span class="track"><span class="fill bad" style="width:100%"></span></span><span class="val"><span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span></span></div>
+    <div class="row"><span class="lab">L3 alchemy</span><span class="track"><span class="fill good" style="width:15%"></span></span><span class="val"><span data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.mue" data-md-fmt="2">—</span></span></div>
+  </div>
+  <p class="note">Average error in kcal/mol, smaller is better. The null model is the grey bar. Two of the three methods above it are worse — and one of them is ten times worse.</p>
+  <div class="verdict lose">
+    <h3>What this says about the field</h3>
+    <p>Docking and MM/GBSA are used in real drug-discovery projects, every day, to rank molecules. On this test set, a line fitted to atom counts beats both of them. That is not an argument for using atom counts to design drugs — it is an argument that <strong>a method's reputation is not evidence</strong>, and that anybody using those methods ought to know what their own null model scores.</p>
+  </div>
+  <p>One caveat stated plainly: this test set is 22 molecules, dominated by a host–guest system chosen because it is cheap rather than because it is representative. The null model's advantage is real here and may not transfer. That is a limitation of the test set, which widening it would fix — not a reason to drop the comparison.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · The rule</span><h2>L0 before L3, always</h2></div>
+  <div class="two">
+    <div>
+      <p>This project has a standing rule: <strong>no branch may run an expensive level before its null baseline exists and has a recorded score</strong>. The null must be in the results file first.</p>
+      <p>The reason is psychological rather than technical. A null model built <em>after</em> an expensive result is a null model built by someone who already knows what it needs to say. Even with the best intentions, the choice of which trivial variable to use, and which molecules to include, drifts towards whatever makes the expensive method look good.</p>
+      <p>Built first, the null is a commitment. It cannot be tuned afterwards, because the expensive answer did not exist when it was written.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>Same null, other branches</h3><p>Branch E uses this exact method — a leave-one-out fit on heavy-atom count — for hydration free energy, so the two branches' baselines are directly comparable. <a href="level-e-l0.html">See branch E's L0 →</a></p></article>
+        <article><h3>Where it failed hardest</h3><p>On branch A's 10 alchemically computed guests the null's <em>ranking</em> is Spearman −0.13 — slightly worse than random. It gets the average size right and the ordering wrong.</p></article>
+        <article><h3>Next level up</h3><p>Docking adds a structure and a pose, for about a thousand times the cost. <a href="level-a-l1.html">L1 · docking →</a></p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Null model</dt><dd>A baseline built to be as uninformative as possible while still using the data's trivial structure. Its score is the bar every real method must clear.</dd>
+    <dt>Binding free energy (ΔG)</dt><dd>The thermodynamic measure of how strongly two molecules associate. More negative means tighter. A factor of ten in binding strength is about 1.4 kcal/mol.</dd>
+    <dt>Leave-one-out cross-validation</dt><dd>Predicting each data point from a model fitted to all the others. Prevents a fitted baseline from flattering itself.</dd>
+    <dt>Mean unsigned error (MUE)</dt><dd>The average size of the mistakes, ignoring their direction. Reported throughout this project alongside rank correlation, because a method can have a small MUE and still rank molecules wrongly.</dd>
+    <dt>Experimental noise floor</dt><dd>Roughly 0.4 kcal/mol for these measurements. No prediction in this project is quoted more precisely than that, because below it the comparison is meaningless.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch A · level 0 · numbers read from <span class="mono">results/a.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-a.html">Branch A primer</a> · <a href="level-a-l1.html">L1 →</a></p>
+</footer>
+
+</div>

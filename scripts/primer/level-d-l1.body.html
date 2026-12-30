@@ -1,0 +1,178 @@
+<title>Branch D · L1 — Fixed Charges on One Structure</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-d.html">D · Enzymes</a>
+</nav>
+<nav class="set" aria-label="Levels in branch D">
+  <span class="lab">Branch D levels</span>
+  <a class="lv" href="level-d-l0.html">L0 · null</a><span class="here lv">L1 · one structure</span><a class="lv" href="level-d-l2.html">L2 · short MD</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">D</span><span class="eyebrow">Branch D · level 1 · one frozen snapshot</span></div>
+  <h1>Fixed Charges on One Structure</h1>
+  <p class="subtitle">Can you get the enzyme's electric field by adding up charges on a single photograph?</p>
+  <p class="lede">Every atom in a protein carries a small electrical charge. Take the crystal structure, put the charges on, add up what they do at the reacting bond. No motion, no temperature, no simulation — about seven minutes of arithmetic over 25,000 charges. This level is where that idea gets tested, and where it goes wrong in two instructive ways.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I take a still picture of the enzyme, give every atom its charge, and add up the electric field they make at the bond I care about. It's the simplest honest calculation there is. It gets the answer wrong by a factor of ten — and finding out <em>why</em> taught me more than getting it right would have.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>The static field from fixed point charges, by Ewald summation</h2>
+    <p>Treating each atom as a <strong>point charge</strong> with a value fixed by the <strong>force field</strong> is the <strong>fixed-charge</strong> or <strong>non-polarisable</strong> approximation. Adding up their contributions at one spot gives the <strong>static electric field</strong>. Because the simulation box repeats forever in all directions, the sum has to be done over that infinite <strong>periodic lattice</strong>, which is what <strong>Ewald summation</strong> does exactly, splitting it into a short-range part and a smooth part solved in <strong>reciprocal space</strong>.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>a charge stuck on each atom</dt><dd>fixed point charge, non-polarisable force field</dd><dt>one frozen photograph</dt><dd>static, single-configuration calculation</dd><dt>the box repeats forever</dt><dd>periodic boundary conditions</dd><dt>adding it all up properly</dt><dd>Ewald summation</dd><dt>stopping the sum at some distance</dt><dd>cutoff truncation</dd><dt>which way a hydrogen points</dt><dd>hydroxyl rotamer, hydrogen-bond network</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.d.levels.L1.methods.static_crystal_field_ewald_horient.n_rows">—</b>rows, wild type and Y16F</div>
+    <div><b data-md="branches.d.levels.L1.methods.static_crystal_field_ewald_horient.mue" data-md-fmt="0">—</b>MV/cm average error</div>
+    <div><b data-md="branches.d.levels.L1.methods.static_crystal_field_ewald_horient.wall_clock_h" data-md-fmt="2">—</b>hours of CPU</div>
+    <div><b>~25,000</b>charges summed, over an infinite lattice</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The idea</span><h2>Electric fields just add up</h2></div>
+  <div class="two">
+    <div>
+      <p>This is the one genuinely simple thing in the whole project. A single charge makes a field that points away from it (if positive) and gets weaker with distance squared. Fields from many charges simply add, as arrows. So if you know where every atom is and what charge it carries, the field at any point is a sum.</p>
+      <div class="formula">E = Σᵢ qᵢ · r̂ᵢ / rᵢ²&nbsp;&nbsp;&nbsp;&nbsp;(one term per atom, added as vectors)</div>
+      <p>The force field supplies the charges — oxygen slightly negative, hydrogen slightly positive, and so on. The crystal structure supplies the positions. There is no simulation, no randomness and nothing to converge. It should be the easiest number in the project to compute.</p>
+      <p>It is not, for two reasons that both turned out to be about <em>carefulness rather than physics</em>: where you stop adding, and where the hydrogens point.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 260" role="img" aria-label="Charges around a bond, each contributing an arrow, summing to a total field">
+        <circle cx="200" cy="130" r="86" fill="none" stroke="var(--rule2)" stroke-dasharray="4 4"/>
+        <g transform="translate(200 130)">
+          <circle cx="-15" cy="0" r="10" fill="var(--ink3)"/><circle cx="15" cy="0" r="12" fill="var(--bad)"/>
+          <line x1="-5" y1="-3" x2="5" y2="-3" stroke="var(--ink)" stroke-width="2"/><line x1="-5" y1="3" x2="5" y2="3" stroke="var(--ink)" stroke-width="2"/>
+        </g>
+        <g font-size="11">
+          <circle cx="92" cy="72" r="11" fill="var(--A)"/><text x="92" y="76" text-anchor="middle" fill="var(--paper)">+</text>
+          <circle cx="306" cy="80" r="11" fill="var(--bad)"/><text x="306" y="84" text-anchor="middle" fill="var(--paper)">−</text>
+          <circle cx="88" cy="196" r="11" fill="var(--bad)"/><text x="88" y="200" text-anchor="middle" fill="var(--paper)">−</text>
+          <circle cx="312" cy="190" r="11" fill="var(--A)"/><text x="312" y="194" text-anchor="middle" fill="var(--paper)">+</text>
+        </g>
+        <g stroke="var(--ink3)" stroke-width="1.6" marker-end="url(#da)" opacity=".85">
+          <line x1="106" y1="82" x2="150" y2="110"/><line x1="293" y1="90" x2="252" y2="114"/>
+          <line x1="102" y1="186" x2="150" y2="152"/><line x1="299" y1="181" x2="254" y2="150"/>
+        </g>
+        <line x1="200" y1="130" x2="200" y2="130" stroke="var(--D)" stroke-width="4" marker-end="url(#dt)">
+          <animate attributeName="x2" values="200;258;200" dur="3.4s" repeatCount="indefinite"/>
+        </line>
+        <text x="266" y="126" font-size="11" fill="var(--D)">total</text>
+        <text x="200" y="240" text-anchor="middle" font-size="11" class="svgink3">each charge adds one arrow; the total is their sum</text>
+        <defs>
+          <marker id="da" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="var(--ink3)"/></marker>
+          <marker id="dt" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--D)"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · Mistake one</span><h2>Where you stop adding changes the answer</h2></div>
+  <p>The obvious shortcut is to ignore atoms beyond some distance — say 14 Å. Fields fall off with distance, so far-away charges should not matter. That reasoning is wrong twice over, and the way it is wrong is worth understanding because it appears everywhere in molecular simulation.</p>
+  <div class="two">
+    <div>
+      <div class="callout"><h3>Problem A · you slice through charged groups</h3><p>A carboxylate group is −1 as a whole, but it is built from a carbon at +0.7 and two oxygens at −0.85 each. Draw a sphere through the middle of it and you keep some parts and discard others. You have not dropped a small contribution — you have <strong>invented a charge that does not exist</strong>. At 14 Å the sphere was carrying −5.7 units of spurious charge.</p></div>
+      <div class="callout"><h3>Problem B · the error does not shrink</h3><p>Because the invented charge changes every time you move the boundary, the answer jitters instead of settling. Between 12 and 16 Å the wild-type field moved by <strong>19 MV/cm</strong> — and that jitter was being reported as the uncertainty.</p></div>
+      <p>Summing <em>whole residues</em> instead of individual atoms fixes the slicing, and the jitter collapses from 18.7 to 2.1 MV/cm. Ewald summation removes the boundary altogether.</p>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="Spread of the computed field across cutoff radii, atom-based versus whole-residue versus Ewald">
+        <div class="row"><span class="lab">atom cutoff</span><span class="track"><span class="fill bad" style="width:100%"></span></span><span class="val">18.7</span></div>
+        <div class="row"><span class="lab">whole residues</span><span class="track"><span class="fill" style="width:11%"></span></span><span class="val">2.1</span></div>
+        <div class="row"><span class="lab">Ewald</span><span class="track"><span class="fill good" style="width:0.5%"></span></span><span class="val">0.01</span></div>
+      </div>
+      <p class="note">Spread in the computed wild-type field, MV/cm, as the method's own parameters are varied. Smaller is better; Ewald has essentially none because it has no boundary to choose.</p>
+      <div class="verdict win"><h3>How we know Ewald is right</h3><p>It was checked against adding up the lattice by brute force, image by image: agreement to <strong>one part in a million</strong> in a cube and three parts in ten million in the squashed box this enzyme actually uses. Both checks are now tests that run on every change.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · Mistake two</span><h2>One hydrogen moved the answer by 85 MV/cm</h2></div>
+  <div class="two">
+    <div>
+      <p>Crystal structures do not show hydrogen atoms — X-rays barely see them. So the preparation software adds them, and for most hydrogens there is only one sensible place to put them. For an −OH group there is not: the hydrogen can rotate around the bond to the oxygen, and the structure does not say where it sits.</p>
+      <p>In this enzyme the hydroxyl of tyrosine 16 is <em>the</em> group that donates a hydrogen bond to the reacting carbonyl. Which way it points is the entire mechanism. And the software was placing it from a <strong>random starting offset</strong>, before the substrate was even put in the pocket — so it was being oriented inside an empty active site.</p>
+      <p>The consequence: two preparations of the same structure gave wild-type fields of <strong>+70.6</strong> and <strong>−14.3 MV/cm</strong>. Same protein, same force field, same code. One hydrogen.</p>
+      <div class="callout"><h3>The fix, and why relaxing was not enough</h3><p>Energy-minimising the hydrogens does not help: a minimiser rolls downhill and cannot climb over the barrier to the better rotamer. It left the bad orientation in place. The angle has to be <strong>scanned</strong> — try every orientation, keep the lowest-energy one. Doing that found the catalytic hydroxyl sitting <strong>57 kJ/mol above its own minimum</strong>, about 23 times the thermal energy available at room temperature.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="Energy and field as the hydroxyl hydrogen rotates, with the prepared structure far above the minimum">
+        <line x1="48" y1="150" x2="384" y2="150" stroke="var(--rule2)"/><line x1="48" y1="20" x2="48" y2="280" stroke="var(--rule2)"/>
+        <text x="216" y="296" text-anchor="middle" font-size="11" class="svgink3">rotation of the O–H bond (degrees)</text>
+        <text x="18" y="86" text-anchor="middle" font-size="10" class="svgink3" transform="rotate(-90 18 86)">energy</text>
+        <text x="18" y="216" text-anchor="middle" font-size="10" class="svgink3" transform="rotate(-90 18 216)">field</text>
+        <path d="M62 44 L90 40 L118 44 L146 74 L174 134 L202 142 L230 76 L258 30 L286 24 L314 32 L342 56 L370 44" fill="none" stroke="var(--ink2)" stroke-width="2.4"/>
+        <path d="M62 176 L90 186 L118 200 L146 218 L174 240 L202 252 L230 216 L258 190 L286 178 L314 174 L342 176 L370 178" fill="none" stroke="var(--D)" stroke-width="2.4"/>
+        <g><circle cx="62" cy="44" r="6" fill="var(--bad)"><animate attributeName="r" values="5;8;5" dur="2s" repeatCount="indefinite"/></circle>
+        <text x="70" y="36" font-size="10" fill="var(--bad)">as prepared</text></g>
+        <g><circle cx="202" cy="142" r="6" fill="var(--good)"/><text x="210" y="158" font-size="10" fill="var(--good)">the minimum</text></g>
+        <line x1="62" y1="44" x2="62" y2="176" stroke="var(--bad)" stroke-dasharray="3 3"/>
+        <line x1="202" y1="142" x2="202" y2="252" stroke="var(--good)" stroke-dasharray="3 3"/>
+        <text x="66" y="172" font-size="10" fill="var(--bad)">+70.6</text>
+        <text x="206" y="248" font-size="10" fill="var(--good)">−5.8</text>
+        <text x="300" y="104" font-size="10" class="svgink2">57 kJ/mol uphill</text>
+      </svg>
+      <p class="note">Grey: the energy as the hydrogen rotates. Orange: the field it produces. The structure as delivered sat at the left-hand edge — high in energy, and giving a field of the wrong sign.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · The result</span><h2>Done properly, L1 is worse than the null model</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">Wild type</span><span class="big">12.2 ± 2.5</span><p>measured: <strong>144 ± 6</strong>. Off by a factor of twelve.</p></div>
+    <div><span class="eyebrow">Y16F mutant</span><span class="big">48.4 ± 0.7</span><p>measured: <strong>60 ± 3</strong>. Respectably close.</p></div>
+    <div><span class="eyebrow">Average error</span><span class="big"><span data-md="branches.d.levels.L1.methods.static_crystal_field_ewald_horient.mue" data-md-fmt="0">—</span> MV/cm</span><p>against the null model's <span data-md="branches.d.levels.L0.methods.null_bulk_water_field.mue" data-md-fmt="0">—</span>.</p></div>
+  </div>
+  <div class="verdict lose">
+    <h3>The ranking comes out backwards</h3>
+    <p>The experiment says the wild type has the <em>stronger</em> field — 144 against the mutant's 60 — because tyrosine 16 donates a hydrogen bond that the mutant cannot. Fixed charges on one structure say the opposite: 12 for the wild type, 48 for the mutant. Not merely inaccurate, <strong>inverted</strong>. At the bond midpoint the hydroxyl's oxygen and its proton pull in nearly opposite directions and almost cancel, and nothing in a frozen snapshot recovers the enhancement that is actually measured.</p>
+  </div>
+  <p>The original source says much the same of classical simulations of this complex, so this reproduces a known limitation rather than discovering a new one. That is what a benchmark is for.</p>
+  <div class="callout"><h3>Where the error bars come from now</h3><p>They used to be the cutoff jitter — a numerical artefact dressed up as an uncertainty. With Ewald there is no jitter left, so the uncertainty is measured by <strong>re-placing the hydrogens five times</strong> and seeing how much the answer moves. The wild type's spread is 2.5 MV/cm and the mutant's 0.7, and that ordering is the proof it measures something real: only the wild type <em>has</em> the hydroxyl whose angle is in doubt.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Climbing</span><h2>What L2 would add</h2></div>
+  <div class="two">
+    <div>
+      <p>Everything L1 cannot see is movement. The hydrogen bond that makes the wild type special is not a fixed geometry — it stretches, bends and occasionally breaks, thousands of times a nanosecond, and the measured field is an average over all of that. A single structure cannot average anything.</p>
+      <p>L2 runs short simulations at body temperature and averages the field over thousands of frames. It is the level that <em>should</em> matter most on this branch, because a thermal average over hydrogen-bond geometries is precisely what one snapshot is missing.</p>
+      <p>It is configured and has not run: it needs the graphics card, which is busy.</p>
+      <p><a href="level-d-l2.html">Go to L2 · short simulation →</a></p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>Still missing at L1</h3><p>Motion and temperature. One configuration, no average.</p></article>
+        <article><h3>Also still missing</h3><p><b>Polarisation.</b> Real charges shift when a field is applied; fixed charges cannot. In a field this strong that is a serious omission, and no level below L4 fixes it.</p></article>
+        <article><h3>And</h3><p>The mutant's side chain was rebuilt by software, not observed.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">6 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Point charge</dt><dd>A single number standing for all the electrons near one atom. Cheap, and the reason a protein can be simulated at all — but it cannot respond to its surroundings.</dd>
+    <dt>Periodic boundary conditions</dt><dd>The trick of repeating a small box forever so the simulation has no walls. It means electrostatic sums run over infinitely many copies, which is why Ewald summation exists.</dd>
+    <dt>Ewald summation</dt><dd>An exact method for that infinite sum: split each interaction into a short part computed directly and a smooth part computed as waves. Its two halves must trade off exactly, which is a strong self-check.</dd>
+    <dt>Cutoff</dt><dd>Ignoring interactions beyond a chosen distance. Fast, and the source of both errors on this page.</dd>
+    <dt>Rotamer</dt><dd>One of the discrete orientations a group can take by rotating about a bond. Picking the wrong one for a catalytic hydroxyl cost this branch a factor of twelve and a sign.</dd>
+    <dt>Polarisation</dt><dd>The shift of electron density in response to an electric field. Absent from every fixed-charge force field, and most important exactly where fields are strongest.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch D · level 1 · numbers read from <span class="mono">results/d.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-d.html">Branch D primer</a> · <a href="level-d-l0.html">L0</a> · <a href="level-d-l2.html">L2</a></p>
+</footer>
+
+</div>

@@ -1,0 +1,123 @@
+<title>Branch D · L2 — Averaging Over Motion</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-d.html">D · Enzymes</a>
+</nav>
+<nav class="set" aria-label="Levels in branch D">
+  <span class="lab">Branch D levels</span>
+  <a class="lv" href="level-d-l0.html">L0 · null</a><a class="lv" href="level-d-l1.html">L1 · one structure</a><span class="here lv">L2 · short MD</span>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">D</span><span class="eyebrow">Branch D · level 2 · configured, not yet run</span></div>
+  <h1>Averaging Over Motion</h1>
+  <p class="subtitle">What changes when you let the enzyme wobble?</p>
+  <p class="lede">An enzyme at body temperature is never still. The hydrogen bond that gives this active site its enormous field stretches, bends and occasionally breaks, millions of times a second, and the measured field is an average over all of it. This level stops using a photograph and starts using a film. It is the level that ought to matter most here — and it has not run yet, because the graphics card is busy.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“Instead of one still picture, I simulate the enzyme jiggling for a few nanoseconds and work out the electric field in every frame, then average. The experiment measures an average too, so this is the first level that is computing the same <em>kind</em> of thing the experiment measured.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>The ensemble-averaged field from molecular dynamics</h2>
+    <p>Simulating motion by repeatedly computing forces and stepping forward in tiny time increments is <strong>molecular dynamics (MD)</strong>. The collection of structures it visits is an <strong>ensemble</strong>, and averaging a quantity over that collection gives an <strong>ensemble average</strong> — written ⟨E⟩. Running the same system several times from different random starts gives <strong>replicates</strong>, and how much they disagree is the honest error bar. Doing it in a box of real water molecules makes it <strong>explicit solvent</strong>.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>simulating the jiggling</dt><dd>molecular dynamics (MD)</dd><dt>all the shapes it visits</dt><dd>the ensemble</dd><dt>the average over the film</dt><dd>ensemble average, ⟨E⟩</dd><dt>running it again from scratch</dt><dd>replicate</dd><dt>real water molecules in the box</dt><dd>explicit solvent</dd><dt>has it run long enough?</dt><dd>convergence</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>Not run</b>configured in <span class="mono">d_ksi_l2_md.yml</span></div>
+    <div><b>3 replicates</b>per variant, the planned design</div>
+    <div><b>Needs the GPU</b>which the CB7 campaign is using</div>
+    <div><b>Hours</b>not minutes, per variant</div>
+  </div>
+  <div class="status"><b>Honest status:</b> everything on this page about L2's <em>result</em> is a prediction about what the level should do, not a finding. No rows exist. The page says so wherever it matters.</div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · Why motion should matter here</span><h2>The field is not a property of a structure</h2></div>
+  <div class="two">
+    <div>
+      <p>L1 found that the single most important quantity on this branch — the field at the carbonyl — swung by 85 MV/cm and changed sign depending on which way one hydroxyl hydrogen happened to point. That was treated as a bug in the preparation, and fixed by choosing the lowest-energy orientation.</p>
+      <p>But the deeper lesson is that there is <strong>no single right orientation</strong>. At 300 K that hydrogen is not parked at the bottom of its well; it is rattling around in it, and the hydrogen bond it makes is sometimes short and strong and sometimes stretched. The measured field is the average over that motion, weighted by how much time is spent in each arrangement.</p>
+      <p>So the thing L1 had to pick, L2 gets to <em>sample</em>. That is a change in kind, not just in cost.</p>
+      <div class="callout"><h3>What the experiment actually averages</h3><p>The infrared measurement takes milliseconds — an eternity in molecular terms. Every spectrum is an average over something like 10¹² rearrangements. A calculation that reports one configuration is not a worse version of that measurement; it is a different quantity.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="A hydrogen bond fluctuating in length over time, and the distribution of fields it produces">
+        <text x="200" y="20" text-anchor="middle" font-size="11" class="svgink3">the hydrogen bond, frame by frame</text>
+        <g transform="translate(40 60)">
+          <circle cx="0" cy="0" r="9" fill="var(--D)"/><text x="0" y="3" text-anchor="middle" font-size="8" fill="var(--paper)">O</text>
+          <circle cx="110" cy="0" r="11" fill="var(--bad)"/><text x="110" y="4" text-anchor="middle" font-size="8" fill="var(--paper)">O</text>
+          <circle cx="26" cy="0" r="6" fill="var(--ink3)">
+            <animate attributeName="cx" values="26;46;30;52;26" dur="4s" repeatCount="indefinite"/>
+          </circle>
+          <line x1="32" y1="0" x2="100" y2="0" stroke="var(--D)" stroke-width="2" stroke-dasharray="4 3">
+            <animate attributeName="x1" values="32;52;36;58;32" dur="4s" repeatCount="indefinite"/>
+          </line>
+          <text x="55" y="-16" font-size="10" class="svgink3">1.8–2.6 Å, constantly</text>
+        </g>
+        <line x1="48" y1="270" x2="384" y2="270" stroke="var(--rule2)"/>
+        <text x="216" y="290" text-anchor="middle" font-size="11" class="svgink3">field in a single frame (MV/cm)</text>
+        <path d="M70 270 C110 270 120 180 150 150 C180 120 200 118 220 140 C250 172 280 265 330 270 Z" fill="var(--Dtint)" stroke="var(--D)" stroke-width="2"/>
+        <line x1="190" y1="118" x2="190" y2="270" stroke="var(--D)" stroke-dasharray="3 3"/>
+        <text x="196" y="134" font-size="10" fill="var(--D)">⟨E⟩, the average</text>
+        <text x="86" y="250" font-size="10" class="svgink3">weak</text><text x="320" y="250" font-size="10" class="svgink3">strong</text>
+        <text x="216" y="110" text-anchor="middle" font-size="10" class="svgink2">L1 reports one point from this curve. L2 reports the curve.</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The recipe</span><h2>What L2 will do, step by step</h2></div>
+  <ol class="steps">
+    <li><div><b>Start from the prepared, solvated complex</b><p>The same structure L1 used: enzyme, bound substrate, about 25,000 atoms including real water and salt ions.</p></div></li>
+    <li><div><b>Warm it up and let it settle</b><p>Equilibration: bring it to 300 K and the right pressure and discard the first part of the run, because the packed starting water is not yet realistic.</p></div></li>
+    <li><div><b>Simulate, saving frames</b><p>Two-femtosecond steps, with coordinates written periodically. <strong>Every atom must be saved</strong>, not just the protein: water and ions carry much of the field, and a protein-only trajectory would silently omit them.</p></div></li>
+    <li><div><b>Compute the field in every frame</b><p>The same Ewald sum L1 ended up using, applied frame by frame, then averaged. Each frame is a fresh snapshot with its own hydrogen-bond geometry.</p></div></li>
+    <li><div><b>Repeat from different random starts</b><p>Three replicates per variant. The spread between them is the uncertainty — one earned by the calculation rather than declared, which is what L1 could not manage.</p></div></li>
+  </ol>
+  <div class="callout"><h3>The trap this level has to avoid</h3><p>A short simulation can look beautifully converged and still be wrong, because it never left the arrangement it started in. If all three replicates begin from the same prepared structure with the same hydroxyl orientation, they may all inherit it — and agreeing with each other is <em>not</em> evidence of being right. Branch C met exactly this: four independent methods agreed with each other and all disagreed with the measurement.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · What to expect</span><h2>Three outcomes, and what each would mean</h2></div>
+  <div class="cards">
+    <article><h3>The field rises towards 144</h3><p>Averaging over hydrogen-bond geometries recovers what the snapshot missed. Motion was the missing ingredient, and the ladder works on this branch. <b>The hoped-for result.</b></p></article>
+    <article><h3>It stays near 12</h3><p>Then the problem is not motion but <strong>polarisation</strong> — fixed charges cannot respond to a field this strong, and no amount of sampling fixes a parameter. Only L4, with quantum mechanics, could.</p></article>
+    <article><h3>It moves but the ranking stays inverted</h3><p>The most awkward outcome: the mutant still beating the wild type. That would point at the force field's description of the tyrosine hydroxyl specifically, and branch E's hydration results would become directly relevant.</p></article>
+  </div>
+  <div class="verdict open">
+    <h3>Why this is worth saying before the run</h3>
+    <p>Writing down what each outcome would mean <em>before</em> seeing it is the difference between a test and a story. All three outcomes above are publishable; none of them is a failure. If the prediction were only written afterwards, the result could be made to sound expected whatever it turned out to be.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · The ladder so far</span><h2>Where L2 sits on this branch</h2></div>
+  <div class="bars" role="img" aria-label="Average error of each level on branch D">
+    <div class="row"><span class="lab">L0 null</span><span class="track"><span class="fill null" style="width:48%"></span></span><span class="val"><span data-md="branches.d.levels.L0.methods.null_bulk_water_field.mue" data-md-fmt="0">—</span></span></div>
+    <div class="row"><span class="lab">L1 one structure</span><span class="track"><span class="fill bad" style="width:55%"></span></span><span class="val"><span data-md="branches.d.levels.L1.methods.static_crystal_field_ewald_horient.mue" data-md-fmt="0">—</span></span></div>
+    <div class="row"><span class="lab">L2 short MD</span><span class="track"></span><span class="val pending">not run</span></div>
+  </div>
+  <p class="note">Average error in MV/cm, smaller is better. L1 is currently <em>worse</em> than doing no chemistry at all — the clearest open question on this branch, and the reason L2 matters.</p>
+  <p>Above L2 the ladder stops here. L3 would need a free-energy profile along the reaction itself, and L4 a quantum treatment of the active site; neither is designed for this enzyme, and the honest position is that they are not planned rather than pending.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Molecular dynamics</dt><dd>Newton's equations solved over and over for every atom. The time step must be a couple of femtoseconds or bonds vibrate unstably, so a nanosecond is half a million steps.</dd>
+    <dt>Ensemble average</dt><dd>The average of a quantity over all the arrangements a system visits, weighted by how often it visits them. Almost every measurable property of a molecule is one of these.</dd>
+    <dt>Equilibration</dt><dd>The discarded beginning of a simulation, during which the artificially packed starting structure relaxes into something physical.</dd>
+    <dt>Replicate</dt><dd>An independent repeat from different random velocities. Agreement between replicates bounds the random error — but not the systematic error.</dd>
+    <dt>Explicit solvent</dt><dd>Simulating individual water molecules rather than approximating water as a continuous medium. Far more expensive, and necessary here because individual waters sit in the active site.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch D · level 2 · no rows yet; the status line above says so, and the bar chart reads “not run” from the results file rather than from this text.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-d.html">Branch D primer</a> · <a href="level-d-l0.html">L0</a> · <a href="level-d-l1.html">L1</a></p>
+</footer>
+
+</div>

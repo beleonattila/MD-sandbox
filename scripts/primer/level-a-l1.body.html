@@ -1,0 +1,136 @@
+<title>Branch A · L1 — Docking</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-a.html">A · Binding</a>
+</nav>
+<nav class="set" aria-label="Levels in branch A">
+  <span class="lab">Branch A levels</span>
+  <a class="lv" href="level-a-l0.html">L0 · null</a><span class="here lv">L1 · docking</span><a class="lv" href="level-a-l2.html">L2 · MM/GBSA</a><a class="lv" href="level-a-l3.html">L3 · alchemy</a><a class="lv" href="level-a-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">A</span><span class="eyebrow">Branch A · level 1 · pose and score</span></div>
+  <h1>Docking</h1>
+  <p class="subtitle">Find the best way the molecule fits, score the fit, and hope the score means something.</p>
+  <p class="lede">Docking is the workhorse of computational drug discovery. It takes a rigid protein and a flexible small molecule, searches for the orientation that fits best, and returns a number meant to stand for binding strength. Millions of molecules can be screened this way in a day. On this benchmark it scores <strong>worse than counting atoms</strong> — and understanding why is more useful than the number itself.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I try the molecule in the pocket in thousands of orientations, keep the one that fits best, and give it a score. The pose it finds is usually sensible. The score it attaches to that pose is the part that doesn't work.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Rigid-receptor docking with an empirical scoring function</h2>
+    <p>The protein is held fixed — a <strong>rigid receptor</strong> — while the ligand's rotatable bonds are searched, which is <strong>flexible-ligand docking</strong>. The returned number comes from an <strong>empirical scoring function</strong>: a weighted sum of simple geometric terms, with weights fitted to known binding data. Running from several starting shapes gives a <strong>conformer ensemble</strong>. The search is a <strong>global optimisation</strong>, not a simulation, so there is no time, no temperature and no thermodynamics in it.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>the shape it sits in</dt><dd>binding pose</dd><dt>protein held still</dt><dd>rigid receptor</dd><dt>the number it spits out</dt><dd>docking score, empirical scoring function</dd><dt>several starting shapes</dt><dd>conformer ensemble</dd><dt>hunting for the best fit</dt><dd>global optimisation / search</dd><dt>how much of the pocket got covered</dt><dd>buried surface area</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.n_rows">—</b>molecules docked</div>
+    <div><b data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.mue" data-md-fmt="2">—</b>kcal/mol average error</div>
+    <div><b data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.wall_clock_h" data-md-fmt="2">—</b>hours for all of them</div>
+    <div><b>≈1000×</b>the null's cost, for a worse answer</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · How it works</span><h2>Search, then score — two separate jobs</h2></div>
+  <div class="two">
+    <div>
+      <p>Docking does two things that are worth keeping apart in your mind, because one of them works much better than the other.</p>
+      <p><strong>The search</strong> asks: of all the ways this molecule could sit in this pocket, which fits best? That is a geometry problem — avoid overlaps, fill the space, line up the hydrogen bonds. Modern docking programs are genuinely good at it, and when a crystal structure of the complex is available, the predicted pose is often within an ångström or two.</p>
+      <p><strong>The score</strong> asks: given that pose, how tightly does it bind? This is a thermodynamics problem wearing a geometry problem's clothes. The scoring function adds up contact terms, hydrogen-bond terms and a rotatable-bond penalty, with weights fitted to a training set of known binders. It produces something in units of kcal/mol that is <em>not</em> a free energy.</p>
+      <div class="callout"><h3>The thing the score cannot contain</h3><p>Binding is a competition with water. To bind, the ligand must shed its water shell and the pocket must shed its own — and that costs energy that sometimes exceeds everything gained from the contact. A term fitted to contact geometry cannot represent this, because the water is not in the calculation at all.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 330" role="img" aria-label="A ligand being tried in many orientations in a pocket, the best pose kept, then given a score">
+        <path d="M60 180 Q60 90 130 76 Q200 64 250 92 Q312 128 304 196 Q298 258 230 268 Q140 280 96 244 Q62 218 60 180Z" fill="var(--panel)" stroke="var(--rule)" stroke-width="2"/>
+        <path d="M128 168 Q150 128 196 132 Q238 136 244 174 Q248 212 206 222 Q160 230 138 204 Q126 188 128 168Z" fill="var(--paper)" stroke="var(--rule2)" stroke-dasharray="4 3"/>
+        <text x="186" y="100" text-anchor="middle" font-size="11" class="svgink3">the protein, held rigid</text>
+        <g transform="translate(186 178)">
+          <g>
+            <rect x="-22" y="-8" width="44" height="16" rx="8" fill="var(--A)" opacity=".92"/>
+            <animateTransform attributeName="transform" type="rotate" values="0;140;40;255;96;0" dur="5s" repeatCount="indefinite"/>
+          </g>
+        </g>
+        <text x="186" y="248" text-anchor="middle" font-size="10" class="svgink3">thousands of orientations tried</text>
+        <g transform="translate(330 292)"><text x="0" y="0" font-size="11" fill="var(--A)" text-anchor="end">score: −7.4</text></g>
+        <text x="60" y="292" font-size="11" class="svgink2">best fit kept →</text>
+        <text x="186" y="318" text-anchor="middle" font-size="10" class="svgink3">the geometry is believable; the number attached to it is the weak link</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The result</span><h2>It loses to the null model</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">Docking, average error</span><span class="big"><span data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.mue" data-md-fmt="2">—</span></span><p>kcal/mol over <span data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.n_rows">—</span> molecules</p></div>
+    <div><span class="eyebrow">Null model, average error</span><span class="big"><span data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span><p>kcal/mol, from atom counts alone</p></div>
+    <div><span class="eyebrow">Verdict</span><span class="big">Loses</span><p>more compute, more physics, more error</p></div>
+  </div>
+  <div class="verdict lose">
+    <h3>Why losing to the null is the interesting outcome</h3>
+    <p>A scoring function is fitted to reproduce known binding affinities, so it already contains the size trend the null model exploits — plus extra terms. Adding information and getting worse means those extra terms are <strong>actively misleading on this test set</strong>, not merely uninformative. For host–guest systems that is a known weakness: the scoring functions were trained on protein pockets, and a small symmetric host with a charged guest in water is not what they learned from.</p>
+  </div>
+  <p>This is worth stating carefully, because it is easy to over-read. Docking's job in real projects is usually to <em>enrich</em> — to pull plausible binders out of a million-compound library, where being roughly right is enough. It is not usually asked to predict an affinity to within a kcal/mol. Measured against what it is actually for, it is not a bad method. Measured against a benchmark of affinities, it fails, and this project measures affinities.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · What was done to be fair to it</span><h2>Giving the method its best shot</h2></div>
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li><div><b>Several starting conformers, not one</b><p>A single generated shape can be unlucky. Multiple conformers are docked and the best score kept, which is the standard practice and a genuine help.</p></div></li>
+        <li><div><b>The real binding site, not a guessed one</b><p>The search box is placed on the experimentally known site. Site prediction errors are therefore excluded from the score — a real advantage over how docking is often used.</p></div></li>
+        <li><div><b>The same prepared structures as every other level</b><p>Protonation, hydrogens and ligand charges come from the same pipeline the alchemical calculations use, so the comparison is between <em>methods</em> rather than between preparations.</p></div></li>
+      </ol>
+      <p>In other words, the number above is not docking at its worst. It is docking with the site handed to it and several conformers tried, which is close to docking at its best.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>What it still cannot see</h3><p><b>Protein flexibility.</b> The pocket cannot widen to accept a bigger guest, or narrow around a small one. For the engineered cavity in T4 lysozyme, which measurably breathes, this is a real omission.</p></article>
+        <article><h3>And</h3><p><b>Water.</b> Not one explicit water molecule is present. Both the ligand's shell and the pocket's are absent, and with them the main energetic cost of binding.</p></article>
+        <article><h3>And</h3><p><b>Entropy.</b> The loss of freedom when a floppy molecule is pinned into a pocket appears only as a crude per-rotatable-bond penalty.</p></article>
+      </div>
+      <div class="callout"><h3>The honest summary</h3><p>Docking's score is a <em>classifier</em> dressed as a thermometer. Used to separate likely binders from unlikely ones it has value. Used as a number in kcal/mol it has, on this benchmark, less value than counting atoms.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Climbing</span><h2>What the next level adds</h2></div>
+  <div class="two">
+    <div>
+      <p>L2 keeps docking's pose but stops treating the system as static: it simulates the complex in real water, then rescores the frames with an implicit-solvent model. More physics, roughly a hundred times the cost, and water finally present.</p>
+      <p>It produces the worst result in the entire project — an average error of <span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span> kcal/mol, about ten times the null's. The reason is instructive and specific, and it is the subject of the next page.</p>
+      <p><a href="level-a-l2.html">L2 · simulate, then rescore →</a></p>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="Average error by level on branch A">
+        <div class="row"><span class="lab">L0 atom count</span><span class="track"><span class="fill null" style="width:10%"></span></span><span class="val"><span data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span></div>
+        <div class="row"><span class="lab">L1 docking</span><span class="track"><span class="fill bad" style="width:15%"></span></span><span class="val"><span data-md="branches.a.levels.L1.methods.vina_rigid_ensemble.mue" data-md-fmt="2">—</span></span></div>
+        <div class="row"><span class="lab">L2 MM/GBSA</span><span class="track"><span class="fill bad" style="width:100%"></span></span><span class="val"><span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span></span></div>
+        <div class="row"><span class="lab">L3 alchemy</span><span class="track"><span class="fill good" style="width:15%"></span></span><span class="val"><span data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.mue" data-md-fmt="2">—</span></span></div>
+      </div>
+      <p class="note">The ladder does not rise monotonically on this branch. That is the finding, not a bug in the plot.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Binding pose</dt><dd>The position and orientation of the ligand in the site. Docking predicts this reasonably well; it is the score that disappoints.</dd>
+    <dt>Scoring function</dt><dd>A fitted sum of geometric terms returning something in energy units. Fast, trained on protein–ligand complexes, and not a free energy.</dd>
+    <dt>Rigid receptor</dt><dd>Holding the protein fixed during the search. Makes the problem tractable and removes induced fit entirely.</dd>
+    <dt>Conformer</dt><dd>One of the shapes a flexible molecule can adopt by rotating its single bonds.</dd>
+    <dt>Enrichment</dt><dd>What docking is genuinely good for: concentrating true binders near the top of a ranked list, without predicting their affinities accurately.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch A · level 1 · numbers read from <span class="mono">results/a.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-a.html">Branch A primer</a> · <a href="level-a-l0.html">← L0</a> · <a href="level-a-l2.html">L2 →</a></p>
+</footer>
+
+</div>

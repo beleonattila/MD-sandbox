@@ -1,0 +1,140 @@
+<title>Branch A · L3 — Alchemy</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-a.html">A · Binding</a>
+</nav>
+<nav class="set" aria-label="Levels in branch A">
+  <span class="lab">Branch A levels</span>
+  <a class="lv" href="level-a-l0.html">L0 · null</a><a class="lv" href="level-a-l1.html">L1 · docking</a><a class="lv" href="level-a-l2.html">L2 · MM/GBSA</a><span class="here lv">L3 · alchemy</span><a class="lv" href="level-a-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">A</span><span class="eyebrow">Branch A · level 3 · the rigorous answer</span></div>
+  <h1>Alchemy</h1>
+  <p class="subtitle">Make the molecule gradually vanish, and measure what that costs.</p>
+  <p class="lede">This is the method the field considers correct. It does not try to compute binding strength directly. Instead it slowly turns the ligand invisible — first switching off its charges, then its bulk — once inside the pocket and once in plain water, and compares the two costs. Nothing is approximated except the force field itself. It takes about three hours of graphics-card time per molecule, and on this benchmark it is the only method whose <strong>ranking</strong> of the molecules can be trusted.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I make the molecule fade out of existence in tiny steps, once while it's stuck in the pocket and once while it's floating in water, and add up the work each time. The difference between those two totals is the binding strength. It's expensive, it's fiddly, and it's the one that actually works.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Absolute binding free energy by alchemical decoupling with HREX and MBAR</h2>
+    <p>Gradually switching off a molecule's interactions is <strong>alchemical decoupling</strong>, controlled by a parameter <strong>λ</strong> running 0 → 1. Because the two legs form a closed loop with the real process, the result is exact for the model — a <strong>thermodynamic cycle</strong>. <strong>Hamiltonian replica exchange (HREX)</strong> lets neighbouring λ windows swap configurations so they all sample well. <strong>MBAR</strong> combines every window's data into one optimal estimate. A <strong>restraint</strong> stops the fading ligand from drifting away, and its effect is removed analytically as the <strong>standard-state correction</strong>.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>fading the molecule out</dt><dd>alchemical decoupling</dd><dt>how far through the fade</dt><dd>the coupling parameter λ</dd><dt>the loop that makes it exact</dt><dd>thermodynamic cycle</dd><dt>letting the steps swap</dt><dd>Hamiltonian replica exchange (HREX)</dd><dt>combining all the steps</dt><dd>MBAR</dd><dt>a leash on the fading molecule</dt><dd>restraint + standard-state correction</dd><dt>did it wander everywhere it should?</dt><dd>convergence, round trips</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.n_rows">—</b>molecules finished</div>
+    <div><b data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.mue" data-md-fmt="2">—</b>kcal/mol average error</div>
+    <div><b data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.wall_clock_h" data-md-fmt="1">—</b>GPU hours so far</div>
+    <div><b>0.95</b>rank correlation, where the others fail</div>
+  </div>
+  <div class="status"><b>Live:</b> a campaign over the remaining host–guest molecules is running as these pages are built. The counts above come from the results file and will rise; the conclusions below are drawn from the molecules finished so far.</div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The trick</span><h2>Compute something impossible to measure, to get something real</h2></div>
+  <div class="two">
+    <div>
+      <p>You cannot simulate a ligand leaving a pocket: it would take milliseconds to seconds of simulated time, which is thousands of years of computing. So the direct route is closed.</p>
+      <p>Alchemy goes around. Consider four states arranged in a square: ligand bound, ligand free, and two <em>imaginary</em> states in which the ligand has no interactions at all — a ghost. A ghost in a pocket and a ghost in water are physically the same thing, so the two vertical steps of the square differ by nothing. Free energy is a state function, so going around the loop must total zero, and the binding free energy you want equals the difference of the two alchemical legs you <em>can</em> compute.</p>
+      <div class="formula">ΔG<sub>bind</sub> = ΔG<sub>decouple in water</sub> − ΔG<sub>decouple in site</sub> + ΔG<sub>restraint</sub></div>
+      <p>Both legs are perfectly computable, because switching off interactions is something you control, not something you wait for. The physically impossible path gives the physically real answer.</p>
+      <div class="callout"><h3>Why this is exact</h3><p>No approximation enters the cycle itself. If the force field were perfect, the answer would be the measured value to within the statistical error. So when L3 is wrong, the force field is where the blame goes — which is precisely the claim <a href="level-e-l0.html">branch E</a> exists to test independently.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 320" role="img" aria-label="The thermodynamic cycle: bound and free states, each decoupled to a non-interacting ghost">
+        <g font-size="10">
+          <rect x="34" y="34" width="130" height="62" rx="8" fill="var(--Atint)" stroke="var(--A)"/>
+          <text x="99" y="60" text-anchor="middle" class="svgink">ligand bound</text>
+          <text x="99" y="78" text-anchor="middle" class="svgink3">in the pocket</text>
+          <rect x="236" y="34" width="130" height="62" rx="8" fill="var(--Atint)" stroke="var(--A)"/>
+          <text x="301" y="60" text-anchor="middle" class="svgink">ligand free</text>
+          <text x="301" y="78" text-anchor="middle" class="svgink3">in water</text>
+          <rect x="34" y="214" width="130" height="62" rx="8" fill="var(--panel)" stroke="var(--rule2)" stroke-dasharray="5 4"/>
+          <text x="99" y="240" text-anchor="middle" class="svgink3">ghost</text>
+          <text x="99" y="258" text-anchor="middle" class="svgink3">in the pocket</text>
+          <rect x="236" y="214" width="130" height="62" rx="8" fill="var(--panel)" stroke="var(--rule2)" stroke-dasharray="5 4"/>
+          <text x="301" y="240" text-anchor="middle" class="svgink3">ghost</text>
+          <text x="301" y="258" text-anchor="middle" class="svgink3">in water</text>
+        </g>
+        <line x1="164" y1="65" x2="236" y2="65" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="200" y="56" text-anchor="middle" font-size="10" fill="var(--bad)">impossible</text>
+        <line x1="99" y1="96" x2="99" y2="214" stroke="var(--A)" stroke-width="2.5" marker-end="url(#a3)"/>
+        <line x1="301" y1="96" x2="301" y2="214" stroke="var(--A)" stroke-width="2.5" marker-end="url(#a3)"/>
+        <text x="90" y="160" text-anchor="end" font-size="10" fill="var(--A)">computed</text>
+        <text x="312" y="160" font-size="10" fill="var(--A)">computed</text>
+        <line x1="164" y1="245" x2="236" y2="245" stroke="var(--good)" stroke-width="2"/>
+        <text x="200" y="236" text-anchor="middle" font-size="10" fill="var(--good)">free: a ghost is a ghost</text>
+        <text x="200" y="302" text-anchor="middle" font-size="11" class="svgink2">go round the loop; the impossible step follows from the three you can do</text>
+        <defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--A)"/></marker></defs>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · Doing it well</span><h2>Three devices that make it work</h2></div>
+  <ol class="steps">
+    <li><div><b>Fade the charges first, then the bulk</b><p>Switching off electrostatics and van der Waals together lets atoms collapse onto one another and the energy diverge. Charges go first, then the repulsive core is softened gradually with a <strong>soft-core</strong> potential, so nothing ever sits exactly on top of anything else.</p></div></li>
+    <li><div><b>Let the windows trade places</b><p>Each λ window is a separate simulation, and any one can get stuck. HREX periodically swaps configurations between neighbouring windows, so a structure trapped at one λ can escape by travelling along the ladder. The number of complete <strong>round trips</strong> a replica makes is the honest convergence check — not how smooth the curves look.</p></div></li>
+    <li><div><b>Leash the ghost, then remove the leash on paper</b><p>As a ligand fades it stops feeling the pocket and will wander off, which would make the calculation diverge. A restraint holds it in place; its contribution is then subtracted exactly, analytically. For these systems it is about −4.7 kT and it is not optional — forget it and every answer is wrong by the same large amount.</p></div></li>
+  </ol>
+  <div class="callout"><h3>The charged-guest complication, handled</h3><p>Thirteen of the fourteen host–guest molecules carry a net charge. Making a charged particle vanish inside a periodic box leaves the box non-neutral, which does strange things to the electrostatics. The fix used here is a <strong>co-alchemical counterion</strong>: an oppositely charged ion is faded in as the ligand fades out, in <em>both</em> legs, so the box stays neutral throughout and the spurious term cancels between them.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The result</span><h2>Precise, correctly ordered, and systematically too strong</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">Rank correlation</span><span class="big">0.95</span><p>against the null model's <strong>−0.13</strong> on the same molecules</p></div>
+    <div><span class="eyebrow">Systematic offset</span><span class="big">−3.1</span><p>kcal/mol; almost every molecule predicted too tightly bound</p></div>
+    <div><span class="eyebrow">Reported precision</span><span class="big">0.5–1.1</span><p>kcal/mol, while the actual errors run 2–7</p></div>
+  </div>
+  <div class="verdict win">
+    <h3>The ordering is right, and that is the hard part</h3>
+    <p>Of all the methods on this branch, only alchemy puts the molecules in nearly the correct order. The null model's ranking on these same molecules is slightly <em>worse than random</em>. For actually choosing between candidate molecules — which is what the method would be used for — ordering matters more than absolute accuracy, and this is the only level that delivers it.</p>
+  </div>
+  <div class="verdict lose">
+    <h3>But it is confidently wrong about the absolute numbers</h3>
+    <p>The error bars say 0.5–1.1 kcal/mol; the errors are several times that. The calculation has converged — it simply converged onto a different answer from the measurement. Subtract the constant offset of −3.1 and the average error falls from <span data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.mue" data-md-fmt="2">—</span> to about 2.7, which is the signature of a <strong>systematic</strong> rather than a random fault: the force field overbinds these guests, a known behaviour for this host.</p>
+  </div>
+  <p>One molecule breaks the pattern — the only one predicted too <em>weakly</em> bound, and also the only one that failed its own convergence check, with the bound leg drifting by 2.9 kT between the first and second halves of the run and just three round trips where the free leg managed eight. The anomaly and the convergence failure land on the same molecule, which is reassuring: the diagnostic caught the one case it should have.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Honesty</span><h2>Being precise is not the same as being right</h2></div>
+  <div class="two">
+    <div>
+      <p>This is the lesson of the level, and it generalises well beyond molecular simulation.</p>
+      <p>A statistical error bar describes the spread of <em>this</em> calculation's own sampling. It says nothing whatever about whether the thing being sampled is the right thing. Run a biased calculation for long enough and the error bar shrinks towards zero around the wrong answer — and the tighter it gets, the more convincing the wrong answer looks.</p>
+      <p>Which is why this project insists on a measured reference on every row. Without a measurement to compare against, L3 here would look like its own best evidence: converged, reproducible, tightly bounded, and off by 3 kcal/mol.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>What it still cannot fix</h3><p><b>The force field.</b> The cycle is exact for the model it is given; it cannot repair the model's charges or its handling of polarisation.</p></article>
+        <article><h3>Which is why L4 exists</h3><p>Replace the ligand's own description with quantum mechanics, keep everything else classical. <a href="level-a-l4.html">L4 · ML/MM →</a></p></article>
+        <article><h3>And why branch E exists</h3><p>Measure the force field's solvation error directly, where no cancellation or sampling question can hide it. <a href="level-e-l1.html">Branch E · L1 →</a></p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Alchemical decoupling</dt><dd>Gradually switching off a molecule's interactions with its surroundings. Physically impossible, computationally straightforward, and exact within a thermodynamic cycle.</dd>
+    <dt>Thermodynamic cycle</dt><dd>A closed loop of states whose free-energy changes must sum to zero, letting an unmeasurable step be inferred from computable ones.</dd>
+    <dt>Soft-core potential</dt><dd>A modified repulsion that stays finite as a molecule vanishes, preventing the singularity that would otherwise wreck the calculation.</dd>
+    <dt>Hamiltonian replica exchange</dt><dd>Swapping configurations between neighbouring λ windows so that none stays trapped. Round trips along the ladder are the convergence diagnostic.</dd>
+    <dt>MBAR</dt><dd>The statistically optimal way to combine data from all windows into one free-energy estimate, using every sample rather than only neighbouring pairs.</dd>
+    <dt>Standard-state correction</dt><dd>The analytic removal of the restraint's effect, converting the restrained result to the standard 1 molar reference. Large, and mandatory.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch A · level 3 · numbers read from <span class="mono">results/a.parquet</span> when this page was built; the campaign is still adding molecules.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-a.html">Branch A primer</a> · <a href="level-a-l2.html">← L2</a> · <a href="level-a-l4.html">L4 →</a></p>
+</footer>
+
+</div>
