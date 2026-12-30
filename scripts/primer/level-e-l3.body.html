@@ -1,0 +1,128 @@
+<title>Branch E · L3 — The Rigorous Answer</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in branch E">
+  <span class="lab">Branch E levels</span>
+  <a class="lv" href="level-e-l0.html">L0 · null</a><a class="lv" href="level-e-l1.html">L1 · implicit solvent</a><a class="lv" href="level-e-l2.html">L2 · averaged</a><span class="here lv">L3 · alchemy</span><a class="lv" href="level-e-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">E</span><span class="eyebrow">Branch E · level 3 · the run that settles the argument</span></div>
+  <h1>The Rigorous Answer</h1>
+  <p class="subtitle">Fade the molecule out of real water, and you have measured the force field itself.</p>
+  <p class="lede">This is the same method as <a href="level-a-l3.html">branch A's L3</a> — alchemical decoupling with explicit water — applied to the simplest possible system: one small molecule in a box of water, with nothing to bind to. No pocket, no protein, no restraint geometry to get wrong. It is the cheapest L3 in the entire project, and it is the single calculation that would resolve a question three other branches raised and could not answer.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“Same fading trick as the binding calculation, but with just a molecule in water — no pocket to complicate it. Because the sampling is easy here, whatever error is left belongs to the force field. That's the number three other branches have been guessing at.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Absolute hydration free energy by alchemical decoupling with MBAR</h2>
+    <p>Switching off the solute's interactions with water, in stages, is <strong>alchemical decoupling</strong> along the coupling parameter <strong>λ</strong>, with <strong>MBAR</strong> combining the stages into one estimate. Because there is no binding site, there is no <strong>restraint</strong> and no <strong>standard-state correction</strong> — the two fiddliest parts of branch A's version simply do not arise. What remains is a <strong>finite-size</strong> check and ordinary <strong>convergence</strong> diagnostics.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>fading the molecule out of water</dt><dd>alchemical decoupling</dd><dt>combining the stages</dt><dd>MBAR</dd><dt>no pocket, so no leash needed</dt><dd>no restraint or standard-state term</dd><dt>is the box big enough?</dt><dd>finite-size effects</dd><dt>has it run long enough?</dt><dd>convergence, round trips</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>Not run</b>needs the GPU</div>
+    <div><b>16</b>molecules to compute</div>
+    <div><b>Hours</b>not days — the cheapest L3 here</div>
+    <div><b>±0.4</b>kcal/mol, the measurement floor it aims at</div>
+  </div>
+  <div class="status"><b>Honest status:</b> designed and not run. The graphics card is occupied by branch A's campaign. No rows exist, and nothing below is a result.</div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · Why this one is easy</span><h2>Everything that makes branch A's L3 hard is absent</h2></div>
+  <div class="two">
+    <div>
+      <p>Branch A's alchemical calculation is a demanding piece of machinery, and most of the demands come from the binding site rather than from the alchemy:</p>
+      <ul class="plain">
+        <li><b>A restraint is needed</b> to stop the fading ligand drifting out of the pocket, and its contribution must be removed analytically — a large term, about −4.7 kT, that is wrong if anything about it is wrong.</li>
+        <li><b>Two legs must be run</b> and subtracted, one in the site and one in water, each converged separately.</li>
+        <li><b>The pocket must be sampled</b>, including side chains rearranging and water entering and leaving a confined space, which is slow.</li>
+        <li><b>Most guests are charged</b>, needing a counterion faded in alongside to keep the box neutral.</li>
+      </ul>
+      <p>Here: no restraint, because there is nothing to escape from. One leg, not two. Nothing to sample but a small molecule and the water around it, which equilibrates in picoseconds. And the solutes are neutral by selection, so the charge machinery is not needed.</p>
+      <p>What is left is alchemy with none of its complications — which is exactly why it is the right place to measure the force field.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="A molecule fading out of a box of water in stages">
+        <g font-size="10" text-anchor="middle">
+          <g transform="translate(66 80)">
+            <rect x="-42" y="-42" width="84" height="84" rx="6" fill="var(--panel)" stroke="var(--rule)"/>
+            <g fill="var(--C)" opacity=".5"><circle cx="-26" cy="-26" r="4"/><circle cx="24" cy="-22" r="4"/><circle cx="-22" cy="26" r="4"/><circle cx="26" cy="24" r="4"/></g>
+            <circle cx="0" cy="0" r="15" fill="var(--good)" opacity="1"/>
+            <text x="0" y="60" class="svgink3">λ = 0</text>
+          </g>
+          <g transform="translate(178 80)">
+            <rect x="-42" y="-42" width="84" height="84" rx="6" fill="var(--panel)" stroke="var(--rule)"/>
+            <g fill="var(--C)" opacity=".5"><circle cx="-26" cy="-26" r="4"/><circle cx="24" cy="-22" r="4"/><circle cx="-22" cy="26" r="4"/><circle cx="26" cy="24" r="4"/></g>
+            <circle cx="0" cy="0" r="15" fill="var(--good)" opacity=".6"/>
+            <text x="0" y="60" class="svgink3">λ = 0.5</text>
+          </g>
+          <g transform="translate(290 80)">
+            <rect x="-42" y="-42" width="84" height="84" rx="6" fill="var(--panel)" stroke="var(--rule)"/>
+            <g fill="var(--C)" opacity=".5"><circle cx="-26" cy="-26" r="4"/><circle cx="24" cy="-22" r="4"/><circle cx="-22" cy="26" r="4"/><circle cx="26" cy="24" r="4"/></g>
+            <circle cx="0" cy="0" r="15" fill="none" stroke="var(--good)" stroke-dasharray="3 3"/>
+            <text x="0" y="60" class="svgink3">λ = 1</text>
+          </g>
+        </g>
+        <line x1="24" y1="162" x2="376" y2="162" stroke="var(--rule2)"/>
+        <text x="200" y="190" text-anchor="middle" font-size="11" class="svgink2">the work of each small step is measured and added up</text>
+        <path d="M40 260 C90 256 140 244 190 226 C240 208 290 214 360 238" fill="none" stroke="var(--good)" stroke-width="2.5"/>
+        <text x="200" y="288" text-anchor="middle" font-size="10" class="svgink3">no restraint, one leg, nothing to subtract from anything large</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The question it answers</span><h2>One number, three branches waiting on it</h2></div>
+  <div class="two">
+    <div>
+      <p>Here is the reasoning this calculation completes.</p>
+      <p>Branch A's L3 is converged — statistical errors of 0.5–1.1 kcal/mol — and systematically about 3 kcal/mol too strong. Converged and wrong means the model, not the sampling. But <em>which part</em> of the model? The ligand's charges, the host's, the water's, or the way they interact?</p>
+      <p>This calculation removes every variable but one. Same force field, same water model, same alchemy, no protein and no binding. If the hydration free energies come out within the measurement floor of about 0.4 kcal/mol, then the force field describes a small molecule's interaction with water correctly, and branch A's error must come from the host or the confinement. If they come out off by a couple of kcal/mol in the same direction, that largely accounts for branch A's offset on its own.</p>
+      <div class="callout"><h3>Either answer is worth having</h3><p>And the two point in genuinely different directions: one says improve the host's parameters or the sampling of confinement, the other says the nonbonded parameters are the bottleneck everywhere and the <a href="level-e-l4.html">L4</a> machine-learning route is the one worth pursuing. Without this calculation, both remain opinions.</p></div>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>If L3 lands within ~0.5</h3><p>The force field handles small-molecule hydration well. Branch A's offset comes from the host, the cavity, or confined water — not from the basic parameters. <b>L4 becomes low priority.</b></p></article>
+        <article><h3>If L3 is off by ~1–2</h3><p>Part of branch A's offset is inherited from the nonbonded parameters. The number also tells you <em>how much</em> of it, which no amount of arguing would.</p></article>
+        <article><h3>If L3 is off by more</h3><p>The force field's description of water interactions is the dominant error in this project, and three branches' conclusions get rewritten. <b>Unlikely — these parameters were fitted to this very data — which is what makes it a real test.</b></p></article>
+      </div>
+      <p class="note">The third outcome deserves a caveat stated up front: the force field was partly fitted to hydration data, so this test is not fully independent. It is still the most direct test available, and a failure here would be decisive in a way a success is not.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · Getting it right</span><h2>The checks that have to pass</h2></div>
+  <ol class="steps">
+    <li><div><b>Charges off before the bulk, with a soft core</b><p>The same ordering branch A uses, for the same reason: switching everything off at once lets water collapse onto the vanishing solute and the energy diverge.</p></div></li>
+    <li><div><b>Round trips, not smooth curves</b><p>Convergence is judged by how many times a replica travels the full λ ladder and back, because a plot can look perfectly smooth while every window stays stuck where it started.</p></div></li>
+    <li><div><b>Halves agreeing</b><p>The first half of the run and the second half must give the same answer within their error bars. This is the check that caught the one bad molecule in branch A's campaign — a 2.9 kT drift between halves.</p></div></li>
+    <li><div><b>Box big enough</b><p>Periodic images of a small solute can interact with each other. For neutral solutes this is a small effect, and it still needs demonstrating rather than assuming.</p></div></li>
+  </ol>
+  <div class="verdict open"><h3>What would be reported either way</h3><p>Per-molecule predictions with statistical uncertainties, the same measured references already in the results file, and the convergence diagnostics alongside — so that a reader can tell a converged disagreement from an unconverged one. Branch A's L3 is precise and wrong; the diagnostics are what make that statement possible rather than a guess.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Alchemical decoupling</dt><dd>Gradually switching off a molecule's interactions with its surroundings, so that an unmeasurable transfer can be computed as a sum of small, controlled steps.</dd>
+    <dt>MBAR</dt><dd>The statistically optimal combination of data from all the intermediate stages into a single free-energy estimate.</dd>
+    <dt>Round trip</dt><dd>One complete traversal of the λ ladder by a single replica. The honest convergence diagnostic, where smooth-looking curves are not.</dd>
+    <dt>Finite-size effect</dt><dd>Artefacts from the simulation box repeating periodically. Modest for neutral solutes, large for charged ones — which is one reason this branch selected neutral molecules.</dd>
+    <dt>Experimental noise floor</dt><dd>About 0.4 kcal/mol here. No prediction in this project is quoted more precisely, because below it the comparison means nothing.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch E · level 3 · not run; waiting on the graphics card, which branch A's campaign is using.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-e.html">Branch E primer</a> · <a href="level-e-l2.html">← L2</a> · <a href="level-e-l4.html">L4 →</a></p>
+</footer>
+
+</div>

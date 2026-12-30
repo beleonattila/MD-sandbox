@@ -68,6 +68,16 @@ def collect() -> dict[str, Any]:
                     **_errors(g),
                 }
             block["levels"][level] = {"ran": bool(methods), "methods": methods}
+        # Per-branch totals, so a branch page can state its own size without hardcoding it.
+        block["totals"] = {
+            "n_rows": len(df),
+            "n_scored": int(df["reference"].notna().sum()) if len(df) else 0,
+            "n_systems": int(df["system"].nunique()) if len(df) else 0,
+            "n_levels_run": sum(1 for lv in block["levels"].values() if lv["ran"]),
+            "compute_hours": (
+                round(float(df["wall_clock_s"].fillna(0).sum()) / 3600.0, 1) if len(df) else 0.0
+            ),
+        }
         out["branches"][branch] = block
     rows, seconds = 0, 0.0
     for branch in LADDER:

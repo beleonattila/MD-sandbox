@@ -1,0 +1,117 @@
+<title>Branch E · L0 — Counting Atoms, Again</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in branch E">
+  <span class="lab">Branch E levels</span>
+  <span class="here lv">L0 · null</span><a class="lv" href="level-e-l1.html">L1 · implicit solvent</a><a class="lv" href="level-e-l2.html">L2 · averaged</a><a class="lv" href="level-e-l3.html">L3 · alchemy</a><a class="lv" href="level-e-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">E</span><span class="eyebrow">Branch E · level 0 · the same null, deliberately</span></div>
+  <h1>Counting Atoms, Again</h1>
+  <p class="subtitle">The identical null model as branch A — and here it fails in a completely different way.</p>
+  <p class="lede">This is the same method as <a href="level-a-l0.html">branch A's L0</a>, down to the code: count the heavy atoms, fit a line leaving each molecule out in turn, predict. Using the same null on a different observable is the point. On binding strength it was hard to beat. On hydration it gets the <em>typical size</em> of the answer roughly right and the <strong>ordering almost entirely wrong</strong> — and that difference says something about both observables.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“Same stupid baseline as branch A: guess from how many atoms the molecule has. On binding that was surprisingly hard to beat. On how water holds a molecule it's useless at ordering them — which makes sense, because what matters is <em>which</em> atoms, not how many.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>The same null model, applied to a different observable</h2>
+    <p>Reusing one <strong>null model</strong> across observables makes the two branches' baselines <strong>commensurable</strong> — differences in how well it does are differences in the observables, not in the baseline. <strong>Leave-one-out cross-validation</strong> again keeps it honest. The key diagnostic here is not the error but the <strong>rank correlation</strong>, which asks whether the ordering is right regardless of the absolute values.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>the same stupid baseline</dt><dd>a shared null model</dd><dt>comparable between branches</dt><dd>commensurable baselines</dd><dt>does it get the order right?</dt><dd>rank correlation (Spearman's ρ)</dd><dt>right size, wrong order</dt><dd>low error, low rank correlation</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.e.levels.L0.methods.null_heavy_atom_count.n_rows">—</b>molecules predicted</div>
+    <div><b data-md="branches.e.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</b>kcal/mol average error</div>
+    <div><b>0.24</b>rank correlation — near useless</div>
+    <div><b>&lt;1 s</b>total compute</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The same code, on purpose</span><h2>Why reuse a baseline across branches</h2></div>
+  <div class="two">
+    <div>
+      <p>It would have been easy to invent a different null for this branch — something tuned to hydration, perhaps based on how many oxygens and nitrogens a molecule has. That would have been a <em>better</em> baseline and a <em>worse</em> instrument.</p>
+      <p>Using the identical null means that when branch A's methods struggle to beat it and branch E's first real method sails past it, the difference cannot be blamed on one branch having an easier baseline. The baseline is the same object. What differs is the observable.</p>
+      <div class="callout"><h3>What the comparison actually reveals</h3><p>Heavy-atom count is a decent proxy for <strong>contact area</strong>, which is what drives binding, so on branch A it captures real signal. For hydration, what matters is <strong>which</strong> atoms — an oxygen that can donate a hydrogen bond behaves nothing like a carbon — and counting cannot distinguish them. Same baseline, different amount of luck.</p></div>
+      <p>The slope the fit settles on is about −0.85 kcal/mol per heavy atom: bigger molecules are held somewhat more tightly, on average. The trend is real. It is just nowhere near enough.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="Two molecules of similar size with very different hydration, defeating a size-based prediction">
+        <g transform="translate(100 96)">
+          <path d="M-36 -16 L0 -36 L36 -16 L36 18 L0 38 L-36 18 Z" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+          <g fill="var(--good)"><circle cx="-36" cy="-16" r="6"/><circle cx="0" cy="-36" r="6"/><circle cx="36" cy="-16" r="6"/><circle cx="36" cy="18" r="6"/><circle cx="0" cy="38" r="6"/></g>
+        </g>
+        <text x="100" y="166" text-anchor="middle" font-size="10" class="svgink3">12 heavy atoms</text>
+        <text x="100" y="184" text-anchor="middle" font-size="12" fill="var(--good)">−25.5</text>
+        <text x="100" y="200" text-anchor="middle" font-size="9" class="svgink3">held very tightly</text>
+        <g transform="translate(300 96)">
+          <path d="M-26 -22 L26 -22 L26 22 L-26 22 Z" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+          <g fill="var(--C)"><circle cx="-26" cy="-22" r="6"/><circle cx="26" cy="-22" r="6"/><circle cx="26" cy="22" r="6"/><circle cx="-26" cy="22" r="6"/>
+          <circle cx="-44" cy="-38" r="5"/><circle cx="44" cy="-38" r="5"/><circle cx="44" cy="38" r="5"/><circle cx="-44" cy="38" r="5"/></g>
+        </g>
+        <text x="300" y="166" text-anchor="middle" font-size="10" class="svgink3">12 heavy atoms</text>
+        <text x="300" y="184" text-anchor="middle" font-size="12" fill="var(--bad)">+3.4</text>
+        <text x="300" y="200" text-anchor="middle" font-size="9" class="svgink3">pushed out of water</text>
+        <line x1="60" y1="232" x2="340" y2="232" stroke="var(--rule2)"/>
+        <text x="200" y="258" text-anchor="middle" font-size="11" class="svgink2">same atom count, 29 kcal/mol apart</text>
+        <text x="200" y="278" text-anchor="middle" font-size="10" class="svgink3">counting cannot tell an oxygen from a fluorine — the whole answer is in that difference</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The result</span><h2>Right scale, wrong order</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">Average error</span><span class="big"><span data-md="branches.e.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span><p>kcal/mol over <span data-md="branches.e.levels.L0.methods.null_heavy_atom_count.n_rows">—</span> molecules</p></div>
+    <div><span class="eyebrow">Rank correlation</span><span class="big">0.24</span><p>1.0 would be perfect ordering; 0 is none</p></div>
+    <div><span class="eyebrow">Pairs ordered right</span><span class="big">58%</span><p>a coin toss gets 50%</p></div>
+  </div>
+  <p>Those three numbers together are more informative than any one of them. The average error is not absurd — the fit knows the right ballpark, because it has seen the other fifteen measured values and they constrain the scale. But asked which of two molecules water holds more tightly, it is barely better than guessing.</p>
+  <div class="verdict lose">
+    <h3>A low error and a useless ranking can coexist</h3>
+    <p>This is the clearest demonstration in the project of why average error must never be reported alone. A model that always predicts the <em>average</em> of the training data has a respectable error and zero predictive content. The null here is close to that: it has learned the mean and a faint size trend, and nothing about chemistry. Branch A's methods are judged by the same pair of numbers for exactly this reason.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The bar it sets</span><h2>What the next level has to clear</h2></div>
+  <div class="two">
+    <div>
+      <p>Because the null's ranking is so weak, branch E's L1 has an unusually clear target: it does not need to be accurate so much as it needs to <em>order the molecules correctly</em>. That is a harder test to pass by luck, and it is the test L1 passes convincingly — rank correlation 0.95 against 0.24.</p>
+      <p>Compare branch A, where the null's ranking on the alchemically computed subset was −0.13, slightly worse than random, and where two methods above it nonetheless failed to beat even its error. The null is not a uniformly weak opponent; it is weak in different places, and knowing where is the useful part.</p>
+      <p><a href="level-e-l1.html">L1 · implicit solvent →</a></p>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="Rank correlation of branch E's levels">
+        <div class="row"><span class="lab">L0 atom count</span><span class="track"><span class="fill null" style="width:24%"></span></span><span class="val">0.24</span></div>
+        <div class="row"><span class="lab">L1 implicit solvent</span><span class="track"><span class="fill good" style="width:95%"></span></span><span class="val">0.95</span></div>
+      </div>
+      <p class="note">Rank correlation, where 1.0 is perfect ordering. Bigger is better — the opposite direction from the error charts elsewhere in these pages, so read the label.</p>
+      <div class="callout"><h3>Built before anything else</h3><p>Project rule: the null must exist and have a recorded score before any expensive level on the branch runs. Built afterwards, a baseline is chosen by someone who already knows what it needs to say.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Null model</dt><dd>A deliberately uninformative baseline. Reused unchanged across branches here so that the branches' results can be compared with each other.</dd>
+    <dt>Rank correlation (Spearman's ρ)</dt><dd>How well a method orders the molecules, ignoring absolute values. Runs from −1 (perfectly backwards) through 0 (random) to +1 (perfect).</dd>
+    <dt>Leave-one-out cross-validation</dt><dd>Predicting each molecule from a fit to all the others, so a fitted baseline cannot flatter itself.</dd>
+    <dt>Commensurable</dt><dd>Measured on the same scale, so differences mean something. The reason this branch reuses branch A's null instead of inventing a better one.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch E · level 0 · numbers read from <span class="mono">results/e.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-e.html">Branch E primer</a> · <a href="level-a-l0.html">the same null on branch A</a> · <a href="level-e-l1.html">L1 →</a></p>
+</footer>
+
+</div>

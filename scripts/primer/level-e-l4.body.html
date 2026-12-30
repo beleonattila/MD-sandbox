@@ -1,0 +1,125 @@
+<title>Branch E · L4 — A Quantum-Quality Solute</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in branch E">
+  <span class="lab">Branch E levels</span>
+  <a class="lv" href="level-e-l0.html">L0 · null</a><a class="lv" href="level-e-l1.html">L1 · implicit solvent</a><a class="lv" href="level-e-l2.html">L2 · averaged</a><a class="lv" href="level-e-l3.html">L3 · alchemy</a><span class="here lv">L4 · ML/MM</span>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">E</span><span class="eyebrow">Branch E · level 4 · conditional on L3</span></div>
+  <h1>A Quantum-Quality Solute</h1>
+  <p class="subtitle">The top rung, and the one that should only be climbed if the rung below fails.</p>
+  <p class="lede">If the rigorous classical calculation at L3 still misses the measured values, the remaining suspect is the classical description of the molecule itself — fixed charges that cannot polarise, parameters assigned by analogy. L4 replaces that description with a neural network trained on quantum chemistry. It is the same machinery as <a href="level-a-l4.html">branch A's L4</a>, on a far simpler system, and <strong>it is deliberately conditional: if L3 succeeds, this level should not be built.</strong></p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“If the careful classical calculation still gets it wrong, the last suspect is the molecule's own description — fixed charges that can't respond to water. So I'd swap it for a neural network trained on quantum chemistry. But only if the level below actually fails. Building it anyway would be climbing for the sake of climbing.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>ML/MM alchemy with a machine-learned solute potential</h2>
+    <p>A <strong>machine-learned interatomic potential</strong> describes the solute, while water stays a classical <strong>molecular-mechanics</strong> model — <strong>ML/MM embedding</strong>. Because the alchemical calculation must then be run with the network in the loop, the cost multiplies, and the usual way round that is <strong>indirect correction</strong>: do the alchemy classically, then correct the endpoints to the machine-learned description by <strong>reweighting</strong>.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>neural network for the molecule</dt><dd>machine-learned interatomic potential</dd><dt>network for the solute, springs for the water</dt><dd>ML/MM embedding</dd><dt>cheap route: fix it up afterwards</dt><dd>indirect correction by reweighting</dd><dt>electrons shifting in a field</dt><dd>polarisation</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>Not built</b>and conditional by design</div>
+    <div><b>7.8 ms</b>per step, measured on branch A</div>
+    <div><b>&lt;5 GB</b>the hardware ceiling</div>
+    <div><b>L3 first</b>the condition for building this</div>
+  </div>
+  <div class="status"><b>Honest status:</b> not run, and not scheduled. Whether it is ever built depends on what L3 finds. Nothing below is a result.</div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The conditional</span><h2>Why a level should sometimes not be built</h2></div>
+  <div class="two">
+    <div>
+      <p>The purpose of this project is not to climb ladders. It is to find out <em>where extra rigour stops paying</em>. A level built regardless of what the level below found tells you nothing about that, because its result has no interpretation: if it improves on L3 you cannot say whether the improvement was needed, and if it does not, you have spent the compute to learn nothing.</p>
+      <p>So L4 here has a stated condition. If L3 reproduces the measured hydration free energies to within about the measurement floor, the classical force field is adequate for this observable, and a quantum-quality solute can only confirm that more expensively. The correct action is to write down that L4 was <em>not</em> run and why.</p>
+      <p>If L3 misses systematically, the condition is met, and L4 has a specific hypothesis to test rather than a general hope of improvement.</p>
+      <div class="callout"><h3>The same discipline as the null model, at the other end</h3><p>L0 exists so that an expensive method cannot claim credit for trivial signal. The L4 condition exists so that an expensive method cannot be run without a question. Both are ways of making a result <em>mean</em> something, and both have to be committed to before the result is in.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="Decision diagram: build L4 only if L3 misses">
+        <g font-size="10" text-anchor="middle">
+          <rect x="130" y="20" width="140" height="44" rx="8" fill="var(--panel)" stroke="var(--rule)"/>
+          <text x="200" y="40" class="svgink">run L3</text><text x="200" y="55" class="svgink3">rigorous, classical</text>
+          <line x1="200" y1="64" x2="200" y2="92" stroke="var(--ink3)" stroke-width="1.6" marker-end="url(#e4)"/>
+          <path d="M200 92 L262 128 L200 164 L138 128 Z" fill="var(--panel)" stroke="var(--rule)"/>
+          <text x="200" y="124" class="svgink">within</text><text x="200" y="138" class="svgink">0.4 kcal/mol?</text>
+          <line x1="138" y1="128" x2="72" y2="128" stroke="var(--good)" stroke-width="1.8" marker-end="url(#e4g)"/>
+          <text x="105" y="120" fill="var(--good)">yes</text>
+          <rect x="4" y="176" width="136" height="60" rx="8" fill="var(--panel)" stroke="var(--good)" stroke-width="2"/>
+          <text x="72" y="198" class="svgink">do not build L4</text><text x="72" y="214" class="svgink3">record that, and why —</text><text x="72" y="228" class="svgink3">that is the finding</text>
+          <line x1="72" y1="128" x2="72" y2="176" stroke="var(--good)" stroke-width="1.8" marker-end="url(#e4g)"/>
+          <line x1="262" y1="128" x2="328" y2="128" stroke="var(--A)" stroke-width="1.8" marker-end="url(#e4a)"/>
+          <text x="298" y="120" fill="var(--A)">no</text>
+          <rect x="260" y="176" width="136" height="60" rx="8" fill="var(--Atint)" stroke="var(--A)" stroke-width="2"/>
+          <text x="328" y="198" class="svgink">build L4</text><text x="328" y="214" class="svgink3">with a specific</text><text x="328" y="228" class="svgink3">hypothesis to test</text>
+          <line x1="328" y1="128" x2="328" y2="176" stroke="var(--A)" stroke-width="1.8" marker-end="url(#e4a)"/>
+        </g>
+        <text x="200" y="272" text-anchor="middle" font-size="11" class="svgink2">the condition is written down before L3 runs, so neither outcome can be reinterpreted afterwards</text>
+        <defs>
+          <marker id="e4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--ink3)"/></marker>
+          <marker id="e4g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--good)"/></marker>
+          <marker id="e4a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--A)"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · What it would fix</span><h2>The approximation of last resort</h2></div>
+  <div class="two">
+    <div>
+      <p>Suppose L3 does miss. What is left to blame?</p>
+      <ul class="plain">
+        <li><b>Fixed charges.</b> A molecule entering water is surrounded by strongly polar neighbours, and its electrons genuinely redistribute in response. A fixed-charge model computes the solvation of a rigid charge distribution instead — and solvation is precisely where that matters most.</li>
+        <li><b>Parameters by analogy.</b> The solute's charges were assigned from chemical similarity to other molecules, not derived for this one. For unusual chemistry the analogy may be poor.</li>
+        <li><b>Water's own model.</b> Worth naming because L4 as described here does <em>not</em> fix it — the network describes the solute, and the water stays classical. If water's description is the problem, L4 would not help, and that is one of the ways this level could fail informatively.</li>
+      </ul>
+      <p>The neural network addresses the first two by construction: polarisation and charge rearrangement are part of the quantum chemistry it was trained to reproduce.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>Cheap route</h3><p>Run the alchemy classically, then correct the two endpoints to the network's description by reweighting. Far cheaper, and it only works if the two descriptions are similar enough for the reweighting to be stable — which is not guaranteed and must be checked.</p></article>
+        <article><h3>Expensive route</h3><p>Run the whole alchemical calculation with the network in the loop. Rigorous, and multiplies an already substantial cost by the number of λ windows.</p></article>
+        <article><h3>The boundary problem</h3><p>Either way, the join between the network's region and the classical water is an approximation nobody has made rigorous. On this system the solute is the whole network region and the boundary is solute–water, which is exactly where the interesting physics is.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The top of the ladder</span><h2>What the branch will have established</h2></div>
+  <p>Branch E was built to answer one question: is the force field's description of molecules in water good enough to explain what went wrong in three other branches? The two completed levels have already produced something the project did not have — a ladder rung that clearly works, with a rank correlation of 0.95 where the null manages 0.24.</p>
+  <div class="two">
+    <div>
+      <div class="callout"><h3>What is settled</h3><p>That implicit solvent, the same code that contributes to branch A's worst result, is a good method when used for what it was fitted for. That the ladder <em>can</em> behave, so branch A's and branch D's non-monotonic ladders are findings about those systems and not about the benchmark's design.</p></div>
+    </div>
+    <div>
+      <div class="callout"><h3>What is not</h3><p>Whether the force field's hydration error accounts for branch A's binding offset. That needs <a href="level-e-l3.html">L3</a>, and L3 needs the graphics card. Until then this branch has a clear result and an unanswered question, and the pages say which is which.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Machine-learned interatomic potential</dt><dd>A neural network trained on quantum-chemical energies and forces. Near-quantum accuracy within the chemistry it was trained on, and silently unreliable outside it.</dd>
+    <dt>Indirect correction</dt><dd>Running the expensive calculation with a cheap model and correcting the endpoints by reweighting. Sound when the two models are close, unstable when they are not.</dd>
+    <dt>Polarisation</dt><dd>Redistribution of electron density in response to surroundings. Absent from fixed-charge force fields, and most consequential in strongly polar environments such as water.</dd>
+    <dt>Embedding boundary</dt><dd>The interface between the quantum-quality region and the classical one. The main unresolved approximation in all ML/MM and QM/MM work.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch E · level 4 · not run, and conditional on L3's outcome by design.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-e.html">Branch E primer</a> · <a href="level-e-l3.html">← L3</a> · <a href="level-a-l4.html">the same level on branch A</a></p>
+</footer>
+
+</div>

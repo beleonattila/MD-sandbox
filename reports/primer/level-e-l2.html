@@ -1,0 +1,413 @@
+<title>Branch E · L2 — Averaging, and Whether It Belongs Here</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column per branch primer; hero question, plain-language box, then molecules, hypotheses, method history, the ladder explorer, analogies, glossary. Palette and faces follow the mdbench overview page so the five pages read as one set. */
+:root{
+  --paper:#EDEFF0; --panel:#F7F8F8; --ink:#12171A; --ink2:#4C5760; --ink3:#6E7980;
+  --rule:#CDD4D7; --rule2:#B3BDC2;
+  --A:#2F6E8F; --B:#1A7359; --C:#5A3D8C; --D:#9A5B12;
+  --Atint:#DCE8EE; --Btint:#D8EBE4; --Ctint:#E4DDEF; --Dtint:#F1E4D2;
+  --good:#1F7A4D; --warn:#9A6A00; --bad:#A8322D;
+  --water:#7FA7BF;
+  --sans:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --serif:'Source Serif 4',Georgia,'Times New Roman',serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+    --rule:#2B353B; --rule2:#3B474E;
+    --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+    --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+    --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111518; --panel:#192024; --ink:#E6EBED; --ink2:#AAB5BB; --ink3:#86929A;
+  --rule:#2B353B; --rule2:#3B474E;
+  --A:#6FAED0; --B:#5FC0A0; --C:#AE93DE; --D:#E0A35A;
+  --Atint:#1B2C35; --Btint:#18302A; --Ctint:#26203A; --Dtint:#33271A;
+  --good:#5CC48E; --warn:#E0B44A; --bad:#E57A72; --water:#4F7A92;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.62;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 72px;display:flex;flex-direction:column;gap:60px}
+h1,h2,h3,h4{font-family:var(--sans);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2rem,5.4vw,3.1rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.55rem;font-weight:600;letter-spacing:-.01em}
+h3{font-size:1.08rem;font-weight:600}
+h4{font-size:.95rem;font-weight:600}
+p{margin:0;max-width:68ch}
+ul,ol{margin:0;padding-left:1.2em;max-width:68ch}
+li+li{margin-top:.3em}
+a{color:var(--br)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.eyebrow{font-family:var(--sans);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lede{font-size:1.2rem;color:var(--ink2)}
+.note{font-family:var(--sans);font-size:.84rem;color:var(--ink3);max-width:72ch}
+.mono{font-family:var(--mono);font-size:.86em}
+section{display:flex;flex-direction:column;gap:18px}
+.sechead{display:flex;flex-direction:column;gap:6px}
+.sechead p{color:var(--ink2)}
+
+/* nav */
+nav.set{display:flex;flex-wrap:wrap;gap:6px 8px;font-family:var(--sans);font-size:.82rem;align-items:center}
+nav.set a,nav.set span{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule2);color:var(--ink2);text-decoration:none}
+nav.set a:hover{border-color:var(--ink2);color:var(--ink)}
+nav.set .here{background:var(--br);border-color:var(--br);color:var(--paper);font-weight:600}
+nav.set .lab{border:none;padding-left:0;color:var(--ink3)}
+
+/* hero */
+.hero{display:flex;flex-direction:column;gap:18px}
+.tag{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--br);color:var(--paper);font-family:var(--sans);font-weight:700;font-size:1.05rem}
+.hero .top{display:flex;align-items:center;gap:12px}
+.breath{background:var(--brt);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;max-width:760px}
+.breath p{font-size:1.08rem}
+.subtitle{font-family:var(--sans);font-size:clamp(1.15rem,2.8vw,1.55rem);font-weight:500;line-height:1.3;color:var(--ink2);margin:-6px 0 0;max-width:760px;text-wrap:balance}
+.term{border-left:4px solid var(--br);background:var(--panel);border-radius:0 6px 6px 0;padding:16px 20px;display:flex;flex-direction:column;gap:10px;max-width:820px}
+.term h2{font-size:1.45rem;color:var(--br)}
+.term p{margin:0}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);margin:4px 0 0;border-top:1px solid var(--rule);font-size:.92rem}
+.swap dt,.swap dd{margin:0;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);min-width:0}
+.swap dt{color:var(--ink3);font-style:italic}
+.swap dt::after{content:" →";font-style:normal}
+.swap dd{font-weight:600;color:var(--ink)}
+.swap .hd{font-family:var(--sans);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;font-weight:600;font-style:normal;color:var(--ink3)}
+.swap dt.hd::after{content:""}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.facts div{background:var(--panel);padding:12px 14px;font-family:var(--sans);font-size:.85rem;color:var(--ink2);min-width:0}
+.facts b{display:block;font-size:1.05rem;color:var(--ink);font-weight:600}
+
+/* prose blocks */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.two>*{min-width:0;display:flex;flex-direction:column;gap:12px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.formula{font-family:var(--mono);font-size:.92rem;background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:10px 14px;overflow-x:auto;white-space:nowrap}
+.callout{border-left:3px solid var(--br);padding:2px 0 2px 16px;display:flex;flex-direction:column;gap:6px}
+
+/* molecule cards */
+.mols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.mol{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mol svg{width:100%;height:auto;max-height:190px}
+.mol .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-family:var(--sans);font-size:.82rem}
+.mol .kv dt{color:var(--ink3)} .mol .kv dd{margin:0;color:var(--ink)}
+.mol p{font-size:.95rem}
+.chip{display:inline-block;font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1.5px solid currentColor}
+.chip.ran{color:var(--good)} .chip.plan{color:var(--ink3)} .chip.part{color:var(--warn)}
+
+/* hypotheses */
+.hyps{display:flex;flex-direction:column;gap:14px}
+.hyp{display:grid;grid-template-columns:52px 1fr;gap:4px 16px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.hyp .n{font-family:var(--mono);font-size:1.1rem;color:var(--br);font-weight:500}
+.hyp>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.hyp .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;font-size:.93rem}
+.hyp .grid h4{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:2px}
+.status{font-family:var(--sans);font-size:.85rem;padding:8px 12px;border-radius:4px;background:var(--brt)}
+.status b{font-weight:600}
+
+/* timeline */
+.tl{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;max-width:none}
+.tl li{display:grid;grid-template-columns:72px 18px 1fr;gap:0 12px;margin:0}
+.tl .y{font-family:var(--mono);font-size:.86rem;color:var(--ink2);text-align:right;padding-top:2px}
+.tl .dot{position:relative}
+.tl .dot::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--rule2)}
+.tl .dot::after{content:"";position:absolute;left:3px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--ink3)}
+.tl li.key .dot::after{background:var(--br);border-color:var(--br)}
+.tl li.era .dot::after{border-radius:2px;background:var(--ink3)}
+.tl .t{padding-bottom:18px;min-width:0}
+.tl .t b{font-family:var(--sans);font-weight:600;font-size:.98rem}
+.tl .t p{font-size:.94rem;color:var(--ink2)}
+.tl .t .lvl{font-family:var(--mono);font-size:.74rem;color:var(--br);margin-left:6px}
+
+/* ladder explorer */
+.lx{background:var(--panel);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.lx .bar{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-bottom:1px solid var(--rule);align-items:center}
+.lx .bar button{font-family:var(--sans);font-size:.88rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:7px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}
+.lx .bar button small{font-size:.72rem;color:var(--ink3)}
+.lx .bar button[aria-selected="true"]{background:var(--br);border-color:var(--br);color:var(--paper)}
+.lx .bar button[aria-selected="true"] small{color:var(--paper);opacity:.85}
+.lx .bar .play{margin-left:auto;flex-direction:row;gap:6px;align-items:center}
+.lx .stage{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0}
+@media (max-width:800px){.lx .stage{grid-template-columns:1fr}}
+.lx .dg{padding:14px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:8px;min-width:0}
+@media (max-width:800px){.lx .dg{border-right:none;border-bottom:1px solid var(--rule)}}
+.lx .dg svg{width:100%;height:auto;display:block}
+.lx .dg .cap{font-family:var(--sans);font-size:.8rem;color:var(--ink3)}
+.lx .panels{padding:18px 20px;min-width:0}
+.lx .panel{display:none;flex-direction:column;gap:12px}
+.lx .panel.on{display:flex}
+.lx .panel h3{font-size:1.15rem}
+.lx .panel .sub{font-family:var(--sans);font-size:.82rem;color:var(--ink3)}
+.lx .panel dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.lx .panel dt{font-family:var(--sans);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:600}
+.lx .panel dd{margin:0;font-size:.95rem}
+/* diagram layers: visible only at their levels */
+.lx [data-on]{transition:opacity .6s ease, transform .6s ease}
+.lx .off{opacity:0 !important;pointer-events:none}
+svg text{font-family:var(--sans)}
+.svgink{fill:var(--ink)} .svgink2{fill:var(--ink2)} .svgink3{fill:var(--ink3)}
+
+/* physics matrix */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.mx{border-collapse:collapse;width:100%;min-width:640px;font-family:var(--sans);font-size:.86rem}
+.mx th,.mx td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:center;vertical-align:middle}
+.mx th:first-child,.mx td:first-child{text-align:left;color:var(--ink)}
+.mx thead th{font-weight:600;color:var(--ink2);font-size:.8rem}
+.mx td{color:var(--ink3)}
+.mx .y{color:var(--good);font-weight:700}
+.mx .p{color:var(--warn);font-weight:700}
+.mx .cur{background:var(--brt)}
+
+/* analogies */
+.ana{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.ana div{border-top:2px solid var(--br);padding-top:10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ana b{font-family:var(--sans);font-weight:600}
+.ana p{font-size:.95rem}
+.script{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.script p{font-size:1.05rem;font-style:italic}
+.copy{align-self:flex-start;font-family:var(--sans);font-size:.82rem;border:1px solid var(--rule2);background:var(--paper);color:var(--ink);border-radius:5px;padding:6px 12px;cursor:pointer}
+
+/* results */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.res>div{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.res .big{font-family:var(--mono);font-size:1.35rem;color:var(--ink)}
+.res p{font-size:.92rem;color:var(--ink2)}
+
+/* glossary */
+dl.gl{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 24px;margin:0}
+dl.gl dt{font-family:var(--sans);font-weight:600;font-size:.95rem}
+dl.gl dd{margin:0;font-size:.95rem;color:var(--ink2);min-width:0}
+@media (max-width:560px){dl.gl{grid-template-columns:1fr;gap:2px} dl.gl dd{margin-bottom:10px}}
+
+/* small interactive widgets */
+.widget{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.widget label{font-family:var(--sans);font-size:.88rem;color:var(--ink2);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.widget input[type=range]{flex:1;min-width:160px;accent-color:var(--br)}
+.widget .out{font-family:var(--mono);font-size:1.05rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.widget svg{width:100%;height:auto;display:block}
+
+footer{font-family:var(--sans);font-size:.82rem;color:var(--ink3);border-top:1px solid var(--rule);padding-top:18px;display:flex;flex-direction:column;gap:8px}
+
+@keyframes jig{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.6px,-1.2px) rotate(2deg)}50%{transform:translate(-1.2px,1.4px) rotate(-2deg)}75%{transform:translate(1px,1px) rotate(1deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes breathe{0%,100%{transform:rotate(0)}50%{transform:rotate(var(--amp,6deg))}}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+}
+
+/* teaching pages: level set, step recipes, comparison bars, verdicts */
+nav.set .lv{font-family:var(--mono);font-size:.78rem}
+.pending{color:var(--ink3);font-style:italic}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0;max-width:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:0 14px;padding:14px 0;border-bottom:1px solid var(--rule);margin:0}
+.steps li::before{counter-increment:s;content:counter(s);font-family:var(--mono);font-size:.95rem;color:var(--br);
+  border:1.5px solid var(--br);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:500}
+.steps li>div{min-width:0;display:flex;flex-direction:column;gap:5px}
+.steps b{font-family:var(--sans);font-weight:600;font-size:.98rem}
+.steps p{font-size:.94rem;color:var(--ink2)}
+.bars{display:flex;flex-direction:column;gap:10px;font-family:var(--sans);font-size:.88rem}
+.bars .row{display:grid;grid-template-columns:minmax(90px,150px) 1fr minmax(64px,auto);gap:12px;align-items:center}
+.bars .lab{color:var(--ink2);min-width:0}
+.bars .track{background:var(--rule);border-radius:3px;height:16px;overflow:hidden}
+.bars .fill{height:100%;background:var(--br);border-radius:3px;transform-origin:left center;animation:grow .9s cubic-bezier(.22,.8,.3,1) both}
+.bars .fill.null{background:var(--ink3)} .bars .fill.good{background:var(--good)} .bars .fill.bad{background:var(--bad)}
+.bars .val{font-family:var(--mono);font-size:.86rem;text-align:right;color:var(--ink)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.verdict{border:1px solid var(--rule);border-left:4px solid var(--br);border-radius:0 6px 6px 0;background:var(--panel);
+  padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.verdict h3{color:var(--br)}
+.verdict.win{border-left-color:var(--good)} .verdict.win h3{color:var(--good)}
+.verdict.lose{border-left-color:var(--bad)} .verdict.lose h3{color:var(--bad)}
+.verdict.open{border-left-color:var(--warn)} .verdict.open h3{color:var(--warn)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.cards article{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:7px;min-width:0}
+.cards h3{font-size:1rem}
+.cards p{font-size:.92rem;color:var(--ink2)}
+.cards .n{font-family:var(--mono);font-size:1.25rem;color:var(--br)}
+
+:root{--br:var(--E);--brt:var(--Etint)}
+</style>
+<script>window.onLevel={};window.MDBENCH={"branches":{"a":{"has_results":true,"levels":{"L0":{"methods":{"null_heavy_atom_count":{"bias":-0.123,"median_uncertainty":4.446,"mue":2.805,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":4.141,"units":"kcal/mol","wall_clock_h":0.0}},"ran":true},"L1":{"methods":{"vina_rigid_ensemble":{"bias":4.035,"median_uncertainty":0.003,"mue":4.345,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":6.05,"units":"kcal/mol","wall_clock_h":0.087}},"ran":true},"L2":{"methods":{"mmgbsa_obc2":{"bias":-28.445,"median_uncertainty":0.185,"mue":28.445,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":31.155,"units":"kcal/mol","wall_clock_h":8.831},"mmgbsa_obc2_ie":{"bias":-5.76,"median_uncertainty":1.503,"mue":16.23,"n_rows":22,"n_scored":22,"n_systems":22,"observables":["binding_free_energy"],"rmse":20.567,"units":"kcal/mol","wall_clock_h":8.835}},"ran":true},"L3":{"methods":{"abfe_hrex_mbar":{"bias":-3.396,"median_uncertainty":0.586,"mue":3.396,"n_rows":1,"n_scored":1,"n_systems":1,"observables":["binding_free_energy"],"rmse":3.396,"units":"kcal/mol","wall_clock_h":2.687},"abfe_hrex_mbar_pilot":{"bias":-4.76,"median_uncertainty":0.927,"mue":4.76,"n_rows":1,"n_scored":1,"n_systems":1,"observables":["binding_free_energy"],"rmse":4.76,"units":"kcal/mol","wall_clock_h":4.628}},"ran":true},"L4":{"methods":{},"ran":false}},"totals":{"compute_hours":25.1,"n_levels_run":4,"n_rows":90,"n_scored":90,"n_systems":22}},"b":{"has_results":true,"levels":{"L0":{"methods":{"anm_ca":{"bias":-0.239,"median_uncertainty":0.037,"mue":0.239,"n_rows":6,"n_scored":4,"n_systems":6,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap"],"rmse":0.281,"units":"dimensionless","wall_clock_h":0.002},"null_random_centroid":{"bias":-0.901,"median_uncertainty":0.027,"mue":0.901,"n_rows":6,"n_scored":4,"n_systems":6,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap"],"rmse":0.901,"units":"dimensionless","wall_clock_h":0.006}},"ran":true},"L1":{"methods":{"nma_allatom_gbn2":{"bias":-0.181,"median_uncertainty":0.027,"mue":0.181,"n_rows":6,"n_scored":4,"n_systems":6,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap"],"rmse":0.212,"units":"dimensionless","wall_clock_h":8.237}},"ran":true},"L2":{"methods":{"pca_short_md":{"bias":-0.198,"median_uncertainty":0.034,"mue":0.198,"n_rows":12,"n_scored":6,"n_systems":4,"observables":["bfactor_pearson_r","cumulative_overlap","max_mode_overlap","min_rmsd_to_closed"],"rmse":0.236,"units":"dimensionless","wall_clock_h":15.69},"pooled_short_md":{"bias":-0.207,"median_uncertainty":0.029,"mue":0.207,"n_rows":4,"n_scored":2,"n_systems":4,"observables":["bfactor_pearson_r","cumulative_overlap","fraction_reached_closed","max_mode_overlap"],"rmse":0.25,"units":"dimensionless","wall_clock_h":15.753}},"ran":true},"L3":{"methods":{},"ran":false}},"totals":{"compute_hours":39.7,"n_levels_run":3,"n_rows":34,"n_scored":20,"n_systems":8}},"c":{"has_results":true,"levels":{"L0":{"methods":{"boltzmann_endpoints_gbn2_min":{"bias":null,"median_uncertainty":1.826,"mue":null,"n_rows":4,"n_scored":0,"n_systems":4,"observables":["domain_angle","minimised_energy_difference","population"],"rmse":null,"units":"kJ/mol","wall_clock_h":0.201},"boltzmann_minima":{"bias":null,"median_uncertainty":0.006,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":0.109}},"ran":true},"L1":{"methods":{"static_cv_crystal":{"bias":null,"median_uncertainty":0.647,"mue":null,"n_rows":6,"n_scored":0,"n_systems":6,"observables":["domain_angle"],"rmse":null,"units":"degree","wall_clock_h":0.001},"static_cv_harmonic":{"bias":null,"median_uncertainty":8.287,"mue":null,"n_rows":11,"n_scored":0,"n_systems":11,"observables":["dihedral_angle","free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":0.37}},"ran":true},"L2":{"methods":{"md_histogram":{"bias":null,"median_uncertainty":0.03,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.361},"unbiased_md":{"bias":null,"median_uncertainty":1.14,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["domain_angle","population"],"rmse":null,"units":"dimensionless","wall_clock_h":37.54}},"ran":true},"L3":{"methods":{"msm_deeptime":{"bias":null,"median_uncertainty":0.009,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.363},"msm_deeptime_trajboot":{"bias":null,"median_uncertainty":0.023,"mue":null,"n_rows":3,"n_scored":0,"n_systems":3,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.364},"umbrella_mbar_phi":{"bias":null,"median_uncertainty":0.087,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.415},"umbrella_mbar_phi_psi":{"bias":null,"median_uncertainty":0.054,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":4.501},"umbrella_mbar_phi_psi_long":{"bias":null,"median_uncertainty":0.178,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":18.884},"umbrella_mbar_phi_psi_soft":{"bias":null,"median_uncertainty":0.154,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":18.819},"wtmetad_reweight":{"bias":null,"median_uncertainty":0.031,"mue":null,"n_rows":5,"n_scored":0,"n_systems":5,"observables":["free_energy_difference","population"],"rmse":null,"units":"dimensionless","wall_clock_h":2.743}},"ran":true}},"totals":{"compute_hours":92.7,"n_levels_run":4,"n_rows":63,"n_scored":0,"n_systems":19}},"d":{"has_results":true,"levels":{"L0":{"methods":{"null_bulk_water_field":{"bias":-62.0,"median_uncertainty":10.0,"mue":62.0,"n_rows":2,"n_scored":2,"n_systems":2,"observables":["field_magnitude_on_19NT_CO"],"rmse":74.887,"units":"MV/cm","wall_clock_h":0.0}},"ran":true},"L1":{"methods":{"static_crystal_field_ewald_dimer_horient":{"bias":-72.05,"median_uncertainty":0.649,"mue":72.05,"n_rows":2,"n_scored":2,"n_systems":2,"observables":["field_magnitude_on_19NT_CO"],"rmse":94.559,"units":"MV/cm","wall_clock_h":1.262},"static_crystal_field_ewald_horient":{"bias":-71.705,"median_uncertainty":1.603,"mue":71.705,"n_rows":2,"n_scored":2,"n_systems":2,"observables":["field_magnitude_on_19NT_CO"],"rmse":93.546,"units":"MV/cm","wall_clock_h":0.501}},"ran":true},"L2":{"methods":{},"ran":false}},"totals":{"compute_hours":1.8,"n_levels_run":2,"n_rows":6,"n_scored":6,"n_systems":2}},"e":{"has_results":true,"levels":{"L0":{"methods":{"null_heavy_atom_count":{"bias":-0.055,"median_uncertainty":6.719,"mue":3.988,"n_rows":16,"n_scored":16,"n_systems":16,"observables":["hydration_free_energy"],"rmse":6.432,"units":"kcal/mol","wall_clock_h":0.0}},"ran":true},"L1":{"methods":{"gbsa_obc2_single_conformer":{"bias":0.133,"median_uncertainty":1.5,"mue":2.145,"n_rows":16,"n_scored":16,"n_systems":16,"observables":["hydration_free_energy"],"rmse":3.279,"units":"kcal/mol","wall_clock_h":0.003}},"ran":true},"L2":{"methods":{},"ran":false},"L3":{"methods":{},"ran":false},"L4":{"methods":{},"ran":false}},"totals":{"compute_hours":0.0,"n_levels_run":2,"n_rows":32,"n_scored":32,"n_systems":16}}},"totals":{"compute_hours":160.4,"rows":239}}</script>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in branch E">
+  <span class="lab">Branch E levels</span>
+  <a class="lv" href="level-e-l0.html">L0 · null</a><a class="lv" href="level-e-l1.html">L1 · implicit solvent</a><span class="here lv">L2 · averaged</span><a class="lv" href="level-e-l3.html">L3 · alchemy</a><a class="lv" href="level-e-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">E</span><span class="eyebrow">Branch E · level 2 · designed, and its design is in doubt</span></div>
+  <h1>Averaging, and Whether It Belongs Here</h1>
+  <p class="subtitle">The obvious next step may be the wrong step — and saying so is part of the method.</p>
+  <p class="lede">L1's single shape is clearly a weakness: glucose proves it, missed by 10 kcal/mol because one snapshot cannot know which way five hydroxyls point. The obvious fix is to simulate the molecule, collect many shapes, and average. But doing that the conventional way mixes two incompatible descriptions of water, and in branch A that exact combination produced the worst result in the project. This page is about a level whose <em>design</em> is the open question.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“L1 used one shape of the molecule, which is clearly not enough. The standard fix is to simulate it in real water, then score the frames with the jelly model — but that's the exact recipe that failed badly in branch A, because the geometry and the energy come from two different descriptions of water. So I've designed the level and I'm not yet convinced it should be built this way.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Conformational averaging, and the mixed-solvent inconsistency</h2>
+    <p>Averaging a quantity over the shapes a molecule visits is <strong>conformational averaging</strong>. Doing it over frames from a simulation in real water makes it an <strong>explicit-solvent ensemble</strong>; scoring those frames with a continuum is the <strong>mixed-solvent</strong> approach, whose weakness is an <strong>inconsistency between the sampling and the scoring</strong> Hamiltonians. Reweighting samples from one description to another is in principle possible — <strong>importance reweighting</strong> — and in practice unreliable when the two disagree much.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>averaging over shapes</dt><dd>conformational averaging</dd><dt>shapes from one model, energies from another</dt><dd>sampling/scoring inconsistency</dd><dt>correcting between the two</dt><dd>importance reweighting</dd><dt>shapes it only adopts in water</dt><dd>solvent-induced conformational shift</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>Not built</b>no rows exist</div>
+    <div><b>Design open</b>three candidate recipes</div>
+    <div><b>Needs the GPU</b>for any version of it</div>
+    <div><b>−10.5</b>kcal/mol, L1's error on glucose</div>
+  </div>
+  <div class="status"><b>Honest status:</b> this level has not run, and unusually, it is not merely waiting for hardware — it is waiting for a decision about what it should be. Everything below is reasoning, not results.</div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The problem L2 is meant to fix</span><h2>One shape is demonstrably not enough</h2></div>
+  <div class="two">
+    <div>
+      <p>The evidence is specific. Of the sixteen molecules, L1's worst by a wide margin is glucose: predicted −15.0 against a measured −25.5. Every other molecule it gets within about 5.</p>
+      <p>Glucose is also the most conformationally complex molecule in the set. Five hydroxyl groups, each free to rotate, each able to hydrogen-bond either to water or to its neighbours on the ring. The number of meaningfully different arrangements runs into the hundreds, and how tightly water holds the molecule depends on which of them it adopts — and on the fact that in water it adopts <em>different</em> ones than in vacuum, because water rewards hydroxyls that point outwards.</p>
+      <p>L1 minimised the molecule in vacuum, where hydroxyls prefer to hydrogen-bond to each other. So it is not merely using one shape out of many — it is using a shape chosen by the wrong criterion.</p>
+      <div class="callout"><h3>The same lesson as branch D, with five hydroxyls instead of one</h3><p>Branch D's entire L1 result hinged on the orientation of a single hydroxyl, and got it wrong because it was placed in an empty pocket rather than the real one. Here the wrong criterion is vacuum rather than water. Both are failures of <em>which configuration you chose</em>, not of the energy function — which is exactly what an averaging level is supposed to repair.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="A molecule's hydroxyls pointing inward in vacuum and outward in water">
+        <text x="100" y="24" text-anchor="middle" font-size="11" class="svgink3">minimised in vacuum</text>
+        <text x="300" y="24" text-anchor="middle" font-size="11" class="svgink3">as it would be in water</text>
+        <g transform="translate(100 110)">
+          <circle cx="0" cy="0" r="34" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+          <g stroke="var(--good)" stroke-width="2.5">
+            <line x1="-24" y1="-24" x2="-10" y2="-10"/><line x1="24" y1="-24" x2="10" y2="-10"/>
+            <line x1="24" y1="24" x2="10" y2="10"/><line x1="-24" y1="24" x2="-10" y2="10"/>
+          </g>
+          <text x="0" y="4" text-anchor="middle" font-size="9" class="svgink3">inward</text>
+        </g>
+        <text x="100" y="178" text-anchor="middle" font-size="10" class="svgink3">hydroxyls bond to each other</text>
+        <g transform="translate(300 110)">
+          <circle cx="0" cy="0" r="34" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+          <g stroke="var(--good)" stroke-width="2.5">
+            <line x1="-24" y1="-24" x2="-42" y2="-42"/><line x1="24" y1="-24" x2="42" y2="-42"/>
+            <line x1="24" y1="24" x2="42" y2="42"/><line x1="-24" y1="24" x2="-42" y2="42"/>
+          </g>
+          <g fill="var(--C)" opacity=".6"><circle cx="-54" cy="-54" r="5"/><circle cx="54" cy="-54" r="5"/><circle cx="54" cy="54" r="5"/><circle cx="-54" cy="54" r="5"/></g>
+        </g>
+        <text x="300" y="178" text-anchor="middle" font-size="10" class="svgink3">hydroxyls bond to water</text>
+        <text x="200" y="226" text-anchor="middle" font-size="11" class="svgink2">these two shapes have very different hydration free energies</text>
+        <text x="200" y="248" text-anchor="middle" font-size="11" class="svgink2">L1 computes the left-hand one and compares it to a measurement of the right</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The trap</span><h2>Why the obvious recipe is suspect</h2></div>
+  <div class="two">
+    <div>
+      <p>The standard way to build this level is: simulate the molecule in explicit water, save frames, score each frame with the continuum model, average. It is what branch A does at its L2, it is what most published work does, and it has a flaw that is easy to state.</p>
+      <p>The frames come from a world with real water in it. The energies come from a world where water is a featureless jelly. Those are different physical systems, and the shapes that are common in the first are not necessarily the shapes the second would favour. Averaging a continuum energy over an explicit-water ensemble is not an average of anything well-defined.</p>
+      <p>Branch A does precisely this and produces an average error of <span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span> kcal/mol — the worst number in the project. The cancellation problem explains part of that, and this inconsistency explains part of the rest. Repeating the recipe here, on a branch built specifically to <em>avoid</em> confounds, would be a strange thing to do.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>Option A · the conventional recipe</h3><p>Explicit-water frames, continuum scoring. <b>Comparable to the literature and to branch A</b> — which is worth something — but inherits the inconsistency.</p></article>
+        <article><h3>Option B · consistent all the way</h3><p>Sample in the continuum too, by simulating with the implicit model directly. Entirely self-consistent, cheap, and it still never sees an individual water molecule.</p></article>
+        <article><h3>Option C · explicit throughout, no continuum at all</h3><p>Simulate in real water and get the hydration free energy from the explicit system itself. This is arguably the honest L2 — and it is most of the way to being L3, which raises the question of whether L2 should exist on this branch.</p></article>
+      </div>
+      <div class="verdict open"><h3>No decision yet, recorded as such</h3><p>The intent file lists this as an open question rather than resolving it quietly. A level that is skipped for a stated reason is more useful than a level that is built badly to keep a ladder looking complete — and “L2 was skipped, here is why” is a legitimate result.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The wider point</span><h2>Ladders are a tool, not an obligation</h2></div>
+  <p>This project's whole structure is a ladder of increasing rigour, so there is a pull towards filling every rung. That pull should be resisted when a rung does not correspond to a sensible method.</p>
+  <div class="two">
+    <div>
+      <p>On this branch, the gap between L1 and L3 is not really a gap in <em>rigour</em> — it is a gap in <em>kind</em>. L1 asks "what does the continuum say about this shape?" and L3 asks "what is the actual free energy in real water?". There may be no coherent intermediate question, and inventing one in order to have an L2 would mean reporting a number nobody should use.</p>
+      <p>Compare branch D, where L2 is genuinely the most important level — there, averaging over motion is exactly what the measured quantity is, and the gap between L1 and L2 is real physics. Same rung number, entirely different status.</p>
+    </div>
+    <div>
+      <div class="callout"><h3>What would settle it</h3><p>Running L3 first. If the rigorous answer lands close to measurement, the interesting comparison is L1 against L3 and the middle rung adds nothing. If L3 also misses, then understanding <em>where</em> it misses may well require an intermediate — and by then there would be evidence about which of the three options above to build.</p><p>That reverses the usual order, and the project's L0-before-L3 rule does not forbid it: the null exists and is scored, which is what the rule requires.</p></div>
+      <p><a href="level-e-l3.html">L3 · the rigorous answer →</a></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Conformational averaging</dt><dd>Averaging a property over the shapes a flexible molecule visits, weighted by how often it visits them.</dd>
+    <dt>Sampling/scoring inconsistency</dt><dd>Drawing configurations from one energy model and evaluating them with another. The flaw in the conventional recipe for this level.</dd>
+    <dt>Solvent-induced conformational shift</dt><dd>The change in a molecule's preferred shape on dissolving. For polyhydroxylated molecules such as sugars it is large.</dd>
+    <dt>Importance reweighting</dt><dd>Correcting an average taken under one model to what it would be under another. Exact in principle, unstable when the models differ substantially.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch E · level 2 · not built; the open design question is recorded in <span class="mono">intent/E-hydration-free-energy.md</span>.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-e.html">Branch E primer</a> · <a href="level-e-l1.html">← L1</a> · <a href="level-e-l3.html">L3 →</a></p>
+</footer>
+
+</div>
+
+<script>
+// Ladder explorer: buttons choose a level; diagram layers with data-on="0 2" show only at those levels;
+// matrix columns with data-col="n" are highlighted; window.onLevel[id](n) lets a page redraw.
+(function(){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.onLevel = window.onLevel || {};
+  document.querySelectorAll('.lx').forEach(lx => {
+    const btns = [...lx.querySelectorAll('.bar button[data-l]')];
+    const play = lx.querySelector('.bar .play');
+    let timer = null;
+    function set(n){
+      btns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.l === String(n))));
+      lx.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.dataset.l === String(n)));
+      lx.querySelectorAll('[data-on]').forEach(el => el.classList.toggle('off', !el.dataset.on.split(' ').includes(String(n))));
+      document.querySelectorAll(`table.mx[data-for="${lx.id}"] [data-col]`).forEach(c => c.classList.toggle('cur', c.dataset.col === String(n)));
+      if (window.onLevel[lx.id]) window.onLevel[lx.id](n);
+      lx.dataset.level = n;
+    }
+    function stop(){ if (timer){ clearInterval(timer); timer = null; play.textContent = '▶ Step through'; } }
+    btns.forEach(b => b.addEventListener('click', () => { stop(); set(b.dataset.l); }));
+    if (play) play.addEventListener('click', () => {
+      if (timer){ stop(); return; }
+      let n = 0; set(n); play.textContent = '■ Stop';
+      timer = setInterval(() => { n++; if (n >= btns.length){ stop(); return; } set(n); }, reduce ? 6000 : 4200);
+    });
+    set(lx.dataset.start || 0);
+  });
+  document.querySelectorAll('.copy[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.copy);
+    const txt = el.innerText.trim();
+    const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy text', 1600); };
+    try {
+      navigator.clipboard.writeText(txt).then(done, () => sel(el));
+    } catch (e) { sel(el); }
+    function sel(node){ const r = document.createRange(); r.selectNodeContents(node); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected, press Ctrl+C'; }
+  }));
+})();
+
+// Live numbers: an element whose data-md attribute holds a dotted path into window.MDBENCH
+// (branches -> branch -> levels -> level -> methods -> method -> statistic) is filled from it,
+// so a page cannot quote a stale result. data-md-fmt sets the decimals; data-md-fallback the
+// text shown when a level has not run. build.py fails if any such path does not resolve.
+(function(){
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), window.MDBENCH);
+  document.querySelectorAll('[data-md]').forEach(el => {
+    const v = get(el.dataset.md);
+    if (v === undefined || v === null) { el.textContent = el.dataset.mdFallback || 'not run yet'; el.classList.add('pending'); return; }
+    const d = el.dataset.mdFmt;
+    el.textContent = (typeof v === 'number' && d !== undefined) ? v.toFixed(Number(d)) : String(v);
+  });
+})();
+
+</script>

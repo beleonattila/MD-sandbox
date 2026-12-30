@@ -1,0 +1,162 @@
+<title>Branch E · L1 — Water as a Smooth Continuum</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in branch E">
+  <span class="lab">Branch E levels</span>
+  <a class="lv" href="level-e-l0.html">L0 · null</a><span class="here lv">L1 · implicit solvent</span><a class="lv" href="level-e-l2.html">L2 · averaged</a><a class="lv" href="level-e-l3.html">L3 · alchemy</a><a class="lv" href="level-e-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">E</span><span class="eyebrow">Branch E · level 1 · the project's first clean win</span></div>
+  <h1>Water as a Smooth Continuum</h1>
+  <p class="subtitle">Replace every water molecule with a featureless medium, and see how far that gets you.</p>
+  <p class="lede">Instead of simulating thousands of individual water molecules, pretend water is a smooth, structureless substance that simply responds to charge. Build one shape of the molecule, relax it, and compute the energy difference between having that medium around it and not. Eleven seconds for all sixteen molecules. It orders them almost perfectly — <strong>the first level in this entire project that clearly earns its place.</strong></p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“Rather than simulate real water, I treat it as a smooth jelly that reacts to the molecule's charges, and I compute the energy of switching that jelly on. It takes a second per molecule. It ranks the sixteen molecules almost perfectly, which nothing else in this project has managed.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>OBC2 generalized-Born implicit solvent with a surface-area term</h2>
+    <p>Representing water as a continuous <strong>dielectric</strong> rather than as molecules is <strong>implicit solvent</strong>. The <strong>generalized Born (GB)</strong> model estimates the electrostatic part from each atom's <strong>effective Born radius</strong> — how deeply buried it is. <strong>OBC2</strong> is a particular well-tested parameterisation. The non-electrostatic part, the cost of opening a cavity in water, is approximated from <strong>solvent-accessible surface area (SASA)</strong>. Using one shape only makes it a <strong>single-conformer</strong> calculation.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>water as smooth jelly</dt><dd>implicit solvent, continuum dielectric</dd><dt>how buried an atom is</dt><dd>effective Born radius</dd><dt>the electrical part</dt><dd>generalized Born (GB) term</dd><dt>the cost of making a hole in water</dt><dd>surface-area (SASA) term</dd><dt>one shape of the molecule</dt><dd>single conformer</dd><dt>settling it into a comfortable shape</dt><dd>energy minimisation</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.e.levels.L1.methods.gbsa_obc2_single_conformer.n_rows">—</b>molecules computed</div>
+    <div><b data-md="branches.e.levels.L1.methods.gbsa_obc2_single_conformer.mue" data-md-fmt="2">—</b>kcal/mol average error</div>
+    <div><b>0.95</b>rank correlation, from 0.24</div>
+    <div><b>11 s</b>for all sixteen</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The idea</span><h2>Two costs, added together</h2></div>
+  <div class="two">
+    <div>
+      <p>Dissolving a molecule in water costs, and pays, in two separable ways.</p>
+      <p><strong>You have to make room.</strong> Water molecules are packed against one another; pushing them apart to open a cavity costs energy, and the bigger the cavity the more it costs. This part cares only about size and shape, so it is approximated from the molecule's surface area. It is always unfavourable, and it is why oil does not dissolve.</p>
+      <p><strong>Then the electrics pay you back.</strong> Water is strongly polar, so it rearranges around any charge or partial charge and stabilises it. That payback can be enormous — tens of kcal/mol for a molecule covered in hydroxyls — and it is what makes sugar dissolve where oil will not.</p>
+      <div class="formula">ΔG<sub>hyd</sub> ≈ (cost of the cavity) + (electrical payback)</div>
+      <p>The generalized Born model computes the second part cleverly: for each atom it asks how deeply buried it is inside the molecule, because a charge near the surface is stabilised strongly by water while one buried in the middle barely feels it. That burial measure is the effective Born radius, and it is the whole of the approximation.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 330" role="img" aria-label="Making a cavity in water costs energy; the electrical response pays back">
+        <g transform="translate(100 90)">
+          <circle cx="0" cy="0" r="52" fill="none" stroke="var(--rule2)" stroke-dasharray="4 3"/>
+          <g fill="var(--C)" opacity=".55">
+            <circle cx="-72" cy="-36" r="6"/><circle cx="-30" cy="-72" r="6"/><circle cx="24" cy="-74" r="6"/>
+            <circle cx="70" cy="-34" r="6"/><circle cx="74" cy="22" r="6"/><circle cx="34" cy="70" r="6"/>
+            <circle cx="-26" cy="74" r="6"/><circle cx="-70" cy="34" r="6"/>
+          </g>
+          <text x="0" y="4" text-anchor="middle" font-size="11" class="svgink3">cavity</text>
+        </g>
+        <text x="100" y="186" text-anchor="middle" font-size="11" fill="var(--bad)">costs energy</text>
+        <text x="100" y="204" text-anchor="middle" font-size="9" class="svgink3">∝ surface area</text>
+        <g transform="translate(300 90)">
+          <circle cx="0" cy="0" r="52" fill="var(--Atint)" stroke="var(--A)"/>
+          <circle cx="0" cy="0" r="16" fill="var(--bad)"/>
+          <text x="0" y="4" text-anchor="middle" font-size="10" fill="var(--paper)">−</text>
+          <g stroke="var(--A)" stroke-width="1.6" marker-end="url(#el)">
+            <line x1="-70" y1="0" x2="-24" y2="0"/><line x1="70" y1="0" x2="24" y2="0"/>
+            <line x1="0" y1="-70" x2="0" y2="-24"/><line x1="0" y1="70" x2="0" y2="24"/>
+          </g>
+        </g>
+        <text x="300" y="186" text-anchor="middle" font-size="11" fill="var(--good)">pays back</text>
+        <text x="300" y="204" text-anchor="middle" font-size="9" class="svgink3">∝ charge, and how exposed it is</text>
+        <line x1="40" y1="236" x2="360" y2="236" stroke="var(--rule2)"/>
+        <text x="200" y="266" text-anchor="middle" font-size="11" class="svgink2">glucose: huge payback, so water holds it hard</text>
+        <text x="200" y="286" text-anchor="middle" font-size="11" class="svgink2">a fluorocarbon: no payback, so only the cost remains — water expels it</text>
+        <text x="200" y="314" text-anchor="middle" font-size="10" class="svgink3">the sign of the answer is a competition between these two</text>
+        <defs><marker id="el" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="var(--A)"/></marker></defs>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The recipe</span><h2>Four steps, eleven seconds</h2></div>
+  <ol class="steps">
+    <li><div><b>Build the molecule from its formula</b><p>From a text description of the structure, generate a three-dimensional shape and assign force-field parameters — the same assignment every ligand in this project gets.</p></div></li>
+    <li><div><b>Settle it in a vacuum</b><p>Energy-minimise, so the shape is a comfortable one rather than whatever the generator produced. Note what this does <em>not</em> do: it finds a shape that is comfortable in <em>vacuum</em>, not in water.</p></div></li>
+    <li><div><b>Compute the energy twice</b><p>Once as it stands, once with the continuum switched on. Same geometry both times.</p></div></li>
+    <li><div><b>Subtract</b><p>The difference is the hydration free energy. Because both energies come from the identical geometry, almost everything cancels exactly — which is why this subtraction is safe where <a href="level-a-l2.html">branch A's L2</a> subtraction is not.</p></div></li>
+  </ol>
+  <div class="callout"><h3>Why the same subtraction is safe here and catastrophic there</h3><p>Branch A subtracts energies of <em>three different systems</em>, each in the thousands of kcal/mol, to get a number near 10. Here the two energies are of the <em>same molecule in the same shape</em>, differing only by whether the continuum is present — so the bonded terms, which dominate the magnitude, cancel to the last decimal. The subtraction is between numbers that genuinely differ by the answer. Same arithmetic operation, entirely different conditioning.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The result</span><h2>A real win, stated carefully</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">Rank correlation</span><span class="big">0.95</span><p>from the null's <strong>0.24</strong></p></div>
+    <div><span class="eyebrow">Pairs ordered right</span><span class="big">92%</span><p>from <strong>58%</strong> — a coin toss</p></div>
+    <div><span class="eyebrow">Average error</span><span class="big"><span data-md="branches.e.levels.L1.methods.gbsa_obc2_single_conformer.mue" data-md-fmt="2">—</span></span><p>from <span data-md="branches.e.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span> kcal/mol</p></div>
+  </div>
+  <div class="verdict win">
+    <h3>The ranking is what carries the conclusion</h3>
+    <p>Rank correlation from 0.24 to 0.95 is not a marginal improvement; it is the difference between a method that cannot order these molecules and one that orders them almost perfectly. The bias is +0.13 kcal/mol, essentially zero, so it is not winning by a lucky constant offset either.</p>
+  </div>
+  <div class="verdict open">
+    <h3>The error reduction, by itself, is not significant</h3>
+    <p>With sixteen molecules the confidence intervals on the average error overlap: 1.9–6.6 for the null against 1.1–3.5 for this level. Reporting the error drop as the headline would overstate what sixteen molecules can support. The honest statement is that <em>the ordering is unambiguously better and the error is probably better</em>, and the way to settle the second part is more molecules — which costs seconds at this level.</p>
+  </div>
+  <p>This distinction is worth dwelling on. The temptation is to quote the bigger-sounding improvement. The two statistics measure different things, and only one of them has enough data behind it here.</p>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · The error bar</span><h2>An uncertainty that is declared, not computed</h2></div>
+  <div class="two">
+    <div>
+      <p>Every row from this level carries ±1.5 kcal/mol. That number was <strong>not computed</strong>. It is the documented typical accuracy of this solvent model for neutral organic molecules, written into the configuration file by hand.</p>
+      <p>It has to be declared, because a single-conformer calculation has no statistics of its own. There is no sampling, no repetition, nothing to take a spread of. A calculation like this is perfectly reproducible and that reproducibility says nothing whatever about its accuracy.</p>
+      <p>So the row says ±1.5 and the configuration file says, in a comment, that this is a model uncertainty and must not be read as a statistical one.</p>
+      <div class="callout"><h3>Why this is the honest choice</h3><p>Branch D made the opposite mistake and it is instructive. There, the error bar was computed — from how much the answer changed as a cutoff distance was varied. It looked rigorous, it had a procedure behind it, and it was measuring a <em>numerical artefact</em> rather than any real uncertainty. A declared number that announces itself as declared is more honest than a computed number that measures the wrong thing.</p></div>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>What this level cannot see</h3><p><b>Shape change on dissolving.</b> The conformer was minimised in vacuum. A flexible molecule often adopts a different shape in water — glucose certainly does.</p></article>
+        <article><h3>And</h3><p><b>Individual waters.</b> A water molecule bridging two hydroxyls is a specific, structured thing. The continuum cannot represent one.</p></article>
+        <article><h3>And</h3><p><b>Hydrogen-bond directionality.</b> Water's hydrogen bonds point in particular directions. A smooth dielectric has no directions at all.</p></article>
+      </div>
+      <p class="note">All three omissions bear hardest on the same molecule: glucose, the one both levels get worst. That is a coherent story rather than a coincidence.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Shared code</span><h2>The same solvent model branch A uses</h2></div>
+  <div class="two">
+    <div>
+      <p>The generalized-Born machinery used here is not merely the same <em>kind</em> of model as the one in <a href="level-a-l2.html">branch A's L2</a> — it is literally the same function in the same file, called with different inputs.</p>
+      <p>That is deliberate, and it makes a comparison possible that would otherwise be hand-waving. In branch A this model contributes to the project's worst result, an average error of <span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span> kcal/mol. Here it produces its first clean win. The model is identical. What differs is what it is being asked to do.</p>
+      <p>So the conclusion is not "implicit solvent is bad" or "implicit solvent is good". It is that implicit solvent answers the question it was fitted to answer — how much does water stabilise this small molecule — and fails when wrapped inside a subtraction of three large energies with the explicit waters discarded halfway through.</p>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="The same solvent model in branch A's L2 and branch E's L1">
+        <div class="row"><span class="lab">in branch A's L2</span><span class="track"><span class="fill bad" style="width:100%"></span></span><span class="val"><span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span></span></div>
+        <div class="row"><span class="lab">in branch E's L1</span><span class="track"><span class="fill good" style="width:8%"></span></span><span class="val"><span data-md="branches.e.levels.L1.methods.gbsa_obc2_single_conformer.mue" data-md-fmt="2">—</span></span></div>
+      </div>
+      <p class="note">Average error in kcal/mol for the same solvent model used two ways. Sharing the code is what licenses the comparison — if the two branches had separate implementations, any difference could be a bug.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">6 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Implicit solvent</dt><dd>Water represented as a smooth continuum instead of as molecules. Thousands of times cheaper, and blind to anything a single water molecule does.</dd>
+    <dt>Generalized Born</dt><dd>An approximation to the electrical part of solvation, built on how deeply each atom is buried.</dd>
+    <dt>Effective Born radius</dt><dd>That burial measure. A charge near the surface is stabilised far more than one in the interior, and this number captures the difference.</dd>
+    <dt>Solvent-accessible surface area</dt><dd>The area a rolling water-sized probe can reach. Used to estimate the cost of opening a cavity.</dd>
+    <dt>Model uncertainty</dt><dd>An error bar from the method's known typical accuracy rather than from this calculation's statistics. Legitimate when labelled, misleading when not.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch E · level 1 · numbers read from <span class="mono">results/e.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-e.html">Branch E primer</a> · <a href="level-e-l0.html">← L0</a> · <a href="level-e-l2.html">L2 →</a></p>
+</footer>
+
+</div>

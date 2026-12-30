@@ -1,0 +1,176 @@
+<title>Branch E — Hydration Free Energy</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-a.html">A</a><a href="branch-b.html">B</a><a href="branch-c.html">C</a><a href="branch-d.html">D</a><span class="here">E · Hydration</span>
+</nav>
+<nav class="set" aria-label="Levels in branch E">
+  <span class="lab">Branch E levels</span>
+  <a class="lv" href="level-e-l0.html">L0 · null</a><a class="lv" href="level-e-l1.html">L1 · implicit solvent</a><a class="lv" href="level-e-l2.html">L2 · averaged</a><a class="lv" href="level-e-l3.html">L3 · alchemy</a><a class="lv" href="level-e-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">E</span><span class="eyebrow">Branch E · the newest branch · built to settle an argument</span></div>
+  <h1>Hydration Free Energy</h1>
+  <p class="subtitle">How hard does water hold on to a molecule — and can our models get that right?</p>
+  <p class="lede">Drop a molecule into water. Some molecules water welcomes and will not let go of; others it pushes out. The energy difference is the hydration free energy, and it is the single most directly measured quantity that force fields are built to reproduce. This branch exists because three other branches all ran aground on the same suspicion — that the force field, not the sampling, is the limit — and none of them could prove it.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“Three of my branches got stuck blaming the force field without being able to prove it, because sampling error and force-field error were tangled together. So I built a branch where sampling isn't in question: single small molecules in water, 642 measured values to check against. Whatever error shows up here is the force field's.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>The hydration free energy of neutral organic solutes</h2>
+    <p>The free energy of moving one molecule from the gas phase into water is its <strong>hydration free energy</strong>, ΔG<sub>hyd</sub>. The molecule being dissolved is the <strong>solute</strong>. Molecules water holds tightly are <strong>hydrophilic</strong>; those it expels are <strong>hydrophobic</strong>. The reference set is <strong>FreeSolv</strong>, a curated database of measured values. <strong>Neutral</strong> means no net charge, which avoids a separate family of corrections.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>how hard water holds it</dt><dd>hydration free energy, ΔG<sub>hyd</sub></dd><dt>the molecule being dissolved</dt><dd>the solute</dd><dt>water-loving / water-fearing</dt><dd>hydrophilic / hydrophobic</dd><dt>non-hydrogen atoms</dt><dd>heavy atoms</dd><dt>does it get the order right?</dt><dd>rank correlation (Spearman's ρ)</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b data-md="branches.e.totals.n_rows">—</b>rows in the results file</div>
+    <div><b>642</b>measured compounds available</div>
+    <div><b>16</b>scored, chosen by a fixed rule</div>
+    <div><b>29</b>kcal/mol range covered</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · Why this branch exists</span><h2>Three branches, one unprovable suspicion</h2></div>
+  <div class="two">
+    <div>
+      <p>Each of the earlier branches ended in the same place from a different direction:</p>
+      <ul class="plain">
+        <li><b>Branch A</b> computes binding strengths that are systematically about 3 kcal/mol too strong, with converged statistics. Something in the model, not the sampling.</li>
+        <li><b>Branch C</b> has four independent methods that agree with each other on a population of 0.30 and disagree with every measurement, which points at the force field rather than at convergence.</li>
+        <li><b>Branch D</b> gets an active-site electric field wrong by a factor of twelve, and suspects fixed charges.</li>
+      </ul>
+      <p>In all three the suspect is the same, and in all three the evidence is circumstantial, because sampling error and force-field error are measured together and cannot be separated after the fact.</p>
+      <p>Hydration free energy separates them. One small molecule in water converges easily, so whatever error remains belongs to the model. And it depends on <em>exactly</em> the same nonbonded parameters — partial charges and van der Waals radii — that set binding strengths and solvation structure everywhere else.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="Three branches each pointing at the force field, with branch E placed to test it directly">
+        <g font-size="10" text-anchor="middle">
+          <rect x="16" y="24" width="104" height="48" rx="8" fill="var(--Atint)" stroke="var(--A)"/>
+          <text x="68" y="44" class="svgink">branch A</text><text x="68" y="60" class="svgink3">binds too strongly</text>
+          <rect x="148" y="24" width="104" height="48" rx="8" fill="var(--Ctint)" stroke="var(--C)"/>
+          <text x="200" y="44" class="svgink">branch C</text><text x="200" y="60" class="svgink3">wrong populations</text>
+          <rect x="280" y="24" width="104" height="48" rx="8" fill="var(--Dtint)" stroke="var(--D)"/>
+          <text x="332" y="44" class="svgink">branch D</text><text x="332" y="60" class="svgink3">field off 12×</text>
+        </g>
+        <g stroke="var(--ink3)" stroke-width="1.6" marker-end="url(#e1)">
+          <line x1="68" y1="72" x2="180" y2="128"/><line x1="200" y1="72" x2="200" y2="128"/><line x1="332" y1="72" x2="220" y2="128"/>
+        </g>
+        <rect x="118" y="132" width="164" height="46" rx="8" fill="var(--panel)" stroke="var(--rule)" stroke-dasharray="5 4"/>
+        <text x="200" y="152" text-anchor="middle" font-size="11" class="svgink">“it's the force field”</text>
+        <text x="200" y="169" text-anchor="middle" font-size="10" class="svgink3">suspected, never proven</text>
+        <line x1="200" y1="178" x2="200" y2="216" stroke="var(--E, var(--good))" stroke-width="2.5" marker-end="url(#e1)"/>
+        <rect x="112" y="220" width="176" height="52" rx="8" fill="var(--panel)" stroke="var(--good)" stroke-width="2"/>
+        <text x="200" y="242" text-anchor="middle" font-size="11" class="svgink">branch E</text>
+        <text x="200" y="259" text-anchor="middle" font-size="10" class="svgink3">measures it on its own</text>
+        <defs><marker id="e1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--ink3)"/></marker></defs>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The test set</span><h2>Chosen by a rule, before anything was computed</h2></div>
+  <div class="two">
+    <div>
+      <p>The reference data is FreeSolv: 642 compounds with measured hydration free energies, each carrying the published source of its own measurement, released under a licence that permits redistribution. It is committed to this repository alongside that licence, so the benchmark does not depend on a web page staying up.</p>
+      <p>Sixteen of those compounds are scored, and <strong>which sixteen was decided by a written rule, not by hand</strong>:</p>
+      <ol class="steps">
+        <li><div><b>Neutral only</b><p>Charged solutes need extra corrections that would confuse the comparison.</p></div></li>
+        <li><div><b>Between 4 and 16 heavy atoms</b><p>Big enough to be interesting, small enough that convergence is not in question.</p></div></li>
+        <li><div><b>Measurement uncertainty ≤ 0.3 kcal/mol</b><p>No point testing a model against a number that is itself uncertain.</p></div></li>
+        <li><div><b>Then spread across the range</b><p>Sort what survives by measured value and take sixteen at evenly spaced positions, so the set spans the extremes instead of clustering.</p></div></li>
+      </ol>
+      <p>The rule is blind to how any method scored, and the tests check that it gives the same answer whichever order the database is read in.</p>
+    </div>
+    <div>
+      <div class="callout"><h3>Why the rule matters more than the set</h3><p>Choosing a test set after seeing results is the easiest way to make a method look good without any dishonesty being intended. The rule is recorded in the same file as the reference data so that the two cannot drift apart, and it includes the hardest compound in the whole database rather than excluding it.</p></div>
+      <svg viewBox="0 0 400 200" role="img" aria-label="The range of the sixteen chosen compounds, from water-repelled to strongly held">
+        <line x1="40" y1="120" x2="368" y2="120" stroke="var(--rule2)" stroke-width="2"/>
+        <g fill="var(--good)">
+          <circle cx="56" cy="120" r="6"/><circle cx="104" cy="120" r="5"/><circle cx="142" cy="120" r="5"/>
+          <circle cx="170" cy="120" r="5"/><circle cx="196" cy="120" r="5"/><circle cx="218" cy="120" r="5"/>
+          <circle cx="240" cy="120" r="5"/><circle cx="262" cy="120" r="5"/><circle cx="284" cy="120" r="5"/>
+          <circle cx="302" cy="120" r="5"/><circle cx="320" cy="120" r="5"/><circle cx="340" cy="120" r="5"/>
+          <circle cx="356" cy="120" r="5"/>
+        </g>
+        <text x="56" y="152" text-anchor="middle" font-size="10" fill="var(--good)">−25.5</text>
+        <text x="56" y="166" text-anchor="middle" font-size="9" class="svgink3">glucose</text>
+        <text x="356" y="152" text-anchor="middle" font-size="10" class="svgink3">+3.4</text>
+        <text x="356" y="166" text-anchor="middle" font-size="9" class="svgink3">fluorocarbon</text>
+        <text x="60" y="92" font-size="10" class="svgink3">water holds it hard</text>
+        <text x="368" y="92" text-anchor="end" font-size="10" class="svgink3">water pushes it out</text>
+        <text x="200" y="40" text-anchor="middle" font-size="11" class="svgink2">a 29 kcal/mol span — far wider than branch A's test set</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The result so far</span><h2>The first ladder in this project that behaves</h2></div>
+  <div class="bars" role="img" aria-label="Average error and rank correlation for branch E's two completed levels">
+    <div class="row"><span class="lab">L0 atom count</span><span class="track"><span class="fill null" style="width:100%"></span></span><span class="val"><span data-md="branches.e.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span></div>
+    <div class="row"><span class="lab">L1 implicit solvent</span><span class="track"><span class="fill good" style="width:54%"></span></span><span class="val"><span data-md="branches.e.levels.L1.methods.gbsa_obc2_single_conformer.mue" data-md-fmt="2">—</span></span></div>
+  </div>
+  <p class="note">Average error in kcal/mol, smaller is better. Both levels completed; L2 upward are not built.</p>
+  <div class="verdict win">
+    <h3>L1 clearly earns its place — on ranking</h3>
+    <p>Rank correlation rises from <strong>0.24 to 0.95</strong>, and the fraction of molecule pairs ordered correctly from 0.58 — barely better than a coin toss — to <strong>0.92</strong>. Heavy-atom count cannot order these molecules at all; implicit solvent orders them almost perfectly. After branch A, where docking lost to atom-counting, and branch D, where the first real level also lost to its null, this is what a working rung looks like.</p>
+  </div>
+  <div class="verdict open">
+    <h3>The error reduction on its own is not significant</h3>
+    <p>Average error falls from <span data-md="branches.e.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span> to <span data-md="branches.e.levels.L1.methods.gbsa_obc2_single_conformer.mue" data-md-fmt="2">—</span> kcal/mol, but with sixteen compounds the confidence intervals overlap (1.9–6.6 against 1.1–3.5). The ranking carries the conclusion; the error does not, and saying otherwise would overstate what sixteen compounds can support. Widening the set is how that gets settled, and it is cheap at these levels.</p>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · The hard case</span><h2>Glucose, and why it was kept</h2></div>
+  <div class="two">
+    <div>
+      <p>One compound dominates both levels' errors: glucose, with a measured hydration free energy of −25.47 kcal/mol, the most strongly held molecule in the set. The null model misses it by 20.5 and implicit solvent by 10.5. Remove it and the two errors fall to 2.89 and 1.59 — L1 still winning by the same factor.</p>
+      <p>It was kept, for a reason this project treats as a rule: the selection rule picked it as the extreme of the range, and <strong>dropping a hard case because it is hard is the quiet curation that makes benchmarks lie</strong>. Any set that excluded it would report better numbers for every method and would be measuring something easier than it claimed.</p>
+      <p>Its failure is also informative rather than random. Glucose has five hydroxyl groups, and how tightly water holds it depends on an extended hydrogen-bond network and on which way those five hydroxyls point. A single-conformer calculation cannot see any of that — the same blindness that cost branch D a factor of twelve, in a system with one hydroxyl instead of five.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 280" role="img" aria-label="Glucose with five hydroxyl groups, each able to rotate, surrounded by water">
+        <g transform="translate(200 130)">
+          <path d="M-54 -22 L0 -52 L54 -22 L54 26 L0 56 L-54 26 Z" fill="none" stroke="var(--ink2)" stroke-width="2.5"/>
+          <g fill="var(--good)">
+            <circle cx="-54" cy="-22" r="8"/><circle cx="0" cy="-52" r="8"/><circle cx="54" cy="-22" r="8"/>
+            <circle cx="54" cy="26" r="8"/><circle cx="0" cy="56" r="8"/>
+          </g>
+          <g stroke="var(--good)" stroke-width="2">
+            <line x1="-54" y1="-22" x2="-82" y2="-40"><animate attributeName="y2" values="-40;-28;-46;-40" dur="3s" repeatCount="indefinite"/></line>
+            <line x1="0" y1="-52" x2="0" y2="-84"><animate attributeName="x2" values="0;18;-14;0" dur="3.4s" repeatCount="indefinite"/></line>
+            <line x1="54" y1="-22" x2="84" y2="-40"><animate attributeName="y2" values="-40;-50;-26;-40" dur="2.8s" repeatCount="indefinite"/></line>
+            <line x1="54" y1="26" x2="86" y2="40"><animate attributeName="y2" values="40;28;50;40" dur="3.2s" repeatCount="indefinite"/></line>
+            <line x1="0" y1="56" x2="0" y2="88"><animate attributeName="x2" values="0;-16;14;0" dur="3.6s" repeatCount="indefinite"/></line>
+          </g>
+        </g>
+        <text x="200" y="250" text-anchor="middle" font-size="11" class="svgink2">five hydroxyls, each free to rotate — one snapshot picks one arrangement out of hundreds</text>
+        <text x="200" y="268" text-anchor="middle" font-size="10" class="svgink3">measured: −25.5 · implicit solvent on one conformer: −15.0</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · The ladder</span><h2>Where this branch goes next</h2></div>
+  <div class="cards">
+    <article><h3><a href="level-e-l0.html">L0 · counting atoms</a></h3><p>The same null as branch A, so the two branches' baselines are directly comparable. <b>Done.</b></p></article>
+    <article><h3><a href="level-e-l1.html">L1 · implicit solvent</a></h3><p>One minimised conformer, scored with the same code branch A uses at its L2. <b>Done.</b></p></article>
+    <article><h3><a href="level-e-l2.html">L2 · averaging</a></h3><p>The part glucose says is missing. Also the level whose design is genuinely in doubt. <b>Not built.</b></p></article>
+    <article><h3><a href="level-e-l3.html">L3 · alchemy</a></h3><p>The rigorous answer, and the cheapest L3 in the project. This is the one that settles the argument. <b>Not built.</b></p></article>
+    <article><h3><a href="level-e-l4.html">L4 · ML/MM</a></h3><p>A quantum-quality solute. Only worth doing if L3 still misses. <b>Not built.</b></p></article>
+  </div>
+  <div class="callout"><h3>The question this branch has to answer</h3><p>Whether the force field's hydration error is large enough to account for branch A's 3 kcal/mol binding offset. If L3 here lands within about 1 kcal/mol of measurement while branch A's L3 does not, the difference is the protein and the sampling, not the parameters — and three branches' worth of suspicion is settled either way.</p></div>
+</section>
+
+<footer>
+  <p>Branch E · numbers read from <span class="mono">results/e.parquet</span> when this page was built.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="level-e-l0.html">L0</a> · <a href="level-e-l1.html">L1</a> · <a href="level-e-l2.html">L2</a> · <a href="level-e-l3.html">L3</a> · <a href="level-e-l4.html">L4</a></p>
+</footer>
+
+</div>

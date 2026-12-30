@@ -16,6 +16,7 @@ are filled from it at load; see ``common.js``.
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -63,6 +64,87 @@ def check_paths(html: str, name: str) -> list[str]:
     return missing
 
 
+#: Tags that never need closing: HTML voids plus the SVG elements these pages use, which are
+#: written self-closing. Anything else left open is a real mistake.
+VOID = frozenset(
+    [
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "source",
+        "track",
+        "wbr",
+        "path",
+        "circle",
+        "rect",
+        "line",
+        "g",
+        "text",
+        "use",
+        "animate",
+        "animateTransform",
+        "animateMotion",
+        "stop",
+        "marker",
+        "polygon",
+        "polyline",
+        "ellipse",
+        "svg",
+        "defs",
+        "tspan",
+        "clipPath",
+        "linearGradient",
+        "radialGradient",
+    ]
+)
+
+
+class _Balance(HTMLParser):
+    """Finds mismatched or unclosed tags, which a browser hides by silently repairing them."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.stack: list[tuple[str, int]] = []
+        self.bad: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: object) -> None:
+        if tag not in VOID:
+            self.stack.append((tag, self.getpos()[0]))
+
+    def handle_startendtag(self, tag: str, attrs: object) -> None:
+        return
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in VOID:
+            return
+        if not self.stack:
+            self.bad.append(f"line {self.getpos()[0]}: stray </{tag}>")
+            return
+        top, line = self.stack[-1]
+        if top != tag:
+            self.bad.append(
+                f"line {self.getpos()[0]}: </{tag}> closes <{top}> opened on line {line}"
+            )
+        else:
+            self.stack.pop()
+
+
+def check_markup(html: str, name: str) -> list[str]:
+    """A page with a crossed tag still renders, so nothing catches it but a check like this."""
+    parser = _Balance()
+    parser.feed(html)
+    found = [f"{name}: {b}" for b in parser.bad]
+    found += [f"{name}: <{t}> opened on line {ln} is never closed" for t, ln in parser.stack]
+    return found
+
+
 built = 0
 for body in sorted(HERE.glob("*.body.html")):
     text = body.read_text()
@@ -78,14 +160,21 @@ for body in sorted(HERE.glob("*.body.html")):
     out.write_text(page)
     built += 1
     bad = check_paths(page, out.name)
+    crossed = check_markup(page, out.name)
     problems.extend(bad)
-    print(f"  {out}  {len(page) // 1024} KB" + (f"  [{len(bad)} dead data path(s)]" if bad else ""))
+    problems.extend(crossed)
+    notes = ""
+    if bad:
+        notes += f"  [{len(bad)} dead data path(s)]"
+    if crossed:
+        notes += f"  [{len(crossed)} markup problem(s)]"
+    print(f"  {out}  {len(page) // 1024} KB{notes}")
 for extra in sorted(HERE.glob("branch-*.structures.json")):
     (OUT / extra.name).write_bytes(extra.read_bytes())
     print(f"  {OUT / extra.name}  {extra.stat().st_size // 1024} KB")
 print(f"{built} page(s) -> {OUT}")
 if problems:
-    print("\nDEAD DATA PATHS (the page will read 'not run yet' where a number was meant):")
+    print("\nPROBLEMS (dead data paths read 'not run yet'; crossed tags are silently repaired):")
     for problem in problems:
         print(f"  {problem}")
     raise SystemExit(1)

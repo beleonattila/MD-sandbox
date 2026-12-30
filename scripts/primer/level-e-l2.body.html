@@ -1,0 +1,123 @@
+<title>Branch E · L2 — Averaging, and Whether It Belongs Here</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-e.html">E · Hydration</a>
+</nav>
+<nav class="set" aria-label="Levels in branch E">
+  <span class="lab">Branch E levels</span>
+  <a class="lv" href="level-e-l0.html">L0 · null</a><a class="lv" href="level-e-l1.html">L1 · implicit solvent</a><span class="here lv">L2 · averaged</span><a class="lv" href="level-e-l3.html">L3 · alchemy</a><a class="lv" href="level-e-l4.html">L4 · ML/MM</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">E</span><span class="eyebrow">Branch E · level 2 · designed, and its design is in doubt</span></div>
+  <h1>Averaging, and Whether It Belongs Here</h1>
+  <p class="subtitle">The obvious next step may be the wrong step — and saying so is part of the method.</p>
+  <p class="lede">L1's single shape is clearly a weakness: glucose proves it, missed by 10 kcal/mol because one snapshot cannot know which way five hydroxyls point. The obvious fix is to simulate the molecule, collect many shapes, and average. But doing that the conventional way mixes two incompatible descriptions of water, and in branch A that exact combination produced the worst result in the project. This page is about a level whose <em>design</em> is the open question.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“L1 used one shape of the molecule, which is clearly not enough. The standard fix is to simulate it in real water, then score the frames with the jelly model — but that's the exact recipe that failed badly in branch A, because the geometry and the energy come from two different descriptions of water. So I've designed the level and I'm not yet convinced it should be built this way.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Conformational averaging, and the mixed-solvent inconsistency</h2>
+    <p>Averaging a quantity over the shapes a molecule visits is <strong>conformational averaging</strong>. Doing it over frames from a simulation in real water makes it an <strong>explicit-solvent ensemble</strong>; scoring those frames with a continuum is the <strong>mixed-solvent</strong> approach, whose weakness is an <strong>inconsistency between the sampling and the scoring</strong> Hamiltonians. Reweighting samples from one description to another is in principle possible — <strong>importance reweighting</strong> — and in practice unreliable when the two disagree much.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>averaging over shapes</dt><dd>conformational averaging</dd><dt>shapes from one model, energies from another</dt><dd>sampling/scoring inconsistency</dd><dt>correcting between the two</dt><dd>importance reweighting</dd><dt>shapes it only adopts in water</dt><dd>solvent-induced conformational shift</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>Not built</b>no rows exist</div>
+    <div><b>Design open</b>three candidate recipes</div>
+    <div><b>Needs the GPU</b>for any version of it</div>
+    <div><b>−10.5</b>kcal/mol, L1's error on glucose</div>
+  </div>
+  <div class="status"><b>Honest status:</b> this level has not run, and unusually, it is not merely waiting for hardware — it is waiting for a decision about what it should be. Everything below is reasoning, not results.</div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The problem L2 is meant to fix</span><h2>One shape is demonstrably not enough</h2></div>
+  <div class="two">
+    <div>
+      <p>The evidence is specific. Of the sixteen molecules, L1's worst by a wide margin is glucose: predicted −15.0 against a measured −25.5. Every other molecule it gets within about 5.</p>
+      <p>Glucose is also the most conformationally complex molecule in the set. Five hydroxyl groups, each free to rotate, each able to hydrogen-bond either to water or to its neighbours on the ring. The number of meaningfully different arrangements runs into the hundreds, and how tightly water holds the molecule depends on which of them it adopts — and on the fact that in water it adopts <em>different</em> ones than in vacuum, because water rewards hydroxyls that point outwards.</p>
+      <p>L1 minimised the molecule in vacuum, where hydroxyls prefer to hydrogen-bond to each other. So it is not merely using one shape out of many — it is using a shape chosen by the wrong criterion.</p>
+      <div class="callout"><h3>The same lesson as branch D, with five hydroxyls instead of one</h3><p>Branch D's entire L1 result hinged on the orientation of a single hydroxyl, and got it wrong because it was placed in an empty pocket rather than the real one. Here the wrong criterion is vacuum rather than water. Both are failures of <em>which configuration you chose</em>, not of the energy function — which is exactly what an averaging level is supposed to repair.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="A molecule's hydroxyls pointing inward in vacuum and outward in water">
+        <text x="100" y="24" text-anchor="middle" font-size="11" class="svgink3">minimised in vacuum</text>
+        <text x="300" y="24" text-anchor="middle" font-size="11" class="svgink3">as it would be in water</text>
+        <g transform="translate(100 110)">
+          <circle cx="0" cy="0" r="34" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+          <g stroke="var(--good)" stroke-width="2.5">
+            <line x1="-24" y1="-24" x2="-10" y2="-10"/><line x1="24" y1="-24" x2="10" y2="-10"/>
+            <line x1="24" y1="24" x2="10" y2="10"/><line x1="-24" y1="24" x2="-10" y2="10"/>
+          </g>
+          <text x="0" y="4" text-anchor="middle" font-size="9" class="svgink3">inward</text>
+        </g>
+        <text x="100" y="178" text-anchor="middle" font-size="10" class="svgink3">hydroxyls bond to each other</text>
+        <g transform="translate(300 110)">
+          <circle cx="0" cy="0" r="34" fill="none" stroke="var(--ink2)" stroke-width="2"/>
+          <g stroke="var(--good)" stroke-width="2.5">
+            <line x1="-24" y1="-24" x2="-42" y2="-42"/><line x1="24" y1="-24" x2="42" y2="-42"/>
+            <line x1="24" y1="24" x2="42" y2="42"/><line x1="-24" y1="24" x2="-42" y2="42"/>
+          </g>
+          <g fill="var(--C)" opacity=".6"><circle cx="-54" cy="-54" r="5"/><circle cx="54" cy="-54" r="5"/><circle cx="54" cy="54" r="5"/><circle cx="-54" cy="54" r="5"/></g>
+        </g>
+        <text x="300" y="178" text-anchor="middle" font-size="10" class="svgink3">hydroxyls bond to water</text>
+        <text x="200" y="226" text-anchor="middle" font-size="11" class="svgink2">these two shapes have very different hydration free energies</text>
+        <text x="200" y="248" text-anchor="middle" font-size="11" class="svgink2">L1 computes the left-hand one and compares it to a measurement of the right</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The trap</span><h2>Why the obvious recipe is suspect</h2></div>
+  <div class="two">
+    <div>
+      <p>The standard way to build this level is: simulate the molecule in explicit water, save frames, score each frame with the continuum model, average. It is what branch A does at its L2, it is what most published work does, and it has a flaw that is easy to state.</p>
+      <p>The frames come from a world with real water in it. The energies come from a world where water is a featureless jelly. Those are different physical systems, and the shapes that are common in the first are not necessarily the shapes the second would favour. Averaging a continuum energy over an explicit-water ensemble is not an average of anything well-defined.</p>
+      <p>Branch A does precisely this and produces an average error of <span data-md="branches.a.levels.L2.methods.mmgbsa_obc2.mue" data-md-fmt="1">—</span> kcal/mol — the worst number in the project. The cancellation problem explains part of that, and this inconsistency explains part of the rest. Repeating the recipe here, on a branch built specifically to <em>avoid</em> confounds, would be a strange thing to do.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>Option A · the conventional recipe</h3><p>Explicit-water frames, continuum scoring. <b>Comparable to the literature and to branch A</b> — which is worth something — but inherits the inconsistency.</p></article>
+        <article><h3>Option B · consistent all the way</h3><p>Sample in the continuum too, by simulating with the implicit model directly. Entirely self-consistent, cheap, and it still never sees an individual water molecule.</p></article>
+        <article><h3>Option C · explicit throughout, no continuum at all</h3><p>Simulate in real water and get the hydration free energy from the explicit system itself. This is arguably the honest L2 — and it is most of the way to being L3, which raises the question of whether L2 should exist on this branch.</p></article>
+      </div>
+      <div class="verdict open"><h3>No decision yet, recorded as such</h3><p>The intent file lists this as an open question rather than resolving it quietly. A level that is skipped for a stated reason is more useful than a level that is built badly to keep a ladder looking complete — and “L2 was skipped, here is why” is a legitimate result.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The wider point</span><h2>Ladders are a tool, not an obligation</h2></div>
+  <p>This project's whole structure is a ladder of increasing rigour, so there is a pull towards filling every rung. That pull should be resisted when a rung does not correspond to a sensible method.</p>
+  <div class="two">
+    <div>
+      <p>On this branch, the gap between L1 and L3 is not really a gap in <em>rigour</em> — it is a gap in <em>kind</em>. L1 asks "what does the continuum say about this shape?" and L3 asks "what is the actual free energy in real water?". There may be no coherent intermediate question, and inventing one in order to have an L2 would mean reporting a number nobody should use.</p>
+      <p>Compare branch D, where L2 is genuinely the most important level — there, averaging over motion is exactly what the measured quantity is, and the gap between L1 and L2 is real physics. Same rung number, entirely different status.</p>
+    </div>
+    <div>
+      <div class="callout"><h3>What would settle it</h3><p>Running L3 first. If the rigorous answer lands close to measurement, the interesting comparison is L1 against L3 and the middle rung adds nothing. If L3 also misses, then understanding <em>where</em> it misses may well require an intermediate — and by then there would be evidence about which of the three options above to build.</p><p>That reverses the usual order, and the project's L0-before-L3 rule does not forbid it: the null exists and is scored, which is what the rule requires.</p></div>
+      <p><a href="level-e-l3.html">L3 · the rigorous answer →</a></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Conformational averaging</dt><dd>Averaging a property over the shapes a flexible molecule visits, weighted by how often it visits them.</dd>
+    <dt>Sampling/scoring inconsistency</dt><dd>Drawing configurations from one energy model and evaluating them with another. The flaw in the conventional recipe for this level.</dd>
+    <dt>Solvent-induced conformational shift</dt><dd>The change in a molecule's preferred shape on dissolving. For polyhydroxylated molecules such as sugars it is large.</dd>
+    <dt>Importance reweighting</dt><dd>Correcting an average taken under one model to what it would be under another. Exact in principle, unstable when the models differ substantially.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch E · level 2 · not built; the open design question is recorded in <span class="mono">intent/E-hydration-free-energy.md</span>.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-e.html">Branch E primer</a> · <a href="level-e-l1.html">← L1</a> · <a href="level-e-l3.html">L3 →</a></p>
+</footer>
+
+</div>
