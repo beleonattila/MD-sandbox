@@ -1,0 +1,132 @@
+<title>Branch B · L2 — Watching It Move</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-b.html">B · Motion</a>
+</nav>
+<nav class="set" aria-label="Levels in branch B">
+  <span class="lab">Branch B levels</span>
+  <a class="lv" href="level-b-l0.html">L0 · null</a><a class="lv" href="level-b-l1.html">L1 · all-atom modes</a><span class="here lv">L2 · short MD</span><a class="lv" href="level-b-l3.html">L3 · long MD</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">B</span><span class="eyebrow">Branch B · level 2 · it never arrived, and still pointed the right way</span></div>
+  <h1>Watching It Move</h1>
+  <p class="subtitle">Simulate the protein in real water, see which way it actually wobbles — and notice that it never completes the journey.</p>
+  <p class="lede">Stop assuming a smooth bowl. Put the protein in real water, simulate it, and extract the directions it genuinely moved in. Sixteen hours of graphics-card time. The result contains the branch's most instructive fact: the simulations <strong>never reached the closed state at all</strong> — not once, staying over 6 Å away — and yet the main direction of their wobbling still points two-thirds of the way towards it.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“I simulate the protein properly and work out which directions it actually moved in. It never once closed — it stayed 6 Å away the whole time. But the direction of its ordinary jiggling already points towards closing, which tells you something rather deep about how proteins work.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Principal component analysis of an explicit-solvent trajectory</h2>
+    <p><strong>Principal component analysis (PCA)</strong> finds the directions of largest variance in the sampled structures — the <strong>essential dynamics</strong> of the trajectory. Unlike normal modes it needs no minimum and no <strong>harmonic approximation</strong>, because it describes where the protein actually went. Pooling several runs gives better <strong>statistics</strong>; the risk is <strong>insufficient sampling</strong>, where the principal components describe only the basin the run never left.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>directions it actually moved in</dt><dd>principal components, essential dynamics</dd><dt>real water in the box</dt><dd>explicit solvent</dd><dt>combining several runs</dt><dd>pooled trajectories</dd><dt>it never got there</dt><dd>insufficient sampling, basin-trapped</dd><dt>how far from the target shape</dt><dd>RMSD to the closed structure</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>0.680</b>overlap with the real motion</div>
+    <div><b>0.0%</b>of runs reached the closed state</div>
+    <div><b>6.2 Å</b>closest it ever came</div>
+    <div><b data-md="branches.b.levels.L2.methods.pca_short_md.wall_clock_h" data-md-fmt="1">—</b>hours of compute</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The headline</span><h2>Zero transitions, and that is a result</h2></div>
+  <div class="two">
+    <div>
+      <p>Two numbers in the results file say it plainly. The fraction of simulations that reached the closed state: <strong>0.000</strong>. The closest approach to the closed structure, over all of them: <strong>6.2 Å</strong> — which, for a protein this size, is still firmly open.</p>
+      <p>This is not a failure of the simulations. It is what was expected, and it is the central fact about this kind of motion. Adenylate kinase closes on a timescale of microseconds to milliseconds. These simulations cover nanoseconds. Asking them to show a closure is like filming for a second and expecting to catch an event that happens once an hour.</p>
+      <p>Recording the zero matters. A paper reporting only the overlap of 0.680 would imply the simulation had explored the transition. The companion number says it did not go anywhere near it — and that changes what the overlap <em>means</em>.</p>
+      <div class="callout"><h3>Why it is reported at all</h3><p>Because a method's diagnostics belong next to its result. The overlap alone invites a reader to conclude the simulation sampled the closure; the two numbers together say something more interesting and more useful.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="A trajectory wobbling within the open basin, never crossing to the closed one">
+        <path d="M30 230 C70 230 86 150 124 142 C160 134 176 196 212 206 C248 216 262 120 300 106 C338 92 356 180 378 196" fill="none" stroke="var(--rule2)" stroke-width="2"/>
+        <text x="104" y="258" text-anchor="middle" font-size="10" class="svgink3">open</text>
+        <text x="312" y="258" text-anchor="middle" font-size="10" class="svgink3">closed</text>
+        <ellipse cx="124" cy="150" rx="40" ry="18" fill="var(--Btint)" opacity=".6"/>
+        <g fill="var(--B)">
+          <circle cx="110" cy="146" r="3"/><circle cx="132" cy="152" r="3"/><circle cx="118" cy="158" r="3"/>
+          <circle cx="140" cy="144" r="3"/><circle cx="104" cy="156" r="3"/><circle cx="128" cy="140" r="3"/>
+          <circle cx="146" cy="156" r="3"/><circle cx="112" cy="138" r="3"/>
+        </g>
+        <circle cx="124" cy="148" r="5" fill="var(--A)">
+          <animate attributeName="cx" values="124;142;108;136;118;124" dur="4s" repeatCount="indefinite"/>
+          <animate attributeName="cy" values="148;140;158;146;154;148" dur="4s" repeatCount="indefinite"/>
+        </circle>
+        <line x1="164" y1="150" x2="286" y2="120" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#b2)"/>
+        <text x="226" y="110" text-anchor="middle" font-size="10" fill="var(--bad)">never crossed</text>
+        <text x="226" y="128" text-anchor="middle" font-size="9" class="svgink3">6.2 Å short</text>
+        <g stroke="var(--A)" stroke-width="2" marker-end="url(#b2a)">
+          <line x1="124" y1="178" x2="168" y2="186"/>
+        </g>
+        <text x="150" y="204" font-size="10" fill="var(--A)">but the wobbling leans this way</text>
+        <defs>
+          <marker id="b2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--bad)"/></marker>
+          <marker id="b2a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="var(--A)"/></marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The insight</span><h2>Small wobbles know where the big motion goes</h2></div>
+  <div class="two">
+    <div>
+      <p>Here is the thing worth taking away from this whole branch.</p>
+      <p>The protein, jiggling around its open state and never getting anywhere near closing, is jiggling <em>predominantly along the direction in which it would eventually close</em>. Two-thirds of the way along it, by the overlap measure. The transition's direction is encoded in the ordinary thermal noise of the starting state.</p>
+      <p>The reason is the same one that makes the spring model work. The protein's architecture — two domains, one hinge — makes one direction much softer than the others. Thermal energy explores soft directions preferentially, so the everyday wobbling is already mostly hinge-bending. Closing is just a very large excursion along the direction the protein is always slightly moving in.</p>
+      <div class="callout"><h3>What this does and does not license</h3><p>It means the <em>direction</em> of a functional motion can be read off cheaply, from a short simulation or even from springs. It does <em>not</em> mean the transition has been studied: nothing here gives the barrier, the rate, or how many molecules are closed at equilibrium. Those require actually crossing, which needs <a href="level-b-l3.html">L3</a> or a biased method.</p></div>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="Overlap with the real motion across branch B's levels, higher is better">
+        <div class="row"><span class="lab">random guess</span><span class="track"><span class="fill null" style="width:7.5%"></span></span><span class="val">0.075</span></div>
+        <div class="row"><span class="lab">L0 springs</span><span class="track"><span class="fill" style="width:67%"></span></span><span class="val">0.670</span></div>
+        <div class="row"><span class="lab">L1 all-atom</span><span class="track"><span class="fill good" style="width:73.7%"></span></span><span class="val">0.737</span></div>
+        <div class="row"><span class="lab">L2 short MD</span><span class="track"><span class="fill" style="width:68%"></span></span><span class="val">0.680</span></div>
+      </div>
+      <p class="note">Higher is better. Sixteen hours of simulation in real water scores essentially what two seconds of springs scored — and slightly below the harmonic all-atom calculation.</p>
+      <div class="verdict lose"><h3>On the headline measure, L2 does not beat L0</h3><p>0.680 against 0.670, with no error bar that would make the difference meaningful. The most expensive level on the branch so far has not improved on the cheapest, and the branch records that rather than smoothing it over.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · Where it does improve</span><h2>Two measures that favour simulation</h2></div>
+  <div class="two">
+    <div>
+      <p>Judged only on the single best-matching direction, L2 adds nothing. Two other measures tell a different story, and both are fair.</p>
+      <p><strong>Cumulative overlap</strong> asks how well the top ten directions together span the real motion, rather than how good the single best one is. There L2 reaches <strong>0.924</strong> against the spring model's 0.852 — a real improvement, and a more appropriate question, because a real conformational change is a combination of motions rather than a single mode.</p>
+      <p><strong>B-factor correlation</strong> compares predicted per-atom flexibility against crystallographic measurements. L2's 0.784 is the best on the branch, clearly ahead of the spring model's 0.628 and the all-atom harmonic calculation's 0.544. For <em>local</em> flexibility, as opposed to the global direction, simulation genuinely wins.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>Best single direction</h3><p>L1 harmonic, 0.737. Simulation does not help.</p></article>
+        <article><h3>Top ten directions together</h3><p>L2 simulation, 0.924 against springs' 0.852. Simulation helps.</p></article>
+        <article><h3>Per-atom flexibility</h3><p>L2 simulation, 0.784 against 0.628 and 0.544. Simulation clearly helps.</p></article>
+      </div>
+      <div class="callout"><h3>Why this nuance matters</h3><p>"Does extra rigour pay?" has no single answer even within one branch — it depends which question you are asking of the same calculation. A benchmark that reported one summary number per level would have hidden all three of these. It is also why every observable is kept as its own row rather than averaged into a score.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Principal component analysis</dt><dd>Finding the directions in which a set of structures varies most. Applied to a trajectory it gives the essential dynamics, with no harmonic assumption.</dd>
+    <dt>Essential dynamics</dt><dd>The handful of collective directions that account for most of a protein's observed motion.</dd>
+    <dt>RMSD</dt><dd>Root-mean-square deviation: the typical distance between corresponding atoms of two structures. Used here to show the simulation never approached the closed state.</dd>
+    <dt>Insufficient sampling</dt><dd>When a simulation never leaves its starting region, so its statistics describe that region only. Here it is expected and quantified rather than hidden.</dd>
+    <dt>Cumulative overlap</dt><dd>How well several predicted directions together span the real motion — a fairer question than how good the single best one is.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch B · level 2 · overlap, RMSD and transition counts from <span class="mono">results/b.parquet</span>.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-b.html">Branch B primer</a> · <a href="level-b-l1.html">← L1</a> · <a href="level-b-l3.html">L3 →</a></p>
+</footer>
+
+</div>

@@ -1,0 +1,117 @@
+<title>Branch B · L3 — Long Enough to Cross</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-b.html">B · Motion</a>
+</nav>
+<nav class="set" aria-label="Levels in branch B">
+  <span class="lab">Branch B levels</span>
+  <a class="lv" href="level-b-l0.html">L0 · null</a><a class="lv" href="level-b-l1.html">L1 · all-atom modes</a><a class="lv" href="level-b-l2.html">L2 · short MD</a><span class="here lv">L3 · long MD</span>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">B</span><span class="eyebrow">Branch B · level 3 · not run, and probably not worth running</span></div>
+  <h1>Long Enough to Cross</h1>
+  <p class="subtitle">The honest way to see the transition is to simulate until it happens — which on this hardware means about a month.</p>
+  <p class="lede">L2 never reached the closed state. The direct fix is to simulate for longer, until the protein crosses on its own. On a single laptop graphics card that is roughly <strong>26 days of continuous running</strong> for one converged answer. This page is about a level that is designed, costed, and <strong>recommended against</strong> — and about why writing down a decision not to run something is a result worth recording.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“The honest fix for a simulation that never crossed is to run it until it does. Here that's about a month of this laptop running flat out, for one number — and the cheap methods already got the direction right. So I've costed it and I'd rather not, and I've written down why instead of quietly dropping it.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>Pooled long unbiased molecular dynamics</h2>
+    <p><strong>Unbiased</strong> means no artificial force pushes the protein along — the transition must happen by thermal fluctuation alone, as it does in reality. Several independent runs <strong>pooled</strong> together give better statistics than one long one, and allow a <strong>convergence</strong> check by comparing them. The alternative is <strong>enhanced sampling</strong>: add a bias, cross the barrier quickly, and remove the bias's effect afterwards — which is what <a href="branch-c.html">branch C</a> does.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>no artificial pushing</dt><dd>unbiased dynamics</dd><dt>several runs combined</dt><dd>pooled trajectories</dd><dt>pushing it over on purpose</dt><dd>enhanced sampling, biasing</dd><dt>how long events take</dt><dd>kinetics, mean first passage time</dd><dt>how many are closed at equilibrium</dt><dd>thermodynamics, state populations</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>Not run</b>and recommended against</div>
+    <div><b>≈26 days</b>estimated, continuous</div>
+    <div><b>&gt;6 h</b>the threshold needing approval</div>
+    <div><b>0.680</b>what 16 hours already achieved</div>
+  </div>
+  <div class="status"><b>Honest status:</b> designed, costed, not run. The project requires approval before any run estimated over six hours, and this is a hundred times that. The recommendation on record is to skip it.</div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · The cost</span><h2>Why a month, and why that is not a hardware complaint</h2></div>
+  <div class="two">
+    <div>
+      <p>The arithmetic is unforgiving. Adenylate kinase closes on a timescale somewhere in the microseconds to milliseconds. To see even a handful of crossings — and a handful is the minimum for any statistics — you need to simulate for many times the slowest relevant timescale.</p>
+      <p>On this hardware, in explicit water, the protein simulates at a few hundred nanoseconds per day. Reaching the tens of microseconds needed, with enough independent runs to check convergence, lands at roughly 26 days of the machine doing nothing else.</p>
+      <p>And a faster computer does not dissolve the problem, it only moves it. This is the central difficulty of molecular simulation: the time step is set by bond vibrations at a couple of femtoseconds, while the interesting biology happens twelve orders of magnitude slower. No amount of hardware closes a gap of 10¹².</p>
+      <div class="callout"><h3>The honest alternative</h3><p>Bias the simulation — push the protein over the barrier deliberately, then mathematically remove the push. That converts a month into hours. It is exactly what branch C does for conformational distributions, and it is why that branch exists separately.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 300" role="img" aria-label="The timescale gap between a simulation step and a protein's functional motion">
+        <line x1="40" y1="150" x2="370" y2="150" stroke="var(--rule2)" stroke-width="2"/>
+        <g font-size="10" text-anchor="middle">
+          <line x1="60" y1="142" x2="60" y2="158" stroke="var(--ink3)"/><text x="60" y="176" class="svgink3">fs</text>
+          <text x="60" y="130" class="svgink3">one step</text>
+          <line x1="130" y1="142" x2="130" y2="158" stroke="var(--ink3)"/><text x="130" y="176" class="svgink3">ps</text>
+          <line x1="200" y1="142" x2="200" y2="158" stroke="var(--ink3)"/><text x="200" y="176" class="svgink3">ns</text>
+          <text x="200" y="130" fill="var(--B)">L2 reached here</text>
+          <line x1="270" y1="142" x2="270" y2="158" stroke="var(--ink3)"/><text x="270" y="176" class="svgink3">µs</text>
+          <line x1="340" y1="142" x2="340" y2="158" stroke="var(--ink3)"/><text x="340" y="176" class="svgink3">ms</text>
+          <text x="330" y="130" fill="var(--A)">closing happens here</text>
+        </g>
+        <rect x="200" y="196" width="140" height="22" rx="6" fill="var(--Atint)" stroke="var(--A)"/>
+        <text x="270" y="211" text-anchor="middle" font-size="10" fill="var(--A)">the gap: a million-fold</text>
+        <text x="200" y="256" text-anchor="middle" font-size="11" class="svgink2">each tick is a thousand-fold. A faster machine moves the mark a little to the right.</text>
+        <text x="200" y="278" text-anchor="middle" font-size="10" class="svgink3">this is why enhanced sampling exists at all</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The argument against</span><h2>What would 26 days actually buy?</h2></div>
+  <div class="two">
+    <div>
+      <p>It would buy things nothing else on this branch can give: the <em>rate</em> of closing, the barrier height, and the equilibrium populations of the two states. Those are real quantities and they matter.</p>
+      <p>But weigh that against what is already known. The direction of the motion is settled — springs got it to 0.670, and the most expensive level so far reached 0.680. A month of computing would not improve the direction; it would answer a different question, and answer it with a handful of crossings, which is enough for an order of magnitude and not much more.</p>
+      <p>Meanwhile the same month of graphics-card time would run branch E's entire L3 — the calculation that settles a question three branches are waiting on — many times over.</p>
+      <div class="verdict open">
+        <h3>The recommendation on record</h3>
+        <p>Skip it, and say so. Record the estimate, the reasoning and the alternative, so that a reader can see the level was considered and declined rather than forgotten. If the rate were the point of the project, the answer would be different — it is not: the project asks where extra rigour stops paying, and on this branch it stopped paying several levels ago.</p>
+      </div>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>What L3 alone could answer</h3><p>How fast the enzyme closes, how high the barrier is, and what fraction is closed at equilibrium. Genuinely out of reach below it.</p></article>
+        <article><h3>Why that is not this branch's question</h3><p>Branch B asks how well methods predict the <em>direction</em> of functional motion. That has been answered, and the answer is that cheap methods do it nearly as well as expensive ones.</p></article>
+        <article><h3>The cheaper route to the same answers</h3><p>Biased simulation, as in branch C — hours rather than weeks, at the cost of needing a good reaction coordinate and careful unbiasing. Branch C shows both how well that works and how it fails.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The principle</span><h2>A decision not to compute is still a finding</h2></div>
+  <p>It would be easy for this rung simply to stay empty, and for the branch to read as unfinished. Writing down the estimate and the reasoning turns an absence into information: the next person to ask "why no long simulation?" finds the cost, the trade-off and the alternative instead of a gap.</p>
+  <div class="two">
+    <div>
+      <div class="callout"><h3>What makes the refusal credible</h3><p>That the cost was actually estimated from measured simulation speed on this machine, not guessed; and that the threshold for approval — any run over six hours — was set in advance, before anyone knew which runs would turn out to be expensive. A limit chosen after the fact is not a limit.</p></div>
+    </div>
+    <div>
+      <div class="callout"><h3>What would change the recommendation</h3><p>Access to hardware where tens of microseconds is routine, or a decision that the kinetics are themselves the goal. Both are reasonable; neither is the case here. The recommendation is recorded as a recommendation, not as a verdict.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Unbiased dynamics</dt><dd>Simulation with no artificial driving force, so events occur at their natural rate — and therefore at their natural, often prohibitive, cost.</dd>
+    <dt>Enhanced sampling</dt><dd>Adding a bias to cross barriers quickly and removing its effect afterwards. Turns months into hours, at the cost of needing a good coordinate to bias along.</dd>
+    <dt>Mean first passage time</dt><dd>The average time to go from one state to another. Obtainable from long unbiased runs and from little else.</dd>
+    <dt>Timescale gap</dt><dd>The twelve orders of magnitude between a simulation's time step and biological motion. The defining practical problem of the whole field.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch B · level 3 · not run; the estimate and the reasoning are recorded in the branch's intent file.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-b.html">Branch B primer</a> · <a href="level-b-l2.html">← L2</a> · <a href="branch-c.html">branch C, which biases instead →</a></p>
+</footer>
+
+</div>

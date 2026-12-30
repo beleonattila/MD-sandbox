@@ -1,0 +1,111 @@
+<title>Branch B · L1 — Every Atom, Real Forces</title>
+<div class="wrap">
+
+<nav class="set" aria-label="Teaching pages">
+  <span class="lab">mdbench</span><a href="overview.html">Project</a><a href="branch-b.html">B · Motion</a>
+</nav>
+<nav class="set" aria-label="Levels in branch B">
+  <span class="lab">Branch B levels</span>
+  <a class="lv" href="level-b-l0.html">L0 · null</a><span class="here lv">L1 · all-atom modes</span><a class="lv" href="level-b-l2.html">L2 · short MD</a><a class="lv" href="level-b-l3.html">L3 · long MD</a>
+</nav>
+
+<header class="hero">
+  <div class="top"><span class="tag">B</span><span class="eyebrow">Branch B · level 1 · the best score on the branch, barely</span></div>
+  <h1>Every Atom, Real Forces</h1>
+  <p class="subtitle">Do the same calculation properly — and gain six percentage points for eight hours of work.</p>
+  <p class="lede">Keep every atom instead of one bead per residue. Use the real force field instead of identical springs. Add implicit water so the protein is not vibrating in a vacuum. Minimise carefully, then compute the vibrational modes. This is normal-mode analysis done properly, and it produces the best overlap on the branch — <strong>0.737 against the spring model's 0.670</strong>, for roughly ten thousand times the cost.</p>
+  <div class="breath">
+    <span class="eyebrow">In one breath</span>
+    <p>“Same idea as the bead-and-spring model, done honestly: every atom, the real force field, water included. It's the best score on this branch. It beat the toy model by about six points in the second decimal place, and took eight hours instead of two seconds.”</p>
+  </div>
+  <aside class="term" aria-label="The scientific term">
+    <span class="eyebrow">Now the proper name</span>
+    <h2>All-atom normal-mode analysis with the GB-Neck2 implicit solvent</h2>
+    <p><strong>Normal-mode analysis (NMA)</strong> diagonalises the <strong>Hessian</strong> — the matrix of second derivatives of the energy — at an energy minimum, giving the system's vibrational modes. It requires a <strong>tight minimisation</strong> first, because the Hessian is only meaningful at a true minimum. <strong>GB-Neck2</strong> is an implicit-solvent model; without it the protein's surface residues collapse inwards in vacuum. The <strong>harmonic approximation</strong> underlying all of this assumes the energy surface is a smooth bowl.</p>
+    <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>working out the vibrations</dt><dd>normal-mode analysis (NMA)</dd><dt>the stiffness matrix</dt><dd>the Hessian</dd><dt>settling into the bottom first</dt><dd>energy minimisation</dd><dt>smooth-bowl assumption</dt><dd>the harmonic approximation</dd><dt>water as a continuum</dt><dd>implicit solvent (GB-Neck2)</dd></dl>
+  </aside>
+  <div class="facts">
+    <div><b>0.737</b>overlap — best on the branch</div>
+    <div><b>0.670</b>what springs achieved</div>
+    <div><b data-md="branches.b.levels.L1.methods.nma_allatom_gbn2.wall_clock_h" data-md-fmt="1">—</b>hours of compute</div>
+    <div><b>≈10⁴×</b>the cost of L0</div>
+  </div>
+</header>
+
+<section>
+  <div class="sechead"><span class="eyebrow">1 · What is actually different</span><h2>Three upgrades, one of them essential</h2></div>
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li><div><b>Every atom, not one bead per residue</b><p>About fourteen times as many particles, and a stiffness matrix roughly two hundred times larger to diagonalise. This is where the compute goes.</p></div></li>
+        <li><div><b>The real force field, not uniform springs</b><p>Bonds, angles, torsions, charges and van der Waals terms, with their actual strengths. A disulphide bridge is now genuinely stiffer than a hydrogen bond, which in the spring model it was not.</p></div></li>
+        <li><div><b>Implicit water, and this one is not optional</b><p>In vacuum, a protein's charged surface residues fold inwards onto each other, because there is no water for them to interact with instead. The minimised structure drifts away from the crystal structure and the modes computed from it describe a protein that has partly collapsed. The implicit solvent prevents this, and without it the result would be meaningless rather than merely imprecise.</p></div></li>
+      </ol>
+      <div class="callout"><h3>The hidden requirement</h3><p>Normal modes are only defined at an energy minimum, so the structure must be minimised until the forces are essentially zero — far tighter than any simulation needs. Most of the eight hours goes on that minimisation, not on the modes. And the minimisation moves the structure away from the experimental one, which is a real cost: the modes describe the force field's nearest minimum, not the crystal structure.</p></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 400 310" role="img" aria-label="The harmonic approximation: a smooth bowl fitted at the bottom of a rugged landscape">
+        <line x1="34" y1="250" x2="378" y2="250" stroke="var(--rule2)"/>
+        <path d="M44 86 C76 150 92 206 120 214 C142 220 150 176 172 182 C196 188 196 238 226 242 C258 246 268 196 296 190 C330 183 346 226 370 120" fill="none" stroke="var(--ink2)" stroke-width="2.2"/>
+        <path d="M186 248 Q226 170 268 248" fill="none" stroke="var(--B)" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <circle cx="226" cy="242" r="6" fill="var(--A)"/>
+        <text x="226" y="276" text-anchor="middle" font-size="10" fill="var(--A)">the minimum found</text>
+        <text x="300" y="166" font-size="10" fill="var(--B)">the bowl assumed</text>
+        <text x="96" y="110" font-size="10" class="svgink3">the real landscape</text>
+        <text x="200" y="300" text-anchor="middle" font-size="11" class="svgink2">normal modes describe the dashed bowl — not the rugged surface the protein actually moves on</text>
+      </svg>
+      <p class="note">The harmonic approximation is the real limit of this level. It describes small wobbles about one minimum. The open-to-closed transition crosses barriers between <em>different</em> minima, which a single bowl cannot represent.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">2 · The result</span><h2>The best score on the branch, and a poor bargain</h2></div>
+  <div class="res">
+    <div><span class="eyebrow">This level</span><span class="big">0.737</span><p>overlap with the real motion</p></div>
+    <div><span class="eyebrow">Beads and springs</span><span class="big">0.670</span><p>in about two seconds</p></div>
+    <div><span class="eyebrow">What the upgrade bought</span><span class="big">+0.067</span><p>for <span data-md="branches.b.levels.L1.methods.nma_allatom_gbn2.wall_clock_h" data-md-fmt="1">—</span> hours</p></div>
+  </div>
+  <div class="verdict open">
+    <h3>Is this a win?</h3>
+    <p>It is the highest overlap on the branch, and the improvement is in the expected direction, so it is not nothing. But with two structures to compare against there is no meaningful error bar on the difference, and 0.737 against 0.670 is well within the range where a different choice of minimisation tolerance might reorder them. The defensible statement is that <strong>all-atom detail does not change the answer much</strong> — which is itself the finding this branch was built to test.</p>
+  </div>
+  <p>This is what "extra rigour stops paying" looks like when it is measured rather than asserted. Nobody doubts that the all-atom calculation is more faithful physics. The question this branch asks is whether that fidelity changes the <em>answer</em>, and here it barely does, because the answer was already determined by the protein's shape at L0.</p>
+  <div class="callout"><h3>Where it does earn its keep</h3><p>One observable the spring model cannot address well: the correlation with crystallographic B-factors, which measure how much each atom actually wobbles. There the all-atom model's 0.54 is in fact <em>lower</em> than the spring model's 0.63 — so even this is not a clean win. Branch B's story is consistently that cheap methods are hard to beat for motion.</p></div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">3 · The ceiling</span><h2>What no amount of mode analysis can do</h2></div>
+  <div class="two">
+    <div>
+      <p>Both L0 and L1 share one assumption, and it is a hard ceiling on both: the protein sits in a single energy minimum and wobbles about it harmonically.</p>
+      <p>The open-to-closed transition is not a wobble. It is a journey from one minimum, over a barrier, to another — and at the far end the protein's <em>shape</em> has changed, which means its stiffness matrix has changed too. The modes computed at the open structure describe the open structure. They point helpfully towards the closed one, which is the remarkable finding here, but they cannot describe arriving.</p>
+      <p>So neither level can say how long the transition takes, what fraction of molecules are closed at equilibrium, or what the barrier is. Those need simulation, which is <a href="level-b-l2.html">L2</a> and above.</p>
+    </div>
+    <div>
+      <div class="cards">
+        <article><h3>What L1 gives you</h3><p>The direction of easiest motion at one structure, with real chemistry, plus per-atom flexibility. Enough to say which way the protein wants to move.</p></article>
+        <article><h3>What it cannot give you</h3><p>Rates, barriers, populations, or anything about the other end of the transition. No harmonic method can.</p></article>
+        <article><h3>What L2 found</h3><p>That short simulations do not reach the closed state at all — and that their principal motion still points the right way. <a href="level-b-l2.html">L2 · short MD →</a></p></article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">4 · Words</span><h2>Terms on this page</h2></div>
+  <dl class="gl">
+    <dt>Normal-mode analysis</dt><dd>Computing a system's vibrational modes from the curvature of its energy at a minimum. Exact for small vibrations, silent about anything that crosses a barrier.</dd>
+    <dt>Hessian</dt><dd>The matrix of second derivatives of the energy. Its eigenvectors are the modes and its eigenvalues their stiffnesses.</dd>
+    <dt>Harmonic approximation</dt><dd>Treating the energy near a minimum as a smooth bowl. The shared ceiling of this level and the one below it.</dd>
+    <dt>Implicit solvent</dt><dd>Water as a continuum. Here it is not a refinement but a requirement: without it the minimised protein partly collapses.</dd>
+    <dt>B-factor</dt><dd>A crystallographic measure of how much each atom is smeared out, and so an experimental handle on local flexibility.</dd>
+  </dl>
+</section>
+
+<footer>
+  <p>Branch B · level 1 · overlap values from <span class="mono">results/b.parquet</span>.</p>
+  <p><a href="overview.html">Project overview</a> · <a href="branch-b.html">Branch B primer</a> · <a href="level-b-l0.html">← L0</a> · <a href="level-b-l2.html">L2 →</a></p>
+</footer>
+
+</div>
