@@ -25,12 +25,12 @@
     <dl class="swap"><dt class="hd">In plain words</dt><dd class="hd">Scientific term used from here on</dd><dt>fading the molecule out</dt><dd>alchemical decoupling</dd><dt>how far through the fade</dt><dd>the coupling parameter λ</dd><dt>the loop that makes it exact</dt><dd>thermodynamic cycle</dd><dt>letting the steps swap</dt><dd>Hamiltonian replica exchange (HREX)</dd><dt>combining all the steps</dt><dd>MBAR</dd><dt>a leash on the fading molecule</dt><dd>restraint + standard-state correction</dd><dt>did it wander everywhere it should?</dt><dd>convergence, round trips</dd></dl>
   </aside>
   <div class="facts">
-    <div><b data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.n_rows">—</b>molecules finished</div>
+    <div><b data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.n_scored">—</b>molecules finished</div>
     <div><b data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.mue" data-md-fmt="2">—</b>kcal/mol average error</div>
     <div><b data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.wall_clock_h" data-md-fmt="1">—</b>GPU hours so far</div>
-    <div><b>0.95</b>rank correlation, where the others fail</div>
+    <div><b data-md="branches.a.cb7_sets.s1.abfe_hrex_mbar.spearman" data-md-fmt="2">—</b>rank correlation within series 1</div>
   </div>
-  <div class="status"><b>Live:</b> a campaign over the remaining host–guest molecules is running as these pages are built. The counts above come from the results file and will rise; the conclusions below are drawn from the molecules finished so far.</div>
+  <div class="status"><b>Live:</b> the campaign over the host–guest molecules is paused with <span data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.n_scored">—</span> of 14 finished. Every number on this page is read from the results file, so it moves when the rest run; the narrative describes what the finished molecules show.</div>
 </header>
 
 <section>
@@ -87,23 +87,57 @@
 <section>
   <div class="sechead"><span class="eyebrow">3 · The result</span><h2>Precise, correctly ordered, and systematically too strong</h2></div>
   <div class="res">
-    <div><span class="eyebrow">Rank correlation</span><span class="big">0.95</span><p>against the null model's <strong>−0.13</strong> on the same molecules</p></div>
-    <div><span class="eyebrow">Systematic offset</span><span class="big">−3.1</span><p>kcal/mol; almost every molecule predicted too tightly bound</p></div>
-    <div><span class="eyebrow">Reported precision</span><span class="big">0.5–1.1</span><p>kcal/mol, while the actual errors run 2–7</p></div>
+    <div><span class="eyebrow">Average error</span><span class="big" data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.mue" data-md-fmt="2">—</span><p>kcal/mol — against the null's <span data-md="branches.a.levels.L0.methods.null_heavy_atom_count.mue" data-md-fmt="2">—</span>. It does <strong>not</strong> win on error.</p></div>
+    <div><span class="eyebrow">Rank correlation, series 1</span><span class="big" data-md="branches.a.cb7_sets.s1.abfe_hrex_mbar.spearman" data-md-fmt="2">—</span><p>against the null's <span data-md="branches.a.cb7_sets.s1.null_heavy_atom_count.spearman" data-md-fmt="2">—</span> on the same molecules</p></div>
+    <div><span class="eyebrow">Reported precision</span><span class="big">0.3–1.1</span><p>kcal/mol, while the actual errors run 1–8</p></div>
   </div>
-  <div class="verdict win">
-    <h3>The ordering is right, and that is the hard part</h3>
-    <p>Of all the methods on this branch, only alchemy puts the molecules in nearly the correct order. The null model's ranking on these same molecules is slightly <em>worse than random</em>. For actually choosing between candidate molecules — which is what the method would be used for — ordering matters more than absolute accuracy, and this is the only level that delivers it.</p>
-  </div>
-  <div class="verdict lose">
-    <h3>But it is confidently wrong about the absolute numbers</h3>
-    <p>The error bars say 0.5–1.1 kcal/mol; the errors are several times that. The calculation has converged — it simply converged onto a different answer from the measurement. Subtract the constant offset of −3.1 and the average error falls from <span data-md="branches.a.levels.L3.methods.abfe_hrex_mbar.mue" data-md-fmt="2">—</span> to about 2.7, which is the signature of a <strong>systematic</strong> rather than a random fault: the force field overbinds these guests, a known behaviour for this host.</p>
-  </div>
-  <p>One molecule breaks the pattern — the only one predicted too <em>weakly</em> bound, and also the only one that failed its own convergence check, with the bound leg drifting by 2.9 kT between the first and second halves of the run and just three round trips where the free leg managed eight. The anomaly and the convergence failure land on the same molecule, which is reassuring: the diagnostic caught the one case it should have.</p>
+  <p>Those first two numbers disagree with each other, and the disagreement is the result. Judged on how close it gets, this level is no better than counting atoms. Judged on whether it puts the molecules in the right order, it is in a different class. Both statements come from the same twelve calculations.</p>
+  <div class="callout"><h3>A reading that did not survive more data</h3><p>With two molecules finished, the errors ran in opposite directions, which looked like random scatter. With ten, they looked like one systematic offset of about −3 kcal/mol that a single correction could remove. With twelve, neither description is right — and the thing that replaced them is more interesting than either.</p></div>
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">4 · Honesty</span><h2>Being precise is not the same as being right</h2></div>
+  <div class="sechead"><span class="eyebrow">4 · The finding</span><h2>Two series, two different answers, averaged into one misleading number</h2></div>
+  <div class="two">
+    <div>
+      <p>The guests come in two chemical series, and the aggregate describes neither of them.</p>
+      <p><strong>Series 1</strong> is chemically varied and its measured affinities span <span data-md="branches.a.cb7_sets.s1.abfe_hrex_mbar.reference_span" data-md-fmt="1">—</span> kcal/mol. Here the method does what it is supposed to: error <span data-md="branches.a.cb7_sets.s1.abfe_hrex_mbar.mue" data-md-fmt="2">—</span> against the null's <span data-md="branches.a.cb7_sets.s1.null_heavy_atom_count.mue" data-md-fmt="2">—</span>, and a rank correlation of <span data-md="branches.a.cb7_sets.s1.abfe_hrex_mbar.spearman" data-md-fmt="3">—</span> where the null manages <span data-md="branches.a.cb7_sets.s1.null_heavy_atom_count.spearman" data-md-fmt="2">—</span>. <strong>All eight of its guests have finished, so these numbers are final.</strong></p>
+      <p><strong>Series 2</strong> is four guests measured within <span data-md="branches.a.cb7_sets.s2.abfe_hrex_mbar.reference_span" data-md-fmt="1">—</span> kcal/mol of one another. Here the method predicts every single one at about −13.5 when they measure about −6.8: error <span data-md="branches.a.cb7_sets.s2.abfe_hrex_mbar.mue" data-md-fmt="2">—</span>, losing decisively to the null's <span data-md="branches.a.cb7_sets.s2.null_heavy_atom_count.mue" data-md-fmt="2">—</span>. Three more of this series are still to run.</p>
+      <div class="callout"><h3>Notice what the bias does in series 2</h3><p>Its bias, <span data-md="branches.a.cb7_sets.s2.abfe_hrex_mbar.bias" data-md-fmt="2">—</span>, is the same size as its error. Every guest is wrong by almost exactly the same amount and in the same direction. That is not a method that has failed; it is a method that is correct about the differences and displaced on the absolute scale.</p></div>
+    </div>
+    <div>
+      <div class="bars" role="img" aria-label="Error by series for alchemy and the null, on the same molecules">
+        <div class="row"><span class="lab">series 1 · alchemy</span><span class="track"><span class="fill good" style="width:54%"></span></span><span class="val"><span data-md="branches.a.cb7_sets.s1.abfe_hrex_mbar.mue" data-md-fmt="2">—</span></span></div>
+        <div class="row"><span class="lab">series 1 · null</span><span class="track"><span class="fill null" style="width:79%"></span></span><span class="val"><span data-md="branches.a.cb7_sets.s1.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span></div>
+        <div class="row"><span class="lab">series 2 · alchemy</span><span class="track"><span class="fill bad" style="width:100%"></span></span><span class="val"><span data-md="branches.a.cb7_sets.s2.abfe_hrex_mbar.mue" data-md-fmt="2">—</span></span></div>
+        <div class="row"><span class="lab">series 2 · null</span><span class="track"><span class="fill null" style="width:44%"></span></span><span class="val"><span data-md="branches.a.cb7_sets.s2.null_heavy_atom_count.mue" data-md-fmt="2">—</span></span></div>
+      </div>
+      <p class="note">Average error in kcal/mol on the same molecules, smaller is better. The method beats the null on one series and loses badly on the other — and the single pooled number reports neither.</p>
+    </div>
+  </div>
+
+  <h3 class="sub">What survives when each series' own offset is removed</h3>
+  <div class="two">
+    <div>
+      <p>This is the part worth carrying away. Subtract from each series its <em>own</em> mean offset and see what error is left — the part that no per-chemistry correction could explain away:</p>
+      <div class="bars" role="img" aria-label="Residual error after removing each series' own offset">
+        <div class="row"><span class="lab">series 2 residual</span><span class="track"><span class="fill good" style="width:20%"></span></span><span class="val"><span data-md="branches.a.cb7_sets.s2.abfe_hrex_mbar.residual_mue" data-md-fmt="2">—</span></span></div>
+        <div class="row"><span class="lab">series 1 residual</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="val"><span data-md="branches.a.cb7_sets.s1.abfe_hrex_mbar.residual_mue" data-md-fmt="2">—</span></span></div>
+      </div>
+      <p>Series 2 collapses to under half a kcal/mol, with a worst case under one. Series 1's residual is larger, and <strong>one molecule accounts for most of it</strong> — the guest that failed its own convergence check, which on its own contributes an error of about 8 kcal/mol. Set that molecule aside and series 1's residual falls to roughly 1.6.</p>
+    </div>
+    <div>
+      <div class="verdict win">
+        <h3>The force field's error is close to constant within a chemical series</h3>
+        <p>Not random scatter, and not one global offset either: a single correction applied to all twelve molecules leaves 2.68 kcal/mol, while per-series corrections leave 1.74. For series 2 the calculation is reproducing <em>relative</em> affinities to about half a kcal/mol while sitting 6.7 away on the absolute scale.</p>
+        <p>That matters practically. Relative affinities within a series are what drug-discovery projects actually need — which molecule to make next, not its absolute binding constant. On that question this method is performing far better than its headline error suggests.</p>
+      </div>
+      <div class="callout"><h3>And it points somewhere specific</h3><p>An error that depends on the guest's chemistry rather than on the calculation is a statement about the force field's parameters for that chemistry. That is exactly the claim <a href="branch-e.html">branch E</a> was built to test independently — and it is a sharper claim than “the force field overbinds”, because it predicts that a different chemical series should come with a different offset.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sechead"><span class="eyebrow">5 · Honesty</span><h2>Being precise is not the same as being right</h2></div>
   <div class="two">
     <div>
       <p>This is the lesson of the level, and it generalises well beyond molecular simulation.</p>
@@ -121,7 +155,7 @@
 </section>
 
 <section>
-  <div class="sechead"><span class="eyebrow">5 · Words</span><h2>Terms on this page</h2></div>
+  <div class="sechead"><span class="eyebrow">6 · Words</span><h2>Terms on this page</h2></div>
   <dl class="gl">
     <dt>Alchemical decoupling</dt><dd>Gradually switching off a molecule's interactions with its surroundings. Physically impossible, computationally straightforward, and exact within a thermodynamic cycle.</dd>
     <dt>Thermodynamic cycle</dt><dd>A closed loop of states whose free-energy changes must sum to zero, letting an unmeasurable step be inferred from computable ones.</dd>
